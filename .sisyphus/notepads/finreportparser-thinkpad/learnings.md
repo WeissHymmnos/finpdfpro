@@ -68,7 +68,6 @@
 - Memory is managed by releasing page resources and forcing garbage collection after each page.
 - PyMuPDF's `fitz.PDF_ENCRYPT_KEEP` might not encrypt a previously unencrypted PDF; `fitz.PDF_ENCRYPT_AES_256` should be used for testing encryption.
 
-
 ## Task 13 Fixes: OCR and Structure Wiring
 - Corrected import paths for OCR and Structure modules to `finreportparser.ocr.*`.
 - Updated OCR API usage to use `render_full_page` and `engine.predict`, converting `OcrLine` to `PageBlock`.
@@ -76,3 +75,26 @@
 - Ensured engines are unloaded after use via `finally: engine.unload()`.
 - Improved `ImportError` handling to only catch missing dependency errors (checking for 'not installed' in the error message) and raise on actual import path errors.
 
+## Task 17 Learnings
+- Documentation should be clear, concise, and honest about the MVP status of the project.
+- The memory co-residency matrix is a critical architectural constraint for running heavy models on standard 16GB RAM laptops.
+- Process topology using the `spawn` method is essential for memory safety and avoiding leaks when using deep learning frameworks like PaddlePaddle.
+
+## T14: CLI parse + doctor + model paths
+
+- `load_config(overrides=...)` merges overrides on top of YAML config data; CLI flags should only be added to overrides dict when non-None (except bool flags like resume/sidecar which have meaningful defaults)
+- `parse_pdf_to_files` returns `Tuple[Path, Path]` (md_path, json_path) — print these on success
+- `EncryptedPdfError` and `CorruptPdfError` are in `finreportparser.extract.pdf_text`, not in a separate exceptions module
+- `importlib.util.find_spec("fitz")` is the correct way to check for pymupdf (the package is `pymupdf` but the import is `fitz`)
+- `importlib.util.find_spec("paddleocr")` checks for paddleocr availability without importing it (avoids heavy load)
+- For free RAM: try `psutil.virtual_memory().available` first, fall back to `/proc/meminfo` MemAvailable (Linux)
+- doctor should exit 0 even with warnings (paddleocr missing, model_dir not existing) — only exit 1 on hard failures (missing pymupdf, python too old)
+- `no_args_is_help=True` on Typer app gives nice behavior when no subcommand given
+- Deferred imports inside command functions keep `finreportparser doctor` fast (doesn't load pipeline modules)
+- Config `model_dir` field_validator already expands `~` so `Path(config.model_dir)` is ready to use
+
+## Task 15 Learnings
+- PyMuPDF's `insert_text` and `insert_textbox` can cause character spacing issues (inserting spaces between characters) when rendering CJK text.
+- Using `insert_htmlbox` with a standard font-family (e.g., `sans-serif`) resolves CJK character spacing issues in PyMuPDF, rendering clean text without extra spaces.
+- When generating table-like structures in synthetic PDFs, using separate `insert_htmlbox` calls for each row ensures they are extracted as separate blocks, preserving line breaks and preventing text merging.
+- A smoke test script should verify both the existence and non-emptiness of output files, and use a validation script to check for expected content.
