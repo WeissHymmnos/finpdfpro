@@ -1,0 +1,439 @@
+[
+  {
+    "id": "comma_thousands_unit",
+    "input": "1,234.56万元",
+    "expected_ideal": [
+      {
+        "value": 1234.56,
+        "unit": "万元",
+        "raw_text": "1,234.56万元",
+        "start_idx": 0,
+        "end_idx": 10
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1.0,
+        "unit": null,
+        "raw_text": "1",
+        "start_idx": 0,
+        "end_idx": 1
+      },
+      {
+        "value": 234.56,
+        "unit": "万元",
+        "raw_text": "234.56万元",
+        "start_idx": 2,
+        "end_idx": 10
+      }
+    ],
+    "xfail_until": "T4",
+    "notes": "comma breaks \\d+"
+  },
+  {
+    "id": "accounting_parentheses",
+    "input": "（100.50）",
+    "expected_ideal": [
+      {
+        "value": -100.5,
+        "unit": null,
+        "raw_text": "（100.50）",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 100.5,
+        "unit": null,
+        "raw_text": "100.50",
+        "start_idx": 1,
+        "end_idx": 7
+      }
+    ],
+    "xfail_until": "T4",
+    "notes": "accounting parentheses represent negative numbers"
+  },
+  {
+    "id": "chinese_dunhao_separator",
+    "input": "1、000元",
+    "expected_ideal": [
+      {
+        "value": 1000.0,
+        "unit": "元",
+        "raw_text": "1、000元",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1.0,
+        "unit": null,
+        "raw_text": "1",
+        "start_idx": 0,
+        "end_idx": 1
+      },
+      {
+        "value": 0.0,
+        "unit": "元",
+        "raw_text": "000元",
+        "start_idx": 2,
+        "end_idx": 6
+      }
+    ],
+    "xfail_until": "T4",
+    "notes": "Chinese顿号、 used as thousands separator"
+  },
+  {
+    "id": "space_before_percent_leading_space",
+    "input": " 12.3 %",
+    "expected_ideal": [
+      {
+        "value": 12.3,
+        "unit": "%",
+        "raw_text": "12.3 %",
+        "start_idx": 1,
+        "end_idx": 7
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 12.3,
+        "unit": "%",
+        "raw_text": "12.3 %",
+        "start_idx": 1,
+        "end_idx": 7
+      }
+    ],
+    "xfail_until": null,
+    "notes": "space before % works today"
+  },
+  {
+    "id": "em_dash",
+    "input": "—",
+    "expected_ideal": [
+      {
+        "value": 0.0,
+        "unit": null,
+        "raw_text": "—",
+        "start_idx": 0,
+        "end_idx": 1
+      }
+    ],
+    "expected_current": [],
+    "xfail_until": "T4",
+    "notes": "em-dash represents zero or null"
+  },
+  {
+    "id": "standard_yinyuan",
+    "input": "12.3亿元",
+    "expected_ideal": [
+      {
+        "value": 12.3,
+        "unit": "亿元",
+        "raw_text": "12.3亿元",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 12.3,
+        "unit": "亿元",
+        "raw_text": "12.3亿元",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "xfail_until": null,
+    "notes": "standard case works today"
+  },
+  {
+    "id": "standard_percent",
+    "input": "45.2%",
+    "expected_ideal": [
+      {
+        "value": 45.2,
+        "unit": "%",
+        "raw_text": "45.2%",
+        "start_idx": 0,
+        "end_idx": 5
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 45.2,
+        "unit": "%",
+        "raw_text": "45.2%",
+        "start_idx": 0,
+        "end_idx": 5
+      }
+    ],
+    "xfail_until": null,
+    "notes": "standard case works today"
+  },
+  {
+    "id": "standard_yoy",
+    "input": "10.5 YoY",
+    "expected_ideal": [
+      {
+        "value": 10.5,
+        "unit": "YoY",
+        "raw_text": "10.5 YoY",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 10.5,
+        "unit": "YoY",
+        "raw_text": "10.5 YoY",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "xfail_until": null,
+    "notes": "standard case works today"
+  },
+  {
+    "id": "standard_qoq_negative",
+    "input": "-5.0 QoQ",
+    "expected_ideal": [
+      {
+        "value": -5.0,
+        "unit": "QoQ",
+        "raw_text": "-5.0 QoQ",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "expected_current": [
+      {
+        "value": -5.0,
+        "unit": "QoQ",
+        "raw_text": "-5.0 QoQ",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "xfail_until": null,
+    "notes": "standard case works today"
+  },
+  {
+    "id": "standard_wan",
+    "input": "100万",
+    "expected_ideal": [
+      {
+        "value": 100.0,
+        "unit": "万",
+        "raw_text": "100万",
+        "start_idx": 0,
+        "end_idx": 4
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 100.0,
+        "unit": "万",
+        "raw_text": "100万",
+        "start_idx": 0,
+        "end_idx": 4
+      }
+    ],
+    "xfail_until": null,
+    "notes": "standard case works today"
+  },
+  {
+    "id": "standard_yuan",
+    "input": "50元",
+    "expected_ideal": [
+      {
+        "value": 50.0,
+        "unit": "元",
+        "raw_text": "50元",
+        "start_idx": 0,
+        "end_idx": 3
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 50.0,
+        "unit": "元",
+        "raw_text": "50元",
+        "start_idx": 0,
+        "end_idx": 3
+      }
+    ],
+    "xfail_until": null,
+    "notes": "standard case works today"
+  },
+  {
+    "id": "comma_thousands_no_unit",
+    "input": "1,000",
+    "expected_ideal": [
+      {
+        "value": 1000.0,
+        "unit": null,
+        "raw_text": "1,000",
+        "start_idx": 0,
+        "end_idx": 5
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1.0,
+        "unit": null,
+        "raw_text": "1",
+        "start_idx": 0,
+        "end_idx": 1
+      },
+      {
+        "value": 0.0,
+        "unit": null,
+        "raw_text": "000",
+        "start_idx": 2,
+        "end_idx": 5
+      }
+    ],
+    "xfail_until": "T4",
+    "notes": "comma thousands without unit"
+  },
+  {
+    "id": "parentheses_negative_unit",
+    "input": "(50.0)元",
+    "expected_ideal": [
+      {
+        "value": -50.0,
+        "unit": "元",
+        "raw_text": "(50.0)元",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 50.0,
+        "unit": null,
+        "raw_text": "50.0",
+        "start_idx": 1,
+        "end_idx": 5
+      }
+    ],
+    "xfail_until": "T4",
+    "notes": "parentheses represent negative numbers with unit"
+  },
+  {
+    "id": "space_before_percent_no_leading_space",
+    "input": "12.3 %",
+    "expected_ideal": [
+      {
+        "value": 12.3,
+        "unit": "%",
+        "raw_text": "12.3 %",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 12.3,
+        "unit": "%",
+        "raw_text": "12.3 %",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "xfail_until": null,
+    "notes": "space before % works today"
+  },
+  {
+    "id": "em_dash_unit",
+    "input": "—元",
+    "expected_ideal": [
+      {
+        "value": 0.0,
+        "unit": "元",
+        "raw_text": "—元",
+        "start_idx": 0,
+        "end_idx": 2
+      }
+    ],
+    "expected_current": [],
+    "xfail_until": "T4",
+    "notes": "em-dash with unit"
+  },
+  {
+    "id": "positive_sign",
+    "input": "+123.45",
+    "expected_ideal": [
+      {
+        "value": 123.45,
+        "unit": null,
+        "raw_text": "+123.45",
+        "start_idx": 0,
+        "end_idx": 7
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 123.45,
+        "unit": null,
+        "raw_text": "+123.45",
+        "start_idx": 0,
+        "end_idx": 7
+      }
+    ],
+    "xfail_until": null,
+    "notes": "positive sign works today"
+  },
+  {
+    "id": "chinese_tongbi",
+    "input": "12.3同比",
+    "expected_ideal": [
+      {
+        "value": 12.3,
+        "unit": "同比",
+        "raw_text": "12.3同比",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 12.3,
+        "unit": "同比",
+        "raw_text": "12.3同比",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "xfail_until": null,
+    "notes": "Chinese unit 同比 works today"
+  },
+  {
+    "id": "chinese_huanbi",
+    "input": "45.6环比",
+    "expected_ideal": [
+      {
+        "value": 45.6,
+        "unit": "环比",
+        "raw_text": "45.6环比",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 45.6,
+        "unit": "环比",
+        "raw_text": "45.6环比",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "xfail_until": null,
+    "notes": "Chinese unit 环比 works today"
+  }
+]
