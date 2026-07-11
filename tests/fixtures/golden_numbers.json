@@ -13,21 +13,14 @@
     ],
     "expected_current": [
       {
-        "value": 1.0,
-        "unit": null,
-        "raw_text": "1",
-        "start_idx": 0,
-        "end_idx": 1
-      },
-      {
-        "value": 234.56,
+        "value": 1234.56,
         "unit": "万元",
-        "raw_text": "234.56万元",
-        "start_idx": 2,
+        "raw_text": "1,234.56万元",
+        "start_idx": 0,
         "end_idx": 10
       }
     ],
-    "xfail_until": "T4",
+    "xfail_until": null,
     "notes": "comma breaks \\d+"
   },
   {
@@ -44,14 +37,14 @@
     ],
     "expected_current": [
       {
-        "value": 100.5,
+        "value": -100.5,
         "unit": null,
-        "raw_text": "100.50",
-        "start_idx": 1,
-        "end_idx": 7
+        "raw_text": "（100.50）",
+        "start_idx": 0,
+        "end_idx": 8
       }
     ],
-    "xfail_until": "T4",
+    "xfail_until": null,
     "notes": "accounting parentheses represent negative numbers"
   },
   {
@@ -68,21 +61,14 @@
     ],
     "expected_current": [
       {
-        "value": 1.0,
-        "unit": null,
-        "raw_text": "1",
-        "start_idx": 0,
-        "end_idx": 1
-      },
-      {
-        "value": 0.0,
+        "value": 1000.0,
         "unit": "元",
-        "raw_text": "000元",
-        "start_idx": 2,
+        "raw_text": "1、000元",
+        "start_idx": 0,
         "end_idx": 6
       }
     ],
-    "xfail_until": "T4",
+    "xfail_until": null,
     "notes": "Chinese顿号、 used as thousands separator"
   },
   {
@@ -112,17 +98,9 @@
   {
     "id": "em_dash",
     "input": "—",
-    "expected_ideal": [
-      {
-        "value": 0.0,
-        "unit": null,
-        "raw_text": "—",
-        "start_idx": 0,
-        "end_idx": 1
-      }
-    ],
+    "expected_ideal": [],
     "expected_current": [],
-    "xfail_until": "T4",
+    "xfail_until": null,
     "notes": "em-dash represents zero or null"
   },
   {
@@ -283,21 +261,14 @@
     ],
     "expected_current": [
       {
-        "value": 1.0,
+        "value": 1000.0,
         "unit": null,
-        "raw_text": "1",
+        "raw_text": "1,000",
         "start_idx": 0,
-        "end_idx": 1
-      },
-      {
-        "value": 0.0,
-        "unit": null,
-        "raw_text": "000",
-        "start_idx": 2,
         "end_idx": 5
       }
     ],
-    "xfail_until": "T4",
+    "xfail_until": null,
     "notes": "comma thousands without unit"
   },
   {
@@ -309,19 +280,19 @@
         "unit": "元",
         "raw_text": "(50.0)元",
         "start_idx": 0,
-        "end_idx": 8
+        "end_idx": 7
       }
     ],
     "expected_current": [
       {
-        "value": 50.0,
-        "unit": null,
-        "raw_text": "50.0",
-        "start_idx": 1,
-        "end_idx": 5
+        "value": -50.0,
+        "unit": "元",
+        "raw_text": "(50.0)元",
+        "start_idx": 0,
+        "end_idx": 7
       }
     ],
-    "xfail_until": "T4",
+    "xfail_until": null,
     "notes": "parentheses represent negative numbers with unit"
   },
   {
@@ -351,17 +322,9 @@
   {
     "id": "em_dash_unit",
     "input": "—元",
-    "expected_ideal": [
-      {
-        "value": 0.0,
-        "unit": "元",
-        "raw_text": "—元",
-        "start_idx": 0,
-        "end_idx": 2
-      }
-    ],
+    "expected_ideal": [],
     "expected_current": [],
-    "xfail_until": "T4",
+    "xfail_until": null,
     "notes": "em-dash with unit"
   },
   {

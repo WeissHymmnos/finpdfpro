@@ -5,7 +5,7 @@ from finreportparser.types import NumberSpan
 # Regex to match numbers with optional signs, decimals, and units
 # Matches: 12.3亿元, -45.6%, 100万, 50元, 12.3 YoY, 45.6同比
 NUMBER_PATTERN = re.compile(
-    r'([+-]?\d+(?:\.\d+)?)\s*(亿元|万元|万|元|%|同比|环比|YoY|QoQ)?',
+    r'([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?|\([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?\)|（[+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?）)\s*(亿元|万元|万|元|%|同比|环比|YoY|QoQ)?',
     re.IGNORECASE
 )
 
@@ -15,8 +15,20 @@ def parse_numbers(text: str) -> List[NumberSpan]:
         val_str = match.group(1)
         unit = match.group(2)
         
+        is_negative = False
+        if val_str.startswith('(') and val_str.endswith(')'):
+            is_negative = True
+            val_str = val_str[1:-1]
+        elif val_str.startswith('（') and val_str.endswith('）'):
+            is_negative = True
+            val_str = val_str[1:-1]
+            
+        val_str = val_str.replace(',', '').replace('、', '')
+        
         try:
             value = float(val_str)
+            if is_negative:
+                value = -value
         except ValueError:
             continue
             
