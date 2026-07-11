@@ -1,0 +1,1 @@
+Semantic header detection implemented in table_semantics.py. Tests pass.

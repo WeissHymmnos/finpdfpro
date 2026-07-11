@@ -107,6 +107,30 @@ def test_header_row_no_separator():
     assert 0 in sem.header_row_indices
 
 
+def test_implicit_header_row():
+    table = """| 100 | 200 |
+|---|---|
+| 营业收入 | 100 |
+| 营业成本 | 60 |
+| 项目 | 2022年 | 2021年 |
+| 毛利 | 40 | 30 |
+"""
+    sem = classify_table(table)
+    assert sem.header_row_indices == [3]
+
+
+def test_implicit_header_row_units():
+    table = """| 100 | 200 |
+|---|---|
+| 营业收入 | 100 |
+| 营业成本 | 60 |
+| 指标 | 亿元 | % |
+| 毛利 | 40 | 30 |
+"""
+    sem = classify_table(table)
+    assert sem.header_row_indices == [3]
+
+
 def test_classify_empty_string():
     sem = classify_table("")
     assert sem.statement_type == "unknown"
