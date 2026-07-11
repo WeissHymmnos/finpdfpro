@@ -1,0 +1,3 @@
+- Implemented multiprocessing batch runner using concurrent.futures.ProcessPoolExecutor with spawn context.
+- Added MinerU subprocess table backend to isolate heavy dependencies.
+- Enhanced PaddleOcrEngine to support optional enable_hpi for OpenVINO/ONNX acceleration.

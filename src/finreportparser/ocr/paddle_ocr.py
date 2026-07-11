@@ -27,13 +27,25 @@ class PaddleOcrEngine(OcrEngine):
                 "Note: Use CPU version for ThinkPad compatibility."
             ) from e
 
-        self._engine = PaddleOCR(
-            use_angle_cls=True,
-            lang=self.lang,
-            use_gpu=False,
-            cpu_threads=self.cpu_threads,
-            show_log=False,
-        )
+        kwargs = {
+            "use_angle_cls": True,
+            "lang": self.lang,
+            "use_gpu": False,
+            "cpu_threads": self.cpu_threads,
+            "show_log": False,
+        }
+        
+        if self.enable_hpi:
+            kwargs["enable_hpi"] = True
+
+        try:
+            self._engine = PaddleOCR(**kwargs)
+        except TypeError:
+            if "enable_hpi" in kwargs:
+                kwargs.pop("enable_hpi")
+                self._engine = PaddleOCR(**kwargs)
+            else:
+                raise
 
     def predict(self, image: Union[bytes, Path, Image.Image]) -> list[OcrLine]:
         self._ensure_engine()

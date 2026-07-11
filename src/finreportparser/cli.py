@@ -128,22 +128,14 @@ def batch(
     out: Optional[str] = typer.Option(None, "--out", help="Output directory."),
     resume: bool = typer.Option(True, "--resume/--no-resume", help="Resume from cache."),
 ) -> None:
-    """Parse all PDFs in a directory (sequential loop)."""
+    """Parse all PDFs in a directory."""
     dir_path = Path(directory)
     if not dir_path.is_dir():
         typer.echo(f"Error: directory not found: {dir_path}", err=True)
         raise typer.Exit(code=1)
 
-    pdf_files = sorted(dir_path.glob("*.pdf"))
-    if not pdf_files:
-        typer.echo(f"No PDF files found in {dir_path}", err=True)
-        raise typer.Exit(code=1)
-
-    typer.echo(f"Found {len(pdf_files)} PDF(s) in {dir_path}")
-
     from finreportparser.config import load_config
-    from finreportparser.pipeline.orchestrator import parse_pdf_to_files
-    from finreportparser.extract.pdf_text import EncryptedPdfError, CorruptPdfError
+    from finreportparser.batch.runner import run_batch
 
     overrides: dict = {"mode": mode, "resume": resume}
     if out is not None:
@@ -155,23 +147,7 @@ def batch(
         typer.echo(f"Error: invalid configuration: {e}", err=True)
         raise typer.Exit(code=1)
 
-    success = 0
-    failed = 0
-    for pdf in pdf_files:
-        typer.echo(f"\n--- {pdf.name} ---")
-        try:
-            md_path, json_path = parse_pdf_to_files(
-                pdf, config, out_dir=out, resume=resume
-            )
-            typer.echo(f"  markdown: {md_path}")
-            typer.echo(f"  json:     {json_path}")
-            success += 1
-        except (EncryptedPdfError, CorruptPdfError) as e:
-            typer.echo(f"  SKIP: {e}", err=True)
-            failed += 1
-        except Exception as e:
-            typer.echo(f"  FAIL: {e}", err=True)
-            failed += 1
+    success, failed = run_batch(dir_path, config, out_dir=out, resume=resume)
 
     typer.echo(f"\nDone: {success} ok, {failed} failed")
     raise typer.Exit(code=0 if failed == 0 else 1)
@@ -245,6 +221,21 @@ def doctor() -> None:
         typer.echo("OK    openvino: available")
     else:
         typer.echo("INFO  openvino: not installed (optional, for accelerated inference)")
+
+    if importlib.util.find_spec("onnxruntime"):
+        typer.echo("OK    onnxruntime: available")
+    else:
+        typer.echo("INFO  onnxruntime: not installed (optional fallback)")
+
+    try:
+        from finreportparser.config import load_config
+        config = load_config()
+        if config.enable_hpi:
+            typer.echo("INFO  HPI: enabled in config (will attempt to use OpenVINO/ONNX)")
+        else:
+            typer.echo("INFO  HPI: disabled in config")
+    except Exception:
+        pass
 
     typer.echo("")
     if issues > 0:

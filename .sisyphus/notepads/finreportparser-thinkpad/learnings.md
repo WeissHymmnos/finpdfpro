@@ -98,3 +98,19 @@
 - Using `insert_htmlbox` with a standard font-family (e.g., `sans-serif`) resolves CJK character spacing issues in PyMuPDF, rendering clean text without extra spaces.
 - When generating table-like structures in synthetic PDFs, using separate `insert_htmlbox` calls for each row ensures they are extracted as separate blocks, preserving line breaks and preventing text merging.
 - A smoke test script should verify both the existence and non-emptiness of output files, and use a validation script to check for expected content.
+
+## Task 23-27 Learnings
+- Regex with `re.IGNORECASE` and optional groups is effective for parsing numbers with units (e.g., `12.3亿元`, `10.5 YoY`).
+- A simple heuristic for YoY/QoQ extraction is to look ahead a fixed number of characters (e.g., 20) after a metric value to find YoY/QoQ numbers.
+- Cross-page table merging can be done by comparing column counts and header rows of consecutive table blocks across pages.
+- Quality checks can be implemented by iterating over blocks and counting low confidence scores, invalid mermaid code, and extracted metrics.
+- The fusion logic should be wired into the orchestrator after page reconstruction but before final document assembly.
+
+## VLM Integration
+- Implemented pluggable VLM architecture with `BaseVLMProvider` protocol.
+- Created `LlamaServerManager` to manage `llama-server` sidecar process with CPU flags `--no-mmproj-offload -ngl 0`.
+- Implemented `LlamaCppHttpProvider` to communicate with the sidecar, including text sanitization (stripping IPA characters and replacing smart quotes) and retry logic on HTTP 500.
+- Added Mermaid diagram validation and fallback logic.
+- Wired VLM into the orchestrator, ensuring it's only called when `run_vlm` is true and `vlm_backend` is not 'none'.
+- Ensured structure extraction and VLM are not co-loaded by relying on the `finally: extractor.unload()` block before VLM is loaded.
+

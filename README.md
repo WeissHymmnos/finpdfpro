@@ -34,6 +34,22 @@ uv run finreportparser doctor
 
 This command checks Python version, imports, free RAM, model directories, and OpenVINO/ONNX availability.
 
+## Model Management
+
+Models are downloaded lazily by default when first used. You can pre-download them using the provided script:
+
+```bash
+./scripts/download_models.sh --dry-run
+```
+
+## Smoke Testing
+
+You can run a smoke test on a real sample PDF to verify the pipeline:
+
+```bash
+./scripts/smoke_real_sample.py
+```
+
 ## Usage Examples
 
 ### Parse a Single PDF
