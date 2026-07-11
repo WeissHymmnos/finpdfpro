@@ -68,3 +68,11 @@
 - Memory is managed by releasing page resources and forcing garbage collection after each page.
 - PyMuPDF's `fitz.PDF_ENCRYPT_KEEP` might not encrypt a previously unencrypted PDF; `fitz.PDF_ENCRYPT_AES_256` should be used for testing encryption.
 
+
+## Task 13 Fixes: OCR and Structure Wiring
+- Corrected import paths for OCR and Structure modules to `finreportparser.ocr.*`.
+- Updated OCR API usage to use `render_full_page` and `engine.predict`, converting `OcrLine` to `PageBlock`.
+- Updated Structure API usage to use `extractor.extract_table` which returns GFM string, converting it to `PageBlock(type=TABLE)`.
+- Ensured engines are unloaded after use via `finally: engine.unload()`.
+- Improved `ImportError` handling to only catch missing dependency errors (checking for 'not installed' in the error message) and raise on actual import path errors.
+
