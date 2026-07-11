@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "finreportparser"
+version = "0.1.0"
+description = "Local Chinese financial report PDF parser"
+requires-python = ">=3.11,<3.13"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Sisyphus", email = "clio-agent@sisyphuslabs.ai" }
+]
+dependencies = [
+    "pymupdf>=1.24.11",
+    "pydantic>=2.0",
+    "typer>=0.9.0",
+    "pyyaml>=6.0",
+    "tqdm>=4.65.0",
+    "numpy>=1.24.0",
+    "pillow>=10.0.0",
+    "httpx>=0.25.0",
+]
+
+[project.optional-dependencies]
+vlm = [
+    "jinja2>=3.1.0",
+]
+mineru = [
+    "magic-pdf>=0.6.0",
+]
+openvino = [
+    "openvino>=2023.0.0",
+]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+]
+
+[project.scripts]
+finreportparser = "finreportparser.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/finreportparser"]
