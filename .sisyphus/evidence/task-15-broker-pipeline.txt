@@ -1,0 +1,37 @@
+Task 15: End-to-End Broker Pipeline Integration Tests
+=====================================================
+
+File created: tests/integration/test_broker_pipeline.py
+Marker registered: @pytest.mark.broker in pyproject.toml
+
+Test classes (14 tests total):
+  TestBrokerPipelineSmoke  - 3 tests (all fixtures parsed, pages present, page count match)
+  TestBrokerMetrics         - 3 tests (>=1 metric, names non-empty, soft recall >=0.25)
+  TestBrokerToc             - 3 tests (TOC non-empty when GT has entries, broker_01 TOC, well-formed)
+  TestBrokerTables          - 2 tests (text blocks on table pages, header keyword match)
+  TestBrokerTiming          - 2 tests (<30s/page, total <120s)
+  TestBrokerCacheResume     - 1 test  (resume=True skips cached pages, consistent results)
+
+Key design decisions:
+  - Each PDF gets its own cache subdir (cache_dir=None) to prevent page leakage
+    between fixtures in load_all_page_results()
+  - Soft assertions: metric recall floor 0.25 (benchmark ~0.66), table checks
+    only verify text blocks exist in fast mode (no TABLE-typed blocks expected)
+  - Timing budget: 30s/page hard limit, 120s total across all 5 fixtures
+  - Cache resume test uses isolated tmp_path, generous 2x ratio for flakiness
+
+Results:
+  $ uv run python -m pytest tests/integration/test_broker_pipeline.py -v -m broker
+  14 passed in 0.35s
+
+  $ uv run python -m pytest --tb=short -q
+  271 passed, 2 skipped in 1.01s
+
+Constraints met:
+  [x] >=1 end-to-end broker PDF test runs (14 tests across 5 fixtures)
+  [x] Asserts metrics/tables/toc where ground-truth expects them (soft for MVP)
+  [x] Timing < 30s/page in fast mode (actual: ~0.07s/page)
+  [x] Cache resume test included
+  [x] Offline only (no network, no GPU, no external services)
+  [x] @pytest.mark.broker marker (optional, can deselect with -m "not broker")
+  [x] Full suite green (271 passed, 2 skipped)

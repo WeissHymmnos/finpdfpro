@@ -44,5 +44,8 @@ finreportparser = "finreportparser.cli:main"
 packages = ["src/finreportparser"]
 
 [tool.pytest.ini_options]
-markers = ["paddle: tests requiring paddleocr"]
+markers = [
+    "paddle: tests requiring paddleocr",
+    "broker: end-to-end broker pipeline integration tests",
+]
 testpaths = ["tests"]
