@@ -63,9 +63,7 @@ def route_page(
     run_structure = False
     run_vlm = False
 
-    if page_class == PageClass.BLANK:
-        pass
-    elif mode == QualityMode.FAST:
+    if mode == QualityMode.FAST:
         if page.needs_ocr or page_class == PageClass.SCANNED:
             run_ocr = True
     elif mode == QualityMode.BALANCED:

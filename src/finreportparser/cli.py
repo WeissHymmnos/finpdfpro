@@ -8,11 +8,14 @@ Commands:
 
 import importlib
 import importlib.util
+import logging
 import sys
 from pathlib import Path
 from typing import Optional
 
 import typer
+
+logger = logging.getLogger(__name__)
 
 app = typer.Typer(
     name="finreportparser",
@@ -191,8 +194,8 @@ def doctor() -> None:
                     kb = int(line.split()[1])
                     ram_gb = kb / (1024 ** 2)
                     break
-        except Exception:
-            pass
+        except (OSError, ValueError) as e:
+            logger.debug("Could not read /proc/meminfo: %s", e)
 
     if ram_gb is not None:
         if ram_gb < 8.0:
@@ -228,14 +231,13 @@ def doctor() -> None:
         typer.echo("INFO  onnxruntime: not installed (optional fallback)")
 
     try:
-        from finreportparser.config import load_config
         config = load_config()
         if config.enable_hpi:
             typer.echo("INFO  HPI: enabled in config (will attempt to use OpenVINO/ONNX)")
         else:
             typer.echo("INFO  HPI: disabled in config")
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("Could not check HPI config: %s", e)
 
     typer.echo("")
     if issues > 0:

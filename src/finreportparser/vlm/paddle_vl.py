@@ -16,8 +16,6 @@ class PaddleVLProvider(BaseVLMProvider):
 
         if not self.has_paddle and self.model_client is None:
             logger.warning("PaddleOCR/PaddleX not found. PaddleVLProvider will return empty results.")
-        elif self.model_client is None and self.has_paddle:
-            pass
 
     def describe_chart(self, image_bytes: bytes) -> Optional[ChartMeta]:
         if not self.has_paddle and self.model_client is None:

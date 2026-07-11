@@ -65,9 +65,9 @@ def parse_pdf(
         raise CorruptPdfError(f"Failed to hash PDF: {e}") from e
 
     mode_flags = canonical_mode_flags(
-        config.mode, 
-        config.table_backend, 
-        config.vlm_backend, 
+        config.mode,
+        config.table_backend,
+        config.vlm_backend,
         config.image_max_edge
     )
 
@@ -188,9 +188,9 @@ def parse_pdf(
                         vlm.unload()
 
             merged_blocks = merge_page_content(
-                page_result.blocks, 
-                ocr_blocks, 
-                table_blocks, 
+                page_result.blocks,
+                ocr_blocks,
+                table_blocks,
                 None, # image_placeholders
                 page_result.needs_ocr
             )

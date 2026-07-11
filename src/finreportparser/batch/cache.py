@@ -181,5 +181,5 @@ class PageCacheStore:
         for f in self._iter_cache_files():
             try:
                 f.unlink()
-            except OSError:
-                pass
+            except OSError as e:
+                logger.debug("Could not delete cache file %s: %s", f, e)

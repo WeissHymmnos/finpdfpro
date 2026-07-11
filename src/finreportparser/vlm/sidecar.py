@@ -61,10 +61,9 @@ class LlamaServerManager:
                     if response.status == 200:
                         logger.info("llama-server is healthy")
                         return
-            except (urllib.error.URLError, ConnectionError):
-                pass
+            except (urllib.error.URLError, ConnectionError) as e:
+                logger.debug("Health check failed: %s", e)
 
-            time.time()
             time.sleep(1)
 
         raise TimeoutError("llama-server failed to become healthy within timeout")

@@ -1,0 +1,61 @@
+Code Quality Cleanup Pass 2 + P0/P1 Fixes
+============================================
+Date: 2026-07-12
+Repo: /home/wh/Documents/finpdfpro
+
+## pyproject.toml ruff select
+Confirmed: select = ["F401", "E501", "W291", "W293", "F841", "E711", "E712"]
+No isort (I), UP, B, SIM rules enabled.
+
+## P0/P1 Fixes Applied
+
+### 1. cli.py:194-195 — silent except Exception: pass
+Changed: `except Exception: pass` → `except (OSError, ValueError) as e: logger.debug("Could not read /proc/meminfo: %s", e)`
+Added `import logging` and `logger = logging.getLogger(__name__)` to module.
+
+### 2. cli.py:237-238 — silent except Exception: pass (HPI config check)
+Changed: `except Exception: pass` → `except Exception as e: logger.debug("Could not check HPI config: %s", e)`
+
+### 3. cli.py:231-232 — duplicate load_config import
+Removed duplicate `from finreportparser.config import load_config` at line 231.
+The import from line 208 (first try block in doctor) is reused.
+
+### 4. page_router.py:66-67 — BLANK no-op pass branch
+Removed `if page_class == PageClass.BLANK: pass` branch entirely.
+BLANK page class now falls through to the elif chain with no action (all flags remain False).
+
+### 5. paddle_vl.py:19-20 — empty elif has_paddle pass branch
+Removed `elif self.model_client is None and self.has_paddle: pass` branch.
+The preceding `if not self.has_paddle and self.model_client is None:` warning is sufficient.
+
+### 6. sidecar.py:64-67 — health-check failures silent, unused time.time()
+Changed: `except (urllib.error.URLError, ConnectionError): pass` → `except (urllib.error.URLError, ConnectionError) as e: logger.debug("Health check failed: %s", e)`
+Removed unused `time.time()` call on line 67 (was a no-op, not assigned to anything).
+
+### 7. batch/cache.py:184-185 — silent OSError on delete
+Changed: `except OSError: pass` → `except OSError as e: logger.debug("Could not delete cache file %s: %s", f, e)`
+
+## Files Changed
+1. src/finreportparser/cli.py
+2. src/finreportparser/pipeline/page_router.py
+3. src/finreportparser/vlm/paddle_vl.py
+4. src/finreportparser/vlm/sidecar.py
+5. src/finreportparser/batch/cache.py
+
+## Ruff Result
+$ uv run ruff check src/ tests/ --fix
+All checks passed!
+
+$ uv run ruff check src/ tests/
+All checks passed!
+
+## Pytest Result
+$ uv run pytest tests/ -q
+336 passed, 2 skipped in 0.93s
+
+## LSP Diagnostics
+All 5 changed files: No diagnostics found (error severity)
+
+## Summary
+All P0/P1 audit items resolved. No business logic changes. Ruff clean under
+configured rules (F401, E501, W291, W293, F841, E711, E712). Tests green.

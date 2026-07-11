@@ -54,4 +54,4 @@ testpaths = ["tests"]
 line-length = 120
 
 [tool.ruff.lint]
-select = ["F401", "E501"]
+select = ["F401", "E501", "W291", "W293", "F841", "E711", "E712"]

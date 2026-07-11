@@ -139,3 +139,16 @@
   non-blank pages needing OCR/structure.
 - Test pattern: create blank PDF with `fitz.open(); doc.new_page(); doc.save()`,
   monkeypatch `render_full_page` with a spy, assert `render_count == 0`.
+
+## Code Quality Cleanup Pass 2 (2026-07-12)
+
+### Patterns
+- Silent `except Exception: pass` is a P0 code smell. Fix pattern: narrow exception type (OSError/ValueError) and log at `logger.debug` level. Debug level avoids noise in normal operation but preserves traceability for debugging.
+- No-op `pass` branches in if/elif chains (e.g. `if X: pass elif Y: ...`) should be removed entirely — the condition simply falls through to the next elif.
+- Unused function calls like `time.time()` (not assigned, return value discarded) are dead code and should be removed.
+- Duplicate local imports inside the same function (e.g. `from finreportparser.config import load_config` appearing twice in different try blocks) can be deduplicated — the first import makes the name available in scope for subsequent blocks if it succeeded.
+
+### Conventions
+- ruff select stays minimal: F401, E501, W291, W293, F841, E711, E712. No isort (I), UP, B, SIM.
+- Logger pattern: `logger = logging.getLogger(__name__)` at module level, `logger.debug()` for suppressed exceptions.
+- Evidence files go to `.sisyphus/evidence/` with descriptive names.
