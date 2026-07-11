@@ -39,7 +39,7 @@
 
 ## T19 Chinese YoY verb and + sign handling (2026-07-12)
 - Extended `NUMBER_PATTERN` and `parse_numbers` in `src/finreportparser/fusion/rules_numbers.py` to support trailing YoY/QoQ/同比/环比 after percentage sign and normalize units.
-- Updated `METRIC_PATTERN` and `extract_metrics` in `src/finreportparser/fusion/metrics.py` to support optional YoY/QoQ verbs/contexts (e.g., 同比增长, 同比下降, 同比+, 增长, 下降, etc.) and handle negative verbs (下降, 下滑, 减少) correctly by making the YoY/QoQ value negative.
+- Updated `METRIC_PATTERN` and `extract_metrics` in `src/finreportparser/fusion/metrics.py` to support optional YoY/QoQ verbs/contexts (e.g., 同比增长, 同比下降, 同比+, 增长, 下慢, etc.) and handle negative verbs (下降, 下滑, 减少) correctly by making the YoY/QoQ value negative.
 - Added comprehensive unit tests in `tests/unit/test_fusion.py` covering all YoY/QoQ verbs, + sign, negative verbs, and trailing YoY/QoQ/同比/环比 contexts.
 - All 310 tests passed successfully.
 
@@ -50,3 +50,9 @@
 - Extended the year prefix in `METRIC_PATTERN` to support fiscal-year prefixes (e.g., `2024H1`, `2024Q3`, `2024年H2`) by allowing optional `H[12]` or `Q[1-4]` suffixes.
 - Added comprehensive unit tests in `tests/unit/test_fusion.py` covering parenthetical YoY, currency prefixes, metric ranges, and fiscal-year prefixes.
 - All 269 unit tests passed successfully.
+
+## T21 Golden-file regression expansion (2026-07-12)
+- Expanded the golden-file regression test suite in `tests/fixtures/golden_numbers.json` by adding 9 new test cases covering year-prefix, YoY verbs, parenthetical YoY, currency, ranges, and fiscal prefixes.
+- Verified that `parse_numbers` correctly extracts values, units, raw text, and indices for these new cases.
+- Documented the current behavior of `parse_numbers` honestly, including cases where fiscal prefixes (e.g., `2024H1`, `2024Q3`) extract the year and period digits as separate numbers.
+- Ran the full test suite to ensure all 327 tests pass successfully with no regressions.

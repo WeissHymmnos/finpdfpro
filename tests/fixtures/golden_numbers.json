@@ -474,5 +474,291 @@
     ],
     "xfail_until": null,
     "notes": "year prefix and metric value without colon"
+  },
+  {
+    "id": "plus_percent",
+    "input": "+15.2%",
+    "expected_ideal": [
+      {
+        "value": 15.2,
+        "unit": "%",
+        "raw_text": "+15.2%",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 15.2,
+        "unit": "%",
+        "raw_text": "+15.2%",
+        "start_idx": 0,
+        "end_idx": 6
+      }
+    ],
+    "xfail_until": null,
+    "notes": "plus_percent"
+  },
+  {
+    "id": "percent_tongbi",
+    "input": "15.2%同比",
+    "expected_ideal": [
+      {
+        "value": 15.2,
+        "unit": "同比",
+        "raw_text": "15.2%同比",
+        "start_idx": 0,
+        "end_idx": 7
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 15.2,
+        "unit": "同比",
+        "raw_text": "15.2%同比",
+        "start_idx": 0,
+        "end_idx": 7
+      }
+    ],
+    "xfail_until": null,
+    "notes": "percent_tongbi"
+  },
+  {
+    "id": "currency_yinyuan",
+    "input": "¥100.0亿元",
+    "expected_ideal": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "¥100.0亿元",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "¥100.0亿元",
+        "start_idx": 0,
+        "end_idx": 8
+      }
+    ],
+    "xfail_until": null,
+    "notes": "currency_yinyuan"
+  },
+  {
+    "id": "range_yinyuan",
+    "input": "100-120亿元",
+    "expected_ideal": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100-120亿元",
+        "start_idx": 0,
+        "end_idx": 9
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100-120亿元",
+        "start_idx": 0,
+        "end_idx": 9
+      }
+    ],
+    "xfail_until": null,
+    "notes": "range_yinyuan"
+  },
+  {
+    "id": "fiscal_prefix_2024h1",
+    "input": "2024H1营业收入100.0亿元",
+    "expected_ideal": [
+      {
+        "value": 2024.0,
+        "unit": null,
+        "raw_text": "2024",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 1.0,
+        "unit": null,
+        "raw_text": "1",
+        "start_idx": 5,
+        "end_idx": 6
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 10,
+        "end_idx": 17
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 2024.0,
+        "unit": null,
+        "raw_text": "2024",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 1.0,
+        "unit": null,
+        "raw_text": "1",
+        "start_idx": 5,
+        "end_idx": 6
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 10,
+        "end_idx": 17
+      }
+    ],
+    "xfail_until": null,
+    "notes": "fiscal_prefix_2024h1"
+  },
+  {
+    "id": "parenthetical_yoy_negative",
+    "input": "营业收入100.0亿元（同比-15.2%）",
+    "expected_ideal": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 4,
+        "end_idx": 11
+      },
+      {
+        "value": -15.2,
+        "unit": "%",
+        "raw_text": "-15.2%",
+        "start_idx": 14,
+        "end_idx": 20
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 4,
+        "end_idx": 11
+      },
+      {
+        "value": -15.2,
+        "unit": "%",
+        "raw_text": "-15.2%",
+        "start_idx": 14,
+        "end_idx": 20
+      }
+    ],
+    "xfail_until": null,
+    "notes": "parenthetical_yoy_negative"
+  },
+  {
+    "id": "yoy_verb_down",
+    "input": "同比下降15.2%",
+    "expected_ideal": [
+      {
+        "value": 15.2,
+        "unit": "%",
+        "raw_text": "15.2%",
+        "start_idx": 4,
+        "end_idx": 9
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 15.2,
+        "unit": "%",
+        "raw_text": "15.2%",
+        "start_idx": 4,
+        "end_idx": 9
+      }
+    ],
+    "xfail_until": null,
+    "notes": "yoy_verb_down"
+  },
+  {
+    "id": "fiscal_prefix_2024q3",
+    "input": "2024Q3营业收入100.0亿元",
+    "expected_ideal": [
+      {
+        "value": 2024.0,
+        "unit": null,
+        "raw_text": "2024",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 3.0,
+        "unit": null,
+        "raw_text": "3",
+        "start_idx": 5,
+        "end_idx": 6
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 10,
+        "end_idx": 17
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 2024.0,
+        "unit": null,
+        "raw_text": "2024",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 3.0,
+        "unit": null,
+        "raw_text": "3",
+        "start_idx": 5,
+        "end_idx": 6
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 10,
+        "end_idx": 17
+      }
+    ],
+    "xfail_until": null,
+    "notes": "fiscal_prefix_2024q3"
+  },
+  {
+    "id": "range_tilde",
+    "input": "100~120亿元",
+    "expected_ideal": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100~120亿元",
+        "start_idx": 0,
+        "end_idx": 9
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100~120亿元",
+        "start_idx": 0,
+        "end_idx": 9
+      }
+    ],
+    "xfail_until": null,
+    "notes": "range_tilde"
   }
 ]

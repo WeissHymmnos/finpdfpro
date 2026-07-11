@@ -507,7 +507,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/fusion/rules_numbers.py`, `src/finreportparser/fusion/metrics.py`, `tests/unit/test_fusion.py`, `tests/unit/test_rules_numbers.py`, `tests/fixtures/golden_numbers.json`
   - Pre-commit: `uv run pytest tests/unit/test_fusion.py tests/unit/test_rules_numbers.py -v`
 
-- [ ] T21. **Golden-file regression expansion**
+- [x] T21. **Golden-file regression expansion**
 
   **What to do**:
   - Update `tests/fixtures/golden_numbers.json` to include new cases for T17-T20 patterns with both `expected_current` (pre-fix) and `expected_ideal` (post-fix) where applicable.
