@@ -18,14 +18,14 @@ def understand_chart(image_bytes: bytes, provider: Optional[BaseVLMProvider]) ->
             title=None,
             data_points=None
         )
-        
+
     try:
         meta = provider.describe_chart(image_bytes)
         if meta:
             return meta
     except Exception as e:
         logger.warning(f"VLM provider failed to describe chart: {e}")
-        
+
     return ChartMeta(
         chart_type="unknown",
         description="[Chart understanding failed or returned no data]",

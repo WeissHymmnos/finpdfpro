@@ -39,47 +39,47 @@ def parse_pdf(
     """Parse a PDF document end-to-end."""
     if config is None:
         config = load_config()
-        
+
     pdf_path = Path(pdf_path)
-    
+
     if out_dir is None:
         out_dir = Path(config.out_dir)
     else:
         out_dir = Path(out_dir)
-        
+
     if resume is None:
         resume = config.resume
-        
+
     stem = pdf_path.stem
-    
+
     if config.cache_dir:
         cache_dir = Path(config.cache_dir)
     else:
         cache_dir = out_dir / stem / ".cache"
-        
+
     cache_store = PageCacheStore(cache_dir)
-    
+
     try:
         pdf_hash = compute_pdf_content_hash(pdf_path)
     except Exception as e:
         raise CorruptPdfError(f"Failed to hash PDF: {e}") from e
-        
+
     mode_flags = canonical_mode_flags(
         config.mode, 
         config.table_backend, 
         config.vlm_backend, 
         config.image_max_edge
     )
-    
+
     with open_pdf(pdf_path) as doc:
         for i, page in enumerate(doc):
             page_num = i + 1
             key = page_cache_key(pdf_hash, page_num, mode_flags)
-            
+
             if resume and cache_store.is_cached(key):
                 logger.debug(f"Skipping cached page {page_num}")
                 continue
-                
+
             page_result = extract_page_text(page, page_num)
 
             # Lightweight pre-check: skip full image extraction when the page has
@@ -127,7 +127,7 @@ def parse_pdf(
                     if "not installed" not in str(e):
                         raise
                     logger.warning("PaddleOCR not available, skipping OCR")
-                    
+
             if decision.run_structure:
                 try:
                     if config.table_backend == "mineru":
@@ -147,7 +147,7 @@ def parse_pdf(
                     if "not installed" not in str(e):
                         raise
                     logger.warning(f"{config.table_backend} not available, skipping structure extraction")
-                    
+
             if decision.run_vlm:
                 from finreportparser.vlm.chart_understanding import understand_chart
                 vlm = None
@@ -168,7 +168,7 @@ def parse_pdf(
                                         text=chart_meta.description,
                                         metadata={"chart_meta": chart_meta.model_dump()}
                                     ))
-                                    
+
                                 if vlm:
                                     mermaid_candidates = vlm.diagram_to_mermaid_candidates(img_bytes)
                                     for code in mermaid_candidates:
@@ -186,7 +186,7 @@ def parse_pdf(
                 finally:
                     if vlm:
                         vlm.unload()
-                
+
             merged_blocks = merge_page_content(
                 page_result.blocks, 
                 ocr_blocks, 
@@ -194,39 +194,39 @@ def parse_pdf(
                 None, # image_placeholders
                 page_result.needs_ocr
             )
-            
+
             page_result.blocks = merged_blocks
             page_result.classification = decision.page_class
-            
+
             cache_store.write_page(page_result, key)
-            
+
             release_page_resources(images, ocr_blocks, table_blocks)
-            
+
     pages = cache_store.load_all_page_results()
     pages = reconstruct_document_pages(pages)
     pages = merge_continued_tables(pages)
-    
+
     metadata = DocumentMetadata(
         source=str(pdf_path),
         mode=QualityMode(config.mode),
         title=stem
     )
-    
+
     toc_entries = extract_toc(pdf_path)
     doc = DocumentResult(metadata=metadata, pages=pages, toc=toc_entries)
-    
+
     metrics = []
     for page in pages:
         page_text = "\n\n".join(block.text for block in page.blocks if block.text)
         metrics.extend(extract_metrics(page_text, page_num=page.page_num))
-        
+
         for block in page.blocks:
             if block.type == BlockType.TABLE and block.text:
                 metrics.extend(extract_metrics_from_table(block.text, page_num=page.page_num))
     doc.metrics = metrics
-    
+
     run_quality_checks(doc)
-    
+
     return doc
 
 def parse_pdf_to_files(
@@ -239,14 +239,14 @@ def parse_pdf_to_files(
     """Parse a PDF document and write the results to markdown and JSON files."""
     if config is None:
         config = load_config()
-        
+
     if out_dir is None:
         out_dir = Path(config.out_dir)
     else:
         out_dir = Path(out_dir)
-        
+
     doc = parse_pdf(pdf_path, config, out_dir=out_dir, resume=resume)
-    
+
     return write_document(
         doc,
         out_dir=out_dir,

@@ -20,10 +20,10 @@ class LlamaCppHttpProvider(BaseVLMProvider):
     def __init__(self, base_url: str = "http://127.0.0.1:8080"):
         self.base_url = base_url
         self.client = httpx.Client(timeout=60.0)
-        
+
     def _call_api(self, image_bytes: bytes, prompt: str, schema: Optional[Dict[str, Any]] = None) -> str:
         b64_img = base64.b64encode(image_bytes).decode('utf-8')
-        
+
         payload = {
             "messages": [
                 {
@@ -36,7 +36,7 @@ class LlamaCppHttpProvider(BaseVLMProvider):
             ],
             "temperature": 0.1,
         }
-        
+
         if schema:
             payload["response_format"] = {
                 "type": "json_schema",
@@ -45,7 +45,7 @@ class LlamaCppHttpProvider(BaseVLMProvider):
                     "schema": schema
                 }
             }
-            
+
         try:
             response = self.client.post(f"{self.base_url}/v1/chat/completions", json=payload)
             response.raise_for_status()
@@ -63,7 +63,7 @@ class LlamaCppHttpProvider(BaseVLMProvider):
                     logger.error(f"Retry failed: {e2}")
                     raise
             raise
-            
+
     def describe_chart(self, image_bytes: bytes) -> Optional[ChartMeta]:
         schema = {
             "type": "object",
@@ -81,12 +81,12 @@ class LlamaCppHttpProvider(BaseVLMProvider):
             },
             "required": ["chart_type", "title", "description"]
         }
-        
+
         prompt = (
             "Describe this chart in detail. Extract the title, chart type, "
             "and a comprehensive description of the trends and data shown."
         )
-        
+
         try:
             result_str = self._call_api(image_bytes, prompt, schema)
             result_json = json.loads(result_str)
@@ -94,7 +94,7 @@ class LlamaCppHttpProvider(BaseVLMProvider):
         except (Exception, ValidationError) as e:
             logger.error(f"Failed to describe chart: {e}")
             return None
-            
+
     def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> List[str]:
         prompt = "Convert this diagram into Mermaid flowchart syntax. Return ONLY the Mermaid code block."
         try:
@@ -106,6 +106,6 @@ class LlamaCppHttpProvider(BaseVLMProvider):
         except Exception as e:
             logger.error(f"Failed to convert diagram to mermaid: {e}")
             return []
-            
+
     def unload(self) -> None:
         self.client.close()

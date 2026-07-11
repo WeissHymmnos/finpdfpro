@@ -8,7 +8,7 @@ def resize_pil(
     max_edge: int = 768
 ) -> Image.Image:
     clamped_max_edge = max(512, min(768, max_edge))
-    
+
     if isinstance(image_input, (str, Path)):
         img = Image.open(image_input)
     elif isinstance(image_input, bytes):
@@ -17,20 +17,20 @@ def resize_pil(
         img = image_input
     else:
         raise TypeError("Unsupported image input type")
-        
+
     if img.mode != "RGB":
         img = img.convert("RGB")
-        
+
     w, h = img.size
     longest = max(w, h)
     if longest <= clamped_max_edge:
         return img
-        
+
     scale = clamped_max_edge / longest
     new_w = int(round(w * scale))
     new_h = int(round(h * scale))
     img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
-        
+
     return img
 
 def resize_image_bytes(

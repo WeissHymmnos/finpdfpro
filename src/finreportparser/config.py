@@ -35,29 +35,29 @@ def find_configs_dir() -> Path:
     candidate = current_file_dir.parent.parent / "configs"
     if candidate.is_dir():
         return candidate
-    
+
     cwd = Path.cwd()
     candidate = cwd / "configs"
     if candidate.is_dir():
         return candidate
-    
+
     for parent in cwd.parents:
         candidate = parent / "configs"
         if candidate.is_dir():
             return candidate
-            
+
     return current_file_dir.parent.parent / "configs"
 
 def load_config(path: Optional[str] = None, overrides: Optional[dict] = None) -> Config:
     configs_dir = find_configs_dir()
-    
+
     if path is not None:
         config_path = Path(path)
     else:
         mode = "balanced"
         if overrides and "mode" in overrides:
             mode = overrides["mode"]
-            
+
         if mode == "balanced":
             filename = "default.yaml"
         elif mode == "fast":
@@ -66,12 +66,12 @@ def load_config(path: Optional[str] = None, overrides: Optional[dict] = None) ->
             filename = "max_quality.yaml"
         else:
             filename = "default.yaml"
-            
+
         config_path = configs_dir / filename
 
     if not config_path.exists():
         raise FileNotFoundError(f"Config file not found: {config_path}")
-        
+
     with open(config_path, "r", encoding="utf-8") as f:
         config_data = yaml.safe_load(f) or {}
 

@@ -29,14 +29,14 @@ def write_document(
         target_dir = out_dir / stem
 
     target_dir.mkdir(parents=True, exist_ok=True)
-    
+
     md_path = target_dir / f"{stem}.md"
     json_path = target_dir / f"{stem}.json"
-    
+
     md_content = render_markdown(doc)
     json_content = render_json(doc)
-    
+
     md_path.write_text(md_content, encoding="utf-8")
     json_path.write_text(json_content, encoding="utf-8")
-    
+
     return md_path, json_path

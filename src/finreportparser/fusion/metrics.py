@@ -30,20 +30,20 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
         verb = match.group(2)
         val_str = match.group(3)
         unit = match.group(4)
-        
+
         try:
             value = float(val_str)
         except ValueError:
             continue
-            
+
         if verb and any(neg in verb for neg in ['下降', '下滑', '减少']):
             value = -abs(value)
-            
+
         name = canonicalize(raw_name)
-        
+
         yoy = None
         qoq = None
-        
+
         lookahead_text = text[match.end():min(len(text), match.end() + 40)]
         numbers_ahead = parse_numbers(lookahead_text)
         prev_end = 0
@@ -51,10 +51,10 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
             context_prefix = lookahead_text[prev_end:num.start_idx]
             context_suffix = lookahead_text[num.end_idx:num.end_idx + 10]
             prev_end = num.end_idx
-            
+
             is_yoy = False
             is_qoq = False
-            
+
             if num.unit in ('YoY', '同比'):
                 is_yoy = True
             elif num.unit in ('QoQ', '环比'):
@@ -78,7 +78,7 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
                     is_yoy = True
                 elif any(v in context_prefix for v in ['增长', '上升', '增加', '下降', '下滑', '减少']):
                     is_yoy = True
-            
+
             if is_yoy:
                 val = num.value
                 if any(neg in context_prefix for neg in ['下降', '下滑', '减少']):
@@ -89,7 +89,7 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
                 if any(neg in context_prefix for neg in ['下降', '下滑', '减少']):
                     val = -abs(val)
                 qoq = val
-                
+
         metrics.append(MetricItem(
             name=name,
             raw_name=raw_name,
@@ -112,15 +112,15 @@ def extract_metrics_from_table(markdown: str, page_num: int = None) -> List[Metr
         # Skip separator rows
         if re.match(r'^\|(?:\s*-+\s*\|)+$', line):
             continue
-            
+
         cells = [c.strip() for c in line.strip('|').split('|')]
         if not cells:
             continue
-            
+
         first_cell = cells[0]
         if not first_cell:
             continue
-            
+
         # Check if first cell is a known metric
         name = canonicalize(first_cell)
         is_known = False
@@ -131,10 +131,10 @@ def extract_metrics_from_table(markdown: str, page_num: int = None) -> List[Metr
                 if re.fullmatch(pattern, first_cell, re.IGNORECASE):
                     is_known = True
                     break
-                    
+
         if not is_known:
             continue
-            
+
         for cell in cells[1:]:
             if not cell:
                 continue
@@ -157,25 +157,25 @@ def extract_metrics_from_table(markdown: str, page_num: int = None) -> List[Metr
                         qoq=None,
                         page_num=page_num
                     ))
-                    
+
     return metrics
 
 def metrics_to_markdown_table(metrics: List[MetricItem]) -> str:
     if not metrics:
         return ""
-        
+
     lines = [
         "| Metric | Value | Unit | YoY | QoQ | Page |",
         "|---|---|---|---|---|---|"
     ]
-    
+
     for m in metrics:
         val_str = str(m.value) if m.value is not None else "-"
         unit_str = m.unit if m.unit else "-"
         yoy_str = f"{m.yoy}%" if m.yoy is not None else "-"
         qoq_str = f"{m.qoq}%" if m.qoq is not None else "-"
         page_str = str(m.page_num) if m.page_num is not None else "-"
-        
+
         lines.append(f"| {m.name} | {val_str} | {unit_str} | {yoy_str} | {qoq_str} | {page_str} |")
-        
+
     return "\n".join(lines)

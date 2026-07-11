@@ -10,9 +10,9 @@ class NullVLM(BaseVLMProvider):
             description="VLM is disabled. Chart description not available.",
             data_points=[]
         )
-        
+
     def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> List[str]:
         return []
-        
+
     def unload(self) -> None:
         pass

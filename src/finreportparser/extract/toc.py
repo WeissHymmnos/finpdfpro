@@ -10,7 +10,7 @@ def extract_toc(pdf_path: Union[str, Path]) -> List[TocEntry]:
             toc_list = doc.get_toc()
             if not toc_list:
                 return []
-            
+
             entries = []
             for item in toc_list:
                 # doc.get_toc() returns [[level, title, page], ...]

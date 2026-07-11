@@ -30,7 +30,7 @@ def encrypted_pdf(tmp_path):
 def test_parse_pdf_fast_mode(synthetic_pdf, tmp_path):
     config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
     doc_result = parse_pdf(synthetic_pdf, config)
-    
+
     assert doc_result.metadata.title == "test"
     assert len(doc_result.pages) == 1
     assert len(doc_result.pages[0].blocks) > 0
@@ -39,7 +39,7 @@ def test_parse_pdf_fast_mode(synthetic_pdf, tmp_path):
 def test_parse_pdf_to_files(synthetic_pdf, tmp_path):
     config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
     md_path, json_path = parse_pdf_to_files(synthetic_pdf, config)
-    
+
     assert md_path.exists()
     assert json_path.exists()
     assert "归母净利润同比增长" in md_path.read_text(encoding="utf-8")
@@ -51,13 +51,13 @@ def test_encrypted_pdf_raises_error(encrypted_pdf, tmp_path):
 
 def test_cache_resume(synthetic_pdf, tmp_path):
     config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out"), "resume": True})
-    
+
     doc1 = parse_pdf(synthetic_pdf, config)
-    
+
     doc2 = parse_pdf(synthetic_pdf, config)
-    
+
     assert doc1.pages[0].blocks[0].text == doc2.pages[0].blocks[0].text
-    
+
     cache_dir = tmp_path / "out" / "test" / ".cache"
     assert cache_dir.exists()
     assert len(list(cache_dir.glob("*.json"))) == 1
@@ -67,11 +67,11 @@ def test_gc_called(synthetic_pdf, tmp_path, monkeypatch):
     def mock_gc_collect():
         nonlocal called
         called = True
-        
+
     monkeypatch.setattr("finreportparser.utils.memory.gc.collect", mock_gc_collect)
     config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
     parse_pdf(synthetic_pdf, config)
-    
+
     assert called
 
 def test_blank_page_skips_render_full_page(tmp_path, monkeypatch):
@@ -110,7 +110,7 @@ def test_render_full_page_cached_when_both_active(synthetic_pdf, tmp_path, monke
     from finreportparser.pipeline.page_router import RouteDecision
     from finreportparser.types import PageClass
     from finreportparser.extract.pdf_images import render_full_page
-    
+
     monkeypatch.setattr(
         "finreportparser.pipeline.orchestrator.route_page",
         lambda *args, **kwargs: RouteDecision(
@@ -120,7 +120,7 @@ def test_render_full_page_cached_when_both_active(synthetic_pdf, tmp_path, monke
             page_class=PageClass.MIXED
         )
     )
-    
+
     class MockPaddleOcrEngine:
         def __init__(self, *args, **kwargs):
             pass
@@ -128,12 +128,12 @@ def test_render_full_page_cached_when_both_active(synthetic_pdf, tmp_path, monke
             return []
         def unload(self):
             pass
-            
+
     monkeypatch.setattr(
         "finreportparser.ocr.paddle_ocr.PaddleOcrEngine",
         MockPaddleOcrEngine
     )
-    
+
     class MockPaddleStructureExtractor:
         def __init__(self, *args, **kwargs):
             pass
@@ -141,32 +141,32 @@ def test_render_full_page_cached_when_both_active(synthetic_pdf, tmp_path, monke
             return "mock table"
         def unload(self):
             pass
-            
+
     monkeypatch.setattr(
         "finreportparser.ocr.structure.PaddleStructureExtractor",
         MockPaddleStructureExtractor
     )
-    
+
     render_count = 0
     original_render = render_full_page
-    
+
     def spy_render_full_page(page, max_edge=768, dpi=150):
         nonlocal render_count
         render_count += 1
         return original_render(page, max_edge=max_edge, dpi=dpi)
-        
+
     monkeypatch.setattr(
         "finreportparser.pipeline.orchestrator.render_full_page",
         spy_render_full_page
     )
-    
+
     config = load_config(overrides={
         "mode": "max-quality",
         "table_backend": "paddle",
         "out_dir": str(tmp_path / "out"),
         "resume": False
     })
-    
+
     parse_pdf(synthetic_pdf, config)
-    
+
     assert render_count == 1

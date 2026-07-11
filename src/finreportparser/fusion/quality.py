@@ -16,11 +16,11 @@ def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, An
     warnings = []
     if not markdown_text:
         return warnings
-        
+
     lines = [line.strip() for line in markdown_text.strip().split('\n') if line.strip()]
     if not lines:
         return warnings
-        
+
     rows = []
     for line in lines:
         if line.startswith('|') and set(
@@ -31,27 +31,27 @@ def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, An
             continue
         cells = [c.strip() for c in line.split('|')[1:-1]]
         rows.append(cells)
-        
+
     if len(rows) < 3:
         return warnings
-        
+
     header = rows[0]
     num_cols = len(header)
-    
+
     for i in range(1, len(rows)):
         row = rows[i]
         if len(row) != num_cols:
             continue
-            
+
         is_total = False
         for cell in row:
             if is_total_cell(cell):
                 is_total = True
                 break
-                
+
         if not is_total:
             continue
-            
+
         addend_rows = []
         for j in range(1, i):
             j_is_total = False
@@ -61,19 +61,19 @@ def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, An
                     break
             if not j_is_total and len(rows[j]) == num_cols:
                 addend_rows.append(rows[j])
-                
+
         if not addend_rows:
             continue
-            
+
         for col_idx in range(1, num_cols):
             col_header = header[col_idx] if col_idx < len(header) else f"Column {col_idx}"
-            
+
             total_cell = row[col_idx]
             total_spans = parse_numbers(total_cell)
             if not total_spans:
                 continue
             total_val = total_spans[0].value
-            
+
             addend_vals = []
             has_any_number = False
             for addend_row in addend_rows:
@@ -84,10 +84,10 @@ def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, An
                     has_any_number = True
                 else:
                     addend_vals.append(0.0)
-                    
+
             if not has_any_number:
                 continue
-                
+
             if not check_table_sum_consistency(addend_vals, total_val):
                 warnings.append({
                     "column_header": col_header,
@@ -121,14 +121,14 @@ def reprocess_low_conf(doc: DocumentResult, ocr_fn: Optional[Callable[[str], str
             if block.confidence is not None and block.confidence < 0.8:
                 if block.metadata and block.metadata.get("reprocessed"):
                     continue
-                    
+
                 if block.text:
                     block.text = ocr_fn(block.text)
-                    
+
                 if block.metadata is None:
                     block.metadata = {}
                 block.metadata["reprocessed"] = True
-                
+
     return doc
 
 def run_quality_checks(doc: DocumentResult) -> Dict[str, Any]:
@@ -137,7 +137,7 @@ def run_quality_checks(doc: DocumentResult) -> Dict[str, Any]:
         for block in page.blocks:
             if block.confidence is not None and block.confidence < 0.8:
                 low_conf_count += 1
-                
+
     mermaid_invalid_count = 0
     for mermaid in doc.mermaid:
         code_strip = mermaid.code.strip()
@@ -147,9 +147,9 @@ def run_quality_checks(doc: DocumentResult) -> Dict[str, Any]:
             and not code_strip.startswith("sequenceDiagram")
         ):
             mermaid_invalid_count += 1
-            
+
     metrics_count = len(doc.metrics)
-    
+
     table_sum_warnings = []
     for page in doc.pages:
         for block in page.blocks:
@@ -158,17 +158,17 @@ def run_quality_checks(doc: DocumentResult) -> Dict[str, Any]:
                 for w in warnings:
                     w["page_num"] = page.page_num
                     table_sum_warnings.append(w)
-                    
+
     quality_dict = {
         "low_conf_count": low_conf_count,
         "mermaid_invalid_count": mermaid_invalid_count,
         "metrics_count": metrics_count,
         "table_sum_warnings": table_sum_warnings
     }
-    
+
     doc.quality = quality_dict
-    
+
     if low_conf_count > 10:
         doc = reprocess_low_conf(doc)
-        
+
     return quality_dict

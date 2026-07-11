@@ -51,8 +51,16 @@ def test_route_text_rich_balanced():
     assert decision.page_class == PageClass.TEXT_RICH
 
 def test_route_table_candidate_balanced():
+    table_text = (
+        "Header 1 | Header 2 | Header 3\n"
+        "---|---|---\n"
+        "1 | 2 | 3\n"
+        "4 | 5 | 6\n"
+        "7 | 8 | 9\n"
+        "10 | 11 | 12"
+    )
     page = PageResult(page_num=1, blocks=[
-        PageBlock(type=BlockType.TEXT, text="Header 1 | Header 2 | Header 3\n---|---|---\n1 | 2 | 3\n4 | 5 | 6\n7 | 8 | 9\n10 | 11 | 12")
+        PageBlock(type=BlockType.TEXT, text=table_text)
     ])
     decision = route_page(page, QualityMode.BALANCED)
     assert decision.run_structure is True
@@ -70,7 +78,7 @@ def test_route_chart_candidate_balanced():
 
 def test_classify_chart_candidate_precise_keywords():
     images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=100, y1=100))]
-    
+
     for kw in ["图 1", "图1", "图表", "figure", "chart", "图 12"]:
         page = PageResult(page_num=1, blocks=[
             PageBlock(type=BlockType.TEXT, text=f"Some text with {kw} here.")

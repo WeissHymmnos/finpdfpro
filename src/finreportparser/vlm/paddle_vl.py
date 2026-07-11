@@ -13,7 +13,7 @@ class PaddleVLProvider(BaseVLMProvider):
     def __init__(self, model_client: Optional[Any] = None):
         self.has_paddle = HAS_PADDLE
         self.model_client = model_client
-        
+
         if not self.has_paddle and self.model_client is None:
             logger.warning("PaddleOCR/PaddleX not found. PaddleVLProvider will return empty results.")
         elif self.model_client is None and self.has_paddle:
@@ -27,10 +27,10 @@ class PaddleVLProvider(BaseVLMProvider):
                 description="PaddleOCR/PaddleX not installed. Chart description not available.",
                 data_points=[]
             )
-        
+
         if self.model_client and hasattr(self.model_client, "describe_chart"):
             return self.model_client.describe_chart(image_bytes)
-            
+
         return ChartMeta(
             chart_type="unknown",
             title="Paddle Chart",
@@ -41,10 +41,10 @@ class PaddleVLProvider(BaseVLMProvider):
     def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> List[str]:
         if not self.has_paddle and self.model_client is None:
             return []
-            
+
         if self.model_client and hasattr(self.model_client, "diagram_to_mermaid_candidates"):
             return self.model_client.diagram_to_mermaid_candidates(image_bytes)
-            
+
         return []
 
     def unload(self) -> None:

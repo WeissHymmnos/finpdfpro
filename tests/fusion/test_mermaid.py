@@ -10,7 +10,7 @@ def test_mermaid_or_fallback():
     code, fallback = mermaid_or_fallback("graph TD\n  A-->B", "Fallback")
     assert code == "graph TD\n  A-->B"
     assert fallback is None
-    
+
     code, fallback = mermaid_or_fallback("invalid", "Fallback")
     assert code is None
     assert fallback == "Fallback"

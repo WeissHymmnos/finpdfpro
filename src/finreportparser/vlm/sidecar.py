@@ -13,11 +13,11 @@ class LlamaServerManager:
         self.port = port
         self.host = host
         self.process: Optional[subprocess.Popen] = None
-        
+
     def start(self) -> None:
         if self.process is not None:
             return
-            
+
         cmd = [
             "llama-server",
             "-m", self.model_path,
@@ -26,7 +26,7 @@ class LlamaServerManager:
             "--no-mmproj-offload",
             "-ngl", "0"
         ]
-        
+
         logger.info(f"Starting llama-server: {' '.join(cmd)}")
         self.process = subprocess.Popen(
             cmd,
@@ -34,9 +34,9 @@ class LlamaServerManager:
             stderr=subprocess.PIPE,
             text=True
         )
-        
+
         self._wait_for_health()
-        
+
     def stop(self) -> None:
         if self.process is not None:
             logger.info("Stopping llama-server")
@@ -46,15 +46,15 @@ class LlamaServerManager:
             except subprocess.TimeoutExpired:
                 self.process.kill()
             self.process = None
-            
+
     def _wait_for_health(self, timeout: int = 30) -> None:
         start_time = time.time()
         url = f"http://{self.host}:{self.port}/health"
-        
+
         while time.time() - start_time < timeout:
             if self.process and self.process.poll() is not None:
                 raise RuntimeError(f"llama-server exited prematurely with code {self.process.returncode}")
-                
+
             try:
                 req = urllib.request.Request(url)
                 with urllib.request.urlopen(req, timeout=1) as response:
@@ -63,8 +63,8 @@ class LlamaServerManager:
                         return
             except (urllib.error.URLError, ConnectionError):
                 pass
-                
+
             time.time()
             time.sleep(1)
-            
+
         raise TimeoutError("llama-server failed to become healthy within timeout")

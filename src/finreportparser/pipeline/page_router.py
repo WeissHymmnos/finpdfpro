@@ -14,39 +14,39 @@ class RouteDecision:
 def classify_page(page: PageResult, images: Optional[List[ImageRegion]] = None) -> PageClass:
     if images is None:
         images = []
-        
+
     text_blocks = [b for b in page.blocks if b.type == BlockType.TEXT and b.text]
     full_text = "\n".join(b.text for b in text_blocks).strip()
-    
+
     has_text = len(full_text) > 0
     has_images = len(images) > 0
-    
+
     if not has_text and not has_images:
         return PageClass.BLANK
-        
+
     if (page.needs_ocr and has_images) or (not has_text and has_images):
         return PageClass.SCANNED
-        
+
     lines = full_text.split('\n')
     pipe_count = full_text.count('|')
     digit_heavy_lines = sum(1 for line in lines if sum(c.isdigit() for c in line) > len(line) * 0.3 and len(line) > 5)
-    
+
     if pipe_count > 5 or digit_heavy_lines > 3:
         return PageClass.TABLE_CANDIDATE
-        
+
     has_precise_chart_keyword = (
         "图表" in full_text.lower() or
         "figure" in full_text.lower() or
         "chart" in full_text.lower() or
         bool(re.search(r'图\s*\d+', full_text))
     )
-    
+
     if has_images and (len(full_text) < 200 or has_precise_chart_keyword):
         return PageClass.CHART_CANDIDATE
-        
+
     if len(full_text) > 200 and not page.needs_ocr and not has_images:
         return PageClass.TEXT_RICH
-        
+
     return PageClass.MIXED
 
 def route_page(
@@ -56,13 +56,13 @@ def route_page(
 ) -> RouteDecision:
     if isinstance(mode, str):
         mode = QualityMode(mode)
-        
+
     page_class = classify_page(page, images)
-    
+
     run_ocr = False
     run_structure = False
     run_vlm = False
-    
+
     if page_class == PageClass.BLANK:
         pass
     elif mode == QualityMode.FAST:
@@ -87,7 +87,7 @@ def route_page(
             run_structure = True
         if page_class in (PageClass.CHART_CANDIDATE, PageClass.MIXED):
             run_vlm = True
-            
+
     return RouteDecision(
         run_ocr=run_ocr,
         run_structure=run_structure,

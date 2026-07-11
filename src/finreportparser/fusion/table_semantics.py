@@ -115,17 +115,17 @@ _YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 def _detect_header_row(rows: List[List[str]]) -> List[int]:
     if not rows:
         return []
-    
+
     best_score = -1
     best_idx = 0
-    
+
     for i, row in enumerate(rows[:5]):
         score = 0
         for cell in row:
             cell_str = cell.strip()
             if not cell_str:
                 continue
-            
+
             if _YEAR_RE.search(cell_str):
                 score += 2
             if "年" in cell_str:
@@ -134,14 +134,14 @@ def _detect_header_row(rows: List[List[str]]) -> List[int]:
                 score += 1
             if any(kw in cell_str for kw in ["指标", "项目", "科目"]):
                 score += 2
-                
+
         if score > best_score:
             best_score = score
             best_idx = i
-            
+
     if best_score >= 2:
         return [best_idx]
-    
+
     return [0]
 
 

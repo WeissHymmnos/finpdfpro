@@ -10,7 +10,7 @@ def cjk_ratio(text: str) -> float:
 def is_garbled_chinese(text: str, threshold: float = 0.30) -> bool:
     if not text:
         return False
-    
+
     garbled_count = 0
     for char in text:
         if char == '\ufffd':
@@ -19,12 +19,12 @@ def is_garbled_chinese(text: str, threshold: float = 0.30) -> bool:
             garbled_count += 1
         elif not char.isprintable() and char not in '\n\r\t':
             garbled_count += 1
-            
+
     if (garbled_count / len(text)) > threshold:
         return True
-        
+
     ratio = cjk_ratio(text)
     if ratio > 0.0 and ratio < threshold:
         return True
-            
+
     return False

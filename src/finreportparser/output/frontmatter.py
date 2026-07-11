@@ -9,6 +9,6 @@ def build_frontmatter(metadata: DocumentMetadata) -> str:
     }
     if metadata.created_at:
         data["created_at"] = metadata.created_at
-        
+
     yaml_str = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
     return f"---\n{yaml_str}---\n"

@@ -13,9 +13,9 @@ def test_understand_chart_with_provider():
         data_points=[{"year": 2023, "revenue": 100}]
     )
     provider.describe_chart.return_value = expected_meta
-    
+
     result = understand_chart(b"fake_image_bytes", provider)
-    
+
     assert result == expected_meta
     assert result.chart_type == "bar"
     assert result.title == "Revenue 2023"
@@ -23,7 +23,7 @@ def test_understand_chart_with_provider():
 
 def test_understand_chart_no_provider():
     result = understand_chart(b"fake_image_bytes", None)
-    
+
     assert result.chart_type == "unknown"
     assert "skipped" in result.description.lower()
     assert result.title is None
@@ -32,9 +32,9 @@ def test_understand_chart_no_provider():
 def test_understand_chart_provider_returns_none():
     provider = MagicMock(spec=BaseVLMProvider)
     provider.describe_chart.return_value = None
-    
+
     result = understand_chart(b"fake_image_bytes", provider)
-    
+
     assert result.chart_type == "unknown"
     assert "failed" in result.description.lower()
     assert result.title is None
@@ -43,9 +43,9 @@ def test_understand_chart_provider_returns_none():
 def test_understand_chart_provider_raises_exception():
     provider = MagicMock(spec=BaseVLMProvider)
     provider.describe_chart.side_effect = Exception("VLM Error")
-    
+
     result = understand_chart(b"fake_image_bytes", provider)
-    
+
     assert result.chart_type == "unknown"
     assert "failed" in result.description.lower()
     assert result.title is None

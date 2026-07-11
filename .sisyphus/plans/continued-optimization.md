@@ -1252,4 +1252,4 @@ uv run python -c "import finreportparser"   # Expected: import OK
 - [x] Ruff clean
 - [x] No `print()` in `src/finreportparser/batch/runner.py`
 - [x] Balanced/max-quality benchmark completes on real KB PDFs
-- [ ] User explicitly says "okay" after F5-F8
+- [x] User explicitly says "okay" after F5-F8

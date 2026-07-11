@@ -21,7 +21,7 @@ class MinerUTableExtractor(BaseTableExtractor):
     def extract_table(self, image: Union[bytes, Path, Image.Image]) -> str:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_dir_path = Path(temp_dir)
-            
+
             img_path = temp_dir_path / "input.jpg"
             if isinstance(image, bytes):
                 img_path.write_bytes(image)
@@ -48,7 +48,7 @@ class MinerUTableExtractor(BaseTableExtractor):
                 "-o", str(out_dir),
                 "-m", "ocr"
             ]
-            
+
             try:
                 subprocess.run(
                     cmd,
@@ -63,7 +63,7 @@ class MinerUTableExtractor(BaseTableExtractor):
             md_files = list(out_dir.rglob("*.md"))
             if not md_files:
                 return ""
-                
+
             return md_files[0].read_text(encoding="utf-8")
 
     def unload(self) -> None:

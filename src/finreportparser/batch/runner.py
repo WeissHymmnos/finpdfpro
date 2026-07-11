@@ -60,7 +60,7 @@ def run_batch(dir_path: Path, config: Config, out_dir: Optional[str] = None, res
                 executor.submit(_process_single_pdf, pdf, config, out_dir, resume): pdf
                 for pdf in pdf_files
             }
-            
+
             for future in concurrent.futures.as_completed(futures):
                 pdf = futures[future]
                 logger.info(f"--- {pdf.name} ---")

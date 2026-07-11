@@ -12,7 +12,7 @@ def test_extract_toc_no_bookmarks():
         doc.new_page()
         doc.save(str(pdf_path))
         doc.close()
-        
+
         toc = extract_toc(pdf_path)
         assert toc == []
 
@@ -29,7 +29,7 @@ def test_extract_toc_with_bookmarks():
         ])
         doc.save(str(pdf_path))
         doc.close()
-        
+
         toc = extract_toc(pdf_path)
         assert len(toc) == 3
         assert toc[0].level == 1
@@ -52,14 +52,14 @@ def test_orchestrator_populates_toc():
         ])
         doc.save(str(pdf_path))
         doc.close()
-        
+
         config = load_config(overrides={
             "mode": "fast",
             "out_dir": tmpdir,
             "cache_dir": str(Path(tmpdir) / "cache")
         })
         result = parse_pdf(pdf_path, config=config)
-        
+
         assert len(result.toc) == 1
         assert result.toc[0].level == 1
         assert result.toc[0].title == "Introduction"
@@ -79,12 +79,12 @@ def test_toc_rendering_in_markdown_and_json():
             TocEntry(level=2, title="Section 1.1", page=1),
         ]
     )
-    
+
     md = render_markdown(doc)
     assert "## 目录" in md
     assert "- [Chapter 1](#page-1)" in md
     assert "  - [Section 1.1](#page-1)" in md
-    
+
     js = render_json(doc)
     data = json.loads(js)
     assert "toc" in data

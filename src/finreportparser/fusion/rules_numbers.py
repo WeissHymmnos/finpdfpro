@@ -14,7 +14,7 @@ def parse_numbers(text: str) -> List[NumberSpan]:
     for match in NUMBER_PATTERN.finditer(text):
         val_str = match.group(1)
         unit = match.group(2)
-        
+
         is_negative = False
         if val_str.startswith('(') and val_str.endswith(')'):
             is_negative = True
@@ -22,16 +22,16 @@ def parse_numbers(text: str) -> List[NumberSpan]:
         elif val_str.startswith('（') and val_str.endswith('）'):
             is_negative = True
             val_str = val_str[1:-1]
-            
+
         val_str = val_str.replace(',', '').replace('、', '')
-        
+
         try:
             value = float(val_str)
             if is_negative:
                 value = -value
         except ValueError:
             continue
-            
+
         if unit:
             unit_clean = re.sub(r'\s+', '', unit)
             if 'yoy' in unit_clean.lower():
@@ -42,7 +42,7 @@ def parse_numbers(text: str) -> List[NumberSpan]:
                 unit = '同比'
             elif '环比' in unit_clean:
                 unit = '环比'
-                
+
         spans.append(NumberSpan(
             value=value,
             unit=unit,

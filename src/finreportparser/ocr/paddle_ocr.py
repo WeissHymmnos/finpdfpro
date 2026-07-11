@@ -34,7 +34,7 @@ class PaddleOcrEngine(OcrEngine):
             "cpu_threads": self.cpu_threads,
             "show_log": False,
         }
-        
+
         if self.enable_hpi:
             kwargs["enable_hpi"] = True
 
@@ -49,7 +49,7 @@ class PaddleOcrEngine(OcrEngine):
 
     def predict(self, image: Union[bytes, Path, Image.Image]) -> list[OcrLine]:
         self._ensure_engine()
-        
+
         img_input = image
         if isinstance(image, Path):
             img_input = str(image)
@@ -61,11 +61,11 @@ class PaddleOcrEngine(OcrEngine):
             img_input = np.array(img)
 
         result = self._engine.ocr(img_input, cls=True)
-        
+
         lines = []
         if not result or not result[0]:
             return lines
-            
+
         for line in result[0]:
             bbox, (text, confidence) = line
             lines.append(OcrLine(
@@ -73,7 +73,7 @@ class PaddleOcrEngine(OcrEngine):
                 confidence=float(confidence),
                 bbox=bbox
             ))
-            
+
         return lines
 
     def unload(self) -> None:

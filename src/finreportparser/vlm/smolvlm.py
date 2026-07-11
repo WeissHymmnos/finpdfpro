@@ -19,10 +19,10 @@ class SmolVlmProvider(BaseVLMProvider):
                 description="SmolVLM backend unavailable. Chart description not available.",
                 data_points=[]
             )
-            
+
         if hasattr(self.model_client, "describe_chart"):
             return self.model_client.describe_chart(image_bytes)
-            
+
         return ChartMeta(
             chart_type="unknown",
             title="SmolVLM Chart",
@@ -33,10 +33,10 @@ class SmolVlmProvider(BaseVLMProvider):
     def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> List[str]:
         if self.model_client is None:
             return []
-            
+
         if hasattr(self.model_client, "diagram_to_mermaid_candidates"):
             return self.model_client.diagram_to_mermaid_candidates(image_bytes)
-            
+
         return []
 
     def unload(self) -> None:

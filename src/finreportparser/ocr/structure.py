@@ -24,7 +24,7 @@ class _TableParser(HTMLParser):
         self.colspan = 1
         self.rowspan = 1
         self.max_col = 0
-        
+
     def handle_starttag(self, tag, attrs):
         if tag == 'tr':
             self.current_row_idx += 1
@@ -39,10 +39,10 @@ class _TableParser(HTMLParser):
                     self.colspan = int(value)
                 elif attr == 'rowspan' and value and value.isdigit():
                     self.rowspan = int(value)
-            
+
             while (self.current_row_idx, self.current_col_idx) in self.grid:
                 self.current_col_idx += 1
-                
+
         elif tag == 'br':
             if self.in_cell:
                 self.cell_data.append(' ')
@@ -53,13 +53,13 @@ class _TableParser(HTMLParser):
             text = ''.join(self.cell_data)
             text = re.sub(r'\s+', ' ', text).strip()
             text = text.replace('|', '\\|')
-            
+
             for r in range(self.rowspan):
                 for c in range(self.colspan):
                     cell_val = text if r == 0 and c == 0 else ""
                     self.grid[(self.current_row_idx + r, self.current_col_idx + c)] = cell_val
                     self.max_col = max(self.max_col, self.current_col_idx + c + 1)
-            
+
             self.current_col_idx += self.colspan
 
     def handle_data(self, data):
@@ -115,45 +115,45 @@ class PaddleStructureExtractor(BaseTableExtractor):
             img_input = np.array(img)
 
         result = self._engine(img_input)
-        
+
         html_tables = []
         for region in result:
             if region.get('type') == 'table':
                 res = region.get('res', {})
                 if 'html' in res:
                     html_tables.append(res['html'])
-        
+
         if not html_tables:
             return ""
-            
+
         return self._html_table_to_gfm(html_tables[0])
 
     def _html_table_to_gfm(self, html: str) -> str:
         parser = _TableParser()
         parser.feed(html)
-        
+
         if not parser.grid:
             return ""
-            
+
         max_row = max(r for r, c in parser.grid.keys())
         max_col = parser.max_col
-        
+
         if max_col == 0:
             return ""
-            
+
         markdown_lines = []
         for r in range(max_row + 1):
             row_cells = []
             for c in range(max_col):
                 row_cells.append(parser.grid.get((r, c), ""))
-                
+
             line = "| " + " | ".join(row_cells) + " |"
             markdown_lines.append(line)
-            
+
             if r == 0:
                 separator = "| " + " | ".join(["---"] * max_col) + " |"
                 markdown_lines.append(separator)
-                
+
         return "\n".join(markdown_lines)
 
     def unload(self) -> None:
