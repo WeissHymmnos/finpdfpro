@@ -1,0 +1,38 @@
+# learnings.md
+
+## T0 Baseline Capture (2026-07-12)
+
+### Fast Mode Benchmark
+- 10/10 PDFs parsed successfully (100% success rate, threshold 80%)
+- 90 total pages, 5.269s total elapsed, 0.0585 s/page mean
+- 25 metrics extracted (all from 1 PDF: 广发多因子系列1, names: ROE, PE, etc.)
+- 0 table blocks, 0 TOC entries (fast mode = text-only)
+- 2829 text blocks, 81984 total text chars
+- Outlier: PDF #8 (招商证券事件驱动周报) at 0.7442 s/page vs 0.0585 mean
+- Prior run comparison: 4.92s/0.0547 → 5.269s/0.0585 (+7% variance, consistent)
+
+### Balanced Mode Probe
+- Balanced mode WORKS — parse_pdf completes without exception
+- PaddleOCR/PaddlePaddle NOT installed; pipeline degrades gracefully
+  - Logs: "paddle not available, skipping structure extraction" + "PaddleOCR not available, skipping OCR"
+  - Falls back to text-only extraction (identical 185 text blocks as fast mode)
+- Probe PDF: 天风证券_海外文献推荐第117期, 7 pages, 0.211s, 0.0302 s/page
+- No metrics/tables extracted (same as fast mode on this PDF)
+- Paddle is optional dependency, not required for core functionality
+
+### Test Suite
+- 300 passed, 2 skipped in 0.94s — all green
+- 2 skipped likely Paddle/VLM-dependent tests
+
+## T17 Year-prefixed metric extraction (2026-07-12)
+- Extended `METRIC_PATTERN` in `src/finreportparser/fusion/metrics.py` to support optional 4-digit year prefixes before the metric name (e.g., `2025年：营业收入100.0亿元`) or between the metric name and value (e.g., `营业收入：2025年：100.0亿元`).
+- Used non-capturing groups `(?:(?:\d{4})\s*年\s*[:：]?\s*)?` to avoid shifting the capture group indices of the existing regex, keeping the code changes minimal and robust.
+- Added unit tests in `tests/unit/test_fusion.py` and new test cases in `tests/fixtures/golden_numbers.json` to verify the year-prefixed metric extraction and ensure no regressions.
+- All 305 tests passed successfully.
+
+## T18: Table-row metric extraction
+- Implemented `extract_metrics_from_table` to parse markdown tables and extract metrics from rows where the first cell is a known metric name.
+- Reused `extract_metrics` by creating a synthetic string `"{first_cell} {cell}"` to leverage existing regex and canonicalization logic.
+- Added fallback to `parse_numbers` if `extract_metrics` fails to match the synthetic string.
+- Wired `extract_metrics_from_table` into `orchestrator.py` to scan `BlockType.TABLE` blocks.
+- Added unit tests for simple 2-column and year-column tables.

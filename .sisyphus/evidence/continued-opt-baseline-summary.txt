@@ -1,0 +1,76 @@
+========================================================================
+Continued-Optimization Baseline Summary (Task T0)
+Date: 2026-07-12
+========================================================================
+
+1. FAST MODE BENCHMARK
+------------------------------------------------------------------------
+Script: scripts/benchmark_kb_real.py (unmodified)
+PDFs: 10 (from .sisyphus/evidence/kb-pdf-list.txt)
+Result: PASS (100% success rate, threshold >= 80%)
+
+  Total PDFs        : 10
+  Successes         : 10
+  Failures          : 0
+  Success rate      : 100.0%
+  Total pages       : 90
+  Total elapsed     : 5.269 s
+  Mean sec/page     : 0.0585
+  Total text blocks : 2829
+  Total table blocks: 0
+  Total metrics     : 25
+  Total TOC entries : 0
+  Total text chars  : 81984
+
+  Metrics extracted from 1 PDF (广发多因子系列1, 25 metrics: ROE, PE, etc.)
+  Outlier: PDF #8 (招商证券) at 0.7442 s/page vs mean 0.0585
+
+  Evidence files:
+    - .sisyphus/evidence/continued-opt-task-T0-fast-baseline.txt
+    - .sisyphus/evidence/continued-opt-baseline-report.json
+
+2. BALANCED MODE PROBE
+------------------------------------------------------------------------
+Method: One-shot inline Python script (no modification to benchmark_kb_real.py)
+PDF: 2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf (first in list)
+Config: load_config(overrides={"mode": "balanced", "resume": False})
+Result: SUCCESS (with graceful Paddle degradation)
+
+  Pages       : 7
+  Elapsed     : 0.211s
+  Sec/page    : 0.0302
+  Text blocks : 185
+  Table blocks: 0
+  Metrics     : 0
+  TOC entries : 0
+
+  PaddleOCR/PaddlePaddle NOT installed. Pipeline degrades gracefully:
+    - "paddle not available, skipping structure extraction"
+    - "PaddleOCR not available, skipping OCR"
+  Balanced mode falls back to text-only extraction (same as fast) when Paddle absent.
+  No exception, no crash. Paddle remains optional dependency.
+
+  Evidence file:
+    - .sisyphus/evidence/continued-opt-task-T0-balanced-probe.log
+
+3. TEST SUITE
+------------------------------------------------------------------------
+Command: uv run pytest tests/ -x -q
+Result: 300 passed, 2 skipped in 0.94s
+
+  All tests pass. 2 skipped (expected — likely Paddle/VLM-dependent tests).
+
+4. COMPARISON WITH PRIOR RUN (inherited wisdom)
+------------------------------------------------------------------------
+  Prior: 10/10 success, 90 pages, 4.92s, 0.0547 s/page, 25 metrics, 0 tables, 0 TOC
+  Current: 10/10 success, 90 pages, 5.269s, 0.0585 s/page, 25 metrics, 0 tables, 0 TOC
+  Delta: +0.349s total (+7.1%), +0.0038 s/page (+6.9%) — within normal variance
+
+5. CONCLUSION
+------------------------------------------------------------------------
+- Fast baseline: STABLE, 100% success, metrics_count=25, mean 0.0585 s/page
+- Balanced probe: WORKS (degrades to text-only without Paddle, no crash)
+- Test suite: 300 passed, 2 skipped — all green
+- PaddleOCR/PaddlePaddle: NOT installed, optional dependency, graceful degradation confirmed
+- No code changes made, no scripts modified
+========================================================================
