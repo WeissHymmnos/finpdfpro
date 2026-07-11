@@ -8,6 +8,9 @@ from finreportparser.extract.pdf_text import open_pdf, extract_page_text, Encryp
 from finreportparser.extract.pdf_images import extract_page_images, render_full_page
 from finreportparser.pipeline.page_router import route_page
 from finreportparser.pipeline.reconstruct import merge_page_content, reconstruct_document_pages
+from finreportparser.fusion.tables_cross_page import merge_continued_tables
+from finreportparser.fusion.metrics import extract_metrics
+from finreportparser.fusion.quality import run_quality_checks
 from finreportparser.batch.cache import PageCacheStore, compute_pdf_content_hash, canonical_mode_flags, page_cache_key
 from finreportparser.output import write_document
 from finreportparser.utils.memory import release_page_resources
@@ -124,8 +127,37 @@ def parse_pdf(
                         raise
                     logger.warning("PaddleStructure not available, skipping structure extraction")
                     
-            if decision.run_vlm:
-                logger.debug("VLM extraction stubbed")
+            if decision.run_vlm and config.vlm_backend != "none":
+                from finreportparser.vlm.registry import get_vlm
+                vlm = get_vlm(config.vlm_backend)
+                try:
+                    for img in images:
+                        if img.bbox:
+                            img_bytes = img.image_bytes
+                            if img_bytes:
+                                chart_meta = vlm.describe_chart(img_bytes)
+                                if chart_meta:
+                                    chart_meta.bbox = img.bbox
+                                    page_result.blocks.append(PageBlock(
+                                        type=BlockType.CHART,
+                                        bbox=img.bbox,
+                                        text=chart_meta.description,
+                                        metadata={"chart_meta": chart_meta.model_dump()}
+                                    ))
+                                    
+                                mermaid_candidates = vlm.diagram_to_mermaid_candidates(img_bytes)
+                                for code in mermaid_candidates:
+                                    from finreportparser.fusion.mermaid import mermaid_or_fallback
+                                    valid_code, fallback = mermaid_or_fallback(code, "Failed to generate valid Mermaid diagram.")
+                                    if valid_code:
+                                        page_result.blocks.append(PageBlock(
+                                            type=BlockType.MERMAID,
+                                            bbox=img.bbox,
+                                            text=valid_code,
+                                            metadata={"mermaid": valid_code}
+                                        ))
+                finally:
+                    vlm.unload()
                 
             merged_blocks = merge_page_content(
                 page_result.blocks, 
@@ -144,6 +176,7 @@ def parse_pdf(
             
     pages = cache_store.load_all_page_results()
     pages = reconstruct_document_pages(pages)
+    pages = merge_continued_tables(pages)
     
     metadata = DocumentMetadata(
         source=str(pdf_path),
@@ -151,7 +184,17 @@ def parse_pdf(
         title=stem
     )
     
-    return DocumentResult(metadata=metadata, pages=pages)
+    doc = DocumentResult(metadata=metadata, pages=pages)
+    
+    metrics = []
+    for page in pages:
+        page_text = "\n\n".join(block.text for block in page.blocks if block.text)
+        metrics.extend(extract_metrics(page_text, page_num=page.page_num))
+    doc.metrics = metrics
+    
+    run_quality_checks(doc)
+    
+    return doc
 
 def parse_pdf_to_files(
     pdf_path: Union[Path, str],
