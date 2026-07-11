@@ -110,10 +110,16 @@ class DocumentMetadata(BaseModel):
     mode: QualityMode
     created_at: Optional[str] = None
 
+class TocEntry(BaseModel):
+    level: int
+    title: str
+    page: int
+
 class DocumentResult(BaseModel):
     metadata: DocumentMetadata
     pages: List[PageResult] = Field(default_factory=list)
     metrics: List[MetricItem] = Field(default_factory=list)
     charts: List[ChartMeta] = Field(default_factory=list)
     mermaid: List[MermaidBlock] = Field(default_factory=list)
+    toc: List[TocEntry] = Field(default_factory=list)
     quality: Optional[Dict[str, Any]] = None
