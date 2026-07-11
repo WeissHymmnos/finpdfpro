@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Optional, Union, Tuple
 
 from finreportparser.config import Config, load_config
-from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageBlock, BlockType, BBox
+from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageBlock, BlockType, BBox, PageClass
 from finreportparser.extract.pdf_text import open_pdf, extract_page_text, CorruptPdfError
 from finreportparser.extract.toc import extract_toc
 from finreportparser.extract.pdf_images import extract_page_images, render_full_page
@@ -81,20 +81,38 @@ def parse_pdf(
                 continue
                 
             page_result = extract_page_text(page, page_num)
-            images = extract_page_images(page, page_num, max_edge=config.image_max_edge)
-            
+
+            # Lightweight pre-check: skip full image extraction when the page has
+            # no text blocks and no raw image xrefs (blank-page fast-path).
+            if not page_result.blocks:
+                raw_imgs = page.get_images(full=True)
+                if not raw_imgs:
+                    images = []
+                else:
+                    images = extract_page_images(page, page_num, max_edge=config.image_max_edge)
+            else:
+                images = extract_page_images(page, page_num, max_edge=config.image_max_edge)
+
             decision = route_page(page_result, config.mode, images)
-            
+
             ocr_blocks = None
             table_blocks = None
-            
+
+            # Short-circuit: blank pages skip rendering, OCR, structure, and VLM
+            # entirely so render_full_page is never invoked.
+            if decision.page_class == PageClass.BLANK:
+                page_result.classification = decision.page_class
+                cache_store.write_page(page_result, key)
+                release_page_resources(images, ocr_blocks, table_blocks)
+                continue
+
             rendered_page_bytes = None
             def get_rendered_page():
                 nonlocal rendered_page_bytes
                 if rendered_page_bytes is None:
                     rendered_page_bytes = render_full_page(page, max_edge=config.image_max_edge)
                 return rendered_page_bytes
-            
+
             if decision.run_ocr:
                 try:
                     from finreportparser.ocr.paddle_ocr import PaddleOcrEngine

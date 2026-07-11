@@ -122,3 +122,20 @@
 - The cache is page-scoped and reset on every page iteration, preventing cross-page memory leaks.
 - Added a unit test `test_render_full_page_cached_when_both_active` in `tests/unit/test_orchestrator.py` to verify that `render_full_page` is called exactly once when both OCR and structure extraction are active.
 - Fixed a test failure in `tests/unit/test_quality.py` where mocking `paddleocr` in `sys.modules` caused `importlib.util.find_spec` to raise a `ValueError` due to missing `__spec__`.
+
+## T29: Short-circuit image rendering for blank pages (2026-07-12)
+
+- `route_page` already returned all `run_*=False` for BLANK pages, so
+  `get_rendered_page()` was already not called. The optimization was making
+  this structural with an explicit early `continue` rather than relying on
+  the `if decision.run_*` guards.
+- `page.get_images(full=True)` is a cheap xref listing — safe pre-check before
+  the full `extract_page_images` (which extracts/resizes image bytes). For
+  truly blank pages this returns empty, so the full extraction is skipped.
+- The explicit BLANK short-circuit bypasses `get_rendered_page()` definition
+  entirely, making it impossible for `render_full_page` to be called even if
+  someone later adds code outside the `run_*` guards.
+- T28's lazy cache (`get_rendered_page`) is untouched — still works for
+  non-blank pages needing OCR/structure.
+- Test pattern: create blank PDF with `fitz.open(); doc.new_page(); doc.save()`,
+  monkeypatch `render_full_page` with a spy, assert `render_count == 0`.

@@ -74,6 +74,38 @@ def test_gc_called(synthetic_pdf, tmp_path, monkeypatch):
     
     assert called
 
+def test_blank_page_skips_render_full_page(tmp_path, monkeypatch):
+    from finreportparser.extract.pdf_images import render_full_page
+
+    blank_pdf = tmp_path / "blank.pdf"
+    doc = fitz.open()
+    doc.new_page()
+    doc.save(blank_pdf)
+    doc.close()
+
+    render_count = 0
+    original_render = render_full_page
+
+    def spy_render_full_page(page, max_edge=768, dpi=150):
+        nonlocal render_count
+        render_count += 1
+        return original_render(page, max_edge=max_edge, dpi=dpi)
+
+    monkeypatch.setattr(
+        "finreportparser.pipeline.orchestrator.render_full_page",
+        spy_render_full_page
+    )
+
+    config = load_config(overrides={
+        "mode": "max-quality",
+        "out_dir": str(tmp_path / "out"),
+        "resume": False
+    })
+
+    parse_pdf(blank_pdf, config)
+
+    assert render_count == 0
+
 def test_render_full_page_cached_when_both_active(synthetic_pdf, tmp_path, monkeypatch):
     from finreportparser.pipeline.page_router import RouteDecision
     from finreportparser.types import PageClass

@@ -937,7 +937,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/pipeline/orchestrator.py`, `tests/unit/test_orchestrator.py`
   - Pre-commit: `uv run pytest tests/ -v -k "orchestrator"`
 
-- [ ] T29. **Short-circuit image rendering for blank/image-only pages**
+- [x] T29. **Short-circuit image rendering for blank/image-only pages**
 
   **What to do**:
   - In `src/finreportparser/pipeline/page_router.py` or `orchestrator.py`, add a fast path: if a page has no text and no images, skip rendering entirely; if it has images but no OCR/structure decision, skip rendering.
@@ -989,7 +989,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/pipeline/orchestrator.py`, `tests/unit/test_orchestrator.py`
   - Pre-commit: `uv run pytest tests/ -v -k "blank"`
 
-- [ ] T30. **Remove unused paddleocr imports**
+- [x] T30. **Remove unused paddleocr imports**
 
   **What to do**:
   - Remove the unused `paddleocr` imports at:
@@ -1043,7 +1043,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/fusion/quality.py`, `src/finreportparser/vlm/paddle_vl.py`, `tests/test_ocr_paddle.py`
   - Pre-commit: `uv run ruff check src/finreportparser/ tests/`
 
-- [ ] T31. **Add ruff config to pyproject.toml**
+- [x] T31. **Add ruff config to pyproject.toml**
 
   **What to do**:
   - Add a `[tool.ruff]` section to `pyproject.toml` enabling only `F401` (unused imports) and `E501` (line length) initially.
@@ -1094,7 +1094,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `pyproject.toml`
   - Pre-commit: `uv run ruff check src/finreportparser/`
 
-- [ ] T32. **Replace print() with logging in batch/runner.py**
+- [x] T32. **Replace print() with logging in batch/runner.py**
 
   **What to do**:
   - Replace all 11 `print()` statements in `src/finreportparser/batch/runner.py` with appropriate `logging.getLogger(__name__)` calls (info/debug/warning as appropriate).
@@ -1152,7 +1152,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/batch/runner.py`, `tests/unit/test_batch_runner.py` (new or updated)
   - Pre-commit: `uv run pytest tests/ -x -q`
 
-- [ ] T33. **Final ruff cleanup and verification**
+- [x] T33. **Final ruff cleanup and verification**
 
   **What to do**:
   - Run `uv run ruff check src/finreportparser/` after T30-T32 and fix any remaining violations.
