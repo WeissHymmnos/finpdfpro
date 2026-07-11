@@ -1,0 +1,54 @@
+Task 13: Table Semantics (fusion/table_semantics.py)
+====================================================
+
+Date: 2026-07-12
+
+## Files Created
+- src/finreportparser/fusion/table_semantics.py
+- tests/unit/test_table_semantics.py
+
+## Module: table_semantics.py
+- TableSemantics dataclass: statement_type, header_row_indices, total_row_indices,
+  confidence, matched_keywords, row_count, col_count
+- classify_table(markdown) -> TableSemantics: pure function, no side effects
+- annotate_block(block) -> PageBlock: soft-attaches semantics to block.metadata["table_semantics"]
+- annotate_pages(pages) -> List[PageResult]: batch annotation helper
+
+## Statement Type Classification
+- income_statement: 营业收入, 营业成本, 毛利, 净利润, 销售费用, 管理费用, etc.
+- balance_sheet: 资产总计, 负债总计, 所有者权益合计, 货币资金, 应收账款, etc.
+- cash_flow: 经营活动现金流, 投资活动现金流, 筹资活动现金流, 现金净增加额, etc.
+- unknown: fallback for non-financial or empty tables
+
+## Scoring Algorithm
+- Additive keyword matching across all cells
+- Confidence: diminishing-returns curve (5+ matches → base 1.0)
+- Ambiguity penalty when multiple statement types match
+- Floor at 0.3 for any single keyword match
+
+## Total Row Detection
+- Keywords: 合计, 总计, 总额, 小计, total, sum, subtotal
+- Returns 0-based row indices of all matching rows
+
+## Header Row Detection
+- Row 0 is always the header in standard markdown tables
+- Works with or without separator lines
+
+## Design Decisions
+- No types.py changes needed — semantics stored in PageBlock.metadata dict
+- _TOTAL_KEYWORDS duplicated from quality.py to avoid circular import
+- annotate_block never raises — catches all exceptions and logs warnings
+- Non-TABLE blocks and blocks without text are returned unchanged
+
+## Test Results
+- 29 new tests in test_table_semantics.py, all passing
+- Full suite: 300 passed, 2 skipped (was 253 passed, 2 skipped)
+- LSP diagnostics clean (no errors/warnings after fixing unused imports)
+
+## Import Verification
+$ python -c "from finreportparser.fusion.table_semantics import classify_table, TableSemantics; print('OK')"
+OK
+
+## Suite Verification
+$ python -m pytest tests/ -v
+300 passed, 2 skipped in 1.02s
