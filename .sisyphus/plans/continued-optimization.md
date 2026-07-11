@@ -672,7 +672,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `scripts/benchmark_kb_real.py`
   - Pre-commit: `uv run python scripts/benchmark_kb_real.py --mode fast`
 
-- [ ] T24. **Run balanced/max-quality on real KB PDFs and record baselines**
+- [x] T24. **Run balanced/max-quality on real KB PDFs and record baselines**
 
   **What to do**:
   - Run `uv run python scripts/benchmark_kb_real.py --mode balanced` on all 10 KB PDFs.
@@ -877,7 +877,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/ocr/structure.py`, `tests/unit/test_ocr_structure.py`
   - Pre-commit: `uv run pytest tests/ -v -k "colspan or rowspan"`
 
-- [ ] T28. **Cache render_full_page to avoid double rendering**
+- [x] T28. **Cache render_full_page to avoid double rendering**
 
   **What to do**:
   - Modify `src/finreportparser/pipeline/orchestrator.py` so that when a page needs both OCR and structure extraction, `render_full_page()` is called once and the resulting bytes are reused.

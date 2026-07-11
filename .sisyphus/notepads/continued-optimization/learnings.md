@@ -115,3 +115,10 @@
 - A grid-based approach (dictionary with `(row, col)` keys) makes it easy to handle overlapping spans and calculate the final table dimensions.
 - For GFM, since it doesn't natively support colspan/rowspan, the best fallback is to expand the cells with empty strings to maintain the grid structure.
 - T26: Implemented semantic header detection for tables by scoring rows based on year patterns, units, and keywords. This improves header detection beyond the row-0 assumption.
+
+## T28: Page-scoped render_full_page caching (2026-07-12)
+- Implemented page-scoped caching of `render_full_page` in `pipeline/orchestrator.py` to avoid double rendering when both OCR and structure extraction are active.
+- Used a local helper function `get_rendered_page()` inside the page loop of `parse_pdf` to lazily render and cache the page image bytes.
+- The cache is page-scoped and reset on every page iteration, preventing cross-page memory leaks.
+- Added a unit test `test_render_full_page_cached_when_both_active` in `tests/unit/test_orchestrator.py` to verify that `render_full_page` is called exactly once when both OCR and structure extraction are active.
+- Fixed a test failure in `tests/unit/test_quality.py` where mocking `paddleocr` in `sys.modules` caused `importlib.util.find_spec` to raise a `ValueError` due to missing `__spec__`.
