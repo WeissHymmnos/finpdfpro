@@ -108,3 +108,94 @@ def test_run_quality_checks():
     assert quality["mermaid_invalid_count"] == 0
     assert quality["metrics_count"] == 0
     assert doc.quality == quality
+
+def test_run_quality_checks_table_sum():
+    table_text = (
+        "| 项目 | 2021年 | 2022年 |\n"
+        "|---|---|---|\n"
+        "| 营业收入 | 100.00 | 200.00 |\n"
+        "| 营业成本 | 80.00 | 150.00 |\n"
+        "| 合计 | 180.00 | 360.00 |\n"
+    )
+    doc = DocumentResult(
+        metadata=DocumentMetadata(source="test", mode=QualityMode.FAST),
+        pages=[
+            PageResult(page_num=1, blocks=[
+                PageBlock(type=BlockType.TABLE, text=table_text)
+            ])
+        ],
+        metrics=[],
+        mermaid=[]
+    )
+    
+    quality = run_quality_checks(doc)
+    
+    assert "table_sum_warnings" in quality
+    warnings = quality["table_sum_warnings"]
+    assert len(warnings) == 1
+    assert warnings[0]["column_header"] == "2022年"
+    assert warnings[0]["expected_total"] == 350.0
+    assert warnings[0]["actual_total"] == 360.0
+    assert warnings[0]["page_num"] == 1
+
+def test_merge_whitespace_only_header_diff():
+    table1 = "| A | B |\n|---|---|\n| 1 | 2 |"
+    table2 = "|  A|B  |\n|---|---|\n| 3 | 4 |"
+    
+    pages = [
+        PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TABLE, text=table1)]),
+        PageResult(page_num=2, blocks=[PageBlock(type=BlockType.TABLE, text=table2)])
+    ]
+    
+    merged_pages = merge_continued_tables(pages)
+    
+    assert len(merged_pages) == 2
+    assert len(merged_pages[0].blocks) == 1
+    assert len(merged_pages[1].blocks) == 0
+    
+    merged_text = merged_pages[0].blocks[0].text
+    assert "1 | 2" in merged_text
+    assert "3 | 4" in merged_text
+
+def test_merge_3_page_chain():
+    table1 = "| A | B |\n|---|---|\n| 1 | 2 |"
+    table2 = "| A | B |\n|---|---|\n| 3 | 4 |"
+    table3 = "| A | B |\n|---|---|\n| 5 | 6 |"
+    
+    pages = [
+        PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TABLE, text=table1)]),
+        PageResult(page_num=2, blocks=[PageBlock(type=BlockType.TABLE, text=table2)]),
+        PageResult(page_num=3, blocks=[PageBlock(type=BlockType.TABLE, text=table3)])
+    ]
+    
+    merged_pages = merge_continued_tables(pages)
+    
+    assert len(merged_pages) == 3
+    assert len(merged_pages[0].blocks) == 1
+    assert len(merged_pages[1].blocks) == 0
+    assert len(merged_pages[2].blocks) == 0
+    
+    merged_text = merged_pages[0].blocks[0].text
+    assert "1 | 2" in merged_text
+    assert "3 | 4" in merged_text
+    assert "5 | 6" in merged_text
+    assert merged_pages[0].blocks[0].metadata["source_pages"] == [1, 2, 3]
+
+def test_merge_col_mismatch(caplog):
+    import logging
+    table1 = "| A | B |\n|---|---|\n| 1 | 2 |"
+    table2 = "A | B\n---|---\n3 | 4"
+    
+    pages = [
+        PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TABLE, text=table1)]),
+        PageResult(page_num=2, blocks=[PageBlock(type=BlockType.TABLE, text=table2)])
+    ]
+    
+    with caplog.at_level(logging.WARNING):
+        merged_pages = merge_continued_tables(pages)
+        
+    assert len(merged_pages) == 2
+    assert len(merged_pages[0].blocks) == 1
+    assert len(merged_pages[1].blocks) == 1
+    
+    assert "Column count mismatch" in caplog.text

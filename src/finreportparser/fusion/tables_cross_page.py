@@ -1,5 +1,9 @@
+import logging
+import re
 from typing import List, Optional
 from finreportparser.types import PageResult, BlockType, PageBlock
+
+logger = logging.getLogger(__name__)
 
 def _get_table_columns(markdown: str) -> int:
     lines = markdown.strip().split('\n')
@@ -12,6 +16,10 @@ def _get_table_header(markdown: str) -> str:
     if not lines:
         return ""
     return lines[0]
+
+def _normalize_header(header: str) -> str:
+    header = header.strip().strip('|').strip()
+    return re.sub(r'\s+', '', header)
 
 def _merge_markdown_tables(table1: str, table2: str) -> str:
     lines1 = table1.strip().split('\n')
@@ -28,36 +36,61 @@ def merge_continued_tables(pages: List[PageResult]) -> List[PageResult]:
     if not pages:
         return pages
         
-    for i in range(len(pages) - 1):
-        current_page = pages[i]
-        next_page = pages[i + 1]
+    merged_any = True
+    while merged_any:
+        merged_any = False
         
-        if not current_page.blocks or not next_page.blocks:
-            continue
+        for i in range(len(pages)):
+            current_page = pages[i]
+            if not current_page.blocks:
+                continue
+                
+            next_page_idx = -1
+            for j in range(i + 1, len(pages)):
+                if pages[j].blocks:
+                    next_page_idx = j
+                    break
+                    
+            if next_page_idx == -1:
+                continue
+                
+            next_page = pages[next_page_idx]
             
-        last_block = current_page.blocks[-1]
-        first_block = next_page.blocks[0]
-        
-        if last_block.type == BlockType.TABLE and first_block.type == BlockType.TABLE:
-            if last_block.text and first_block.text:
-                cols1 = _get_table_columns(last_block.text)
-                cols2 = _get_table_columns(first_block.text)
-                
-                header1 = _get_table_header(last_block.text)
-                header2 = _get_table_header(first_block.text)
-                
-                if cols1 > 0 and cols1 == cols2 and header1 == header2:
-                    merged_text = _merge_markdown_tables(last_block.text, first_block.text)
+            last_block = current_page.blocks[-1]
+            first_block = next_page.blocks[0]
+            
+            if last_block.type == BlockType.TABLE and first_block.type == BlockType.TABLE:
+                if last_block.text and first_block.text:
+                    cols1 = _get_table_columns(last_block.text)
+                    cols2 = _get_table_columns(first_block.text)
                     
-                    last_block.text = merged_text
-                    if not last_block.metadata:
-                        last_block.metadata = {}
+                    header1 = _get_table_header(last_block.text)
+                    header2 = _get_table_header(first_block.text)
                     
-                    source_pages = last_block.metadata.get('source_pages', [current_page.page_num])
-                    if next_page.page_num not in source_pages:
-                        source_pages.append(next_page.page_num)
-                    last_block.metadata['source_pages'] = source_pages
+                    norm_header1 = _normalize_header(header1)
+                    norm_header2 = _normalize_header(header2)
                     
-                    next_page.blocks.pop(0)
-                    
+                    if norm_header1 == norm_header2:
+                        if cols1 != cols2:
+                            logger.warning(f"Column count mismatch between tables on page {current_page.page_num} and {next_page.page_num}. Skipping merge.")
+                            continue
+                            
+                        if cols1 > 0:
+                            merged_text = _merge_markdown_tables(last_block.text, first_block.text)
+                            
+                            last_block.text = merged_text
+                            if not last_block.metadata:
+                                last_block.metadata = {}
+                            
+                            source_pages = last_block.metadata.get('source_pages', [current_page.page_num])
+                            next_source_pages = first_block.metadata.get('source_pages', [next_page.page_num]) if first_block.metadata else [next_page.page_num]
+                            for p in next_source_pages:
+                                if p not in source_pages:
+                                    source_pages.append(p)
+                            last_block.metadata['source_pages'] = source_pages
+                            
+                            next_page.blocks.pop(0)
+                            merged_any = True
+                            break
+                            
     return pages
