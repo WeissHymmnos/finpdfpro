@@ -81,7 +81,6 @@
 - Process topology using the `spawn` method is essential for memory safety and avoiding leaks when using deep learning frameworks like PaddlePaddle.
 
 ## T14: CLI parse + doctor + model paths
-
 - `load_config(overrides=...)` merges overrides on top of YAML config data; CLI flags should only be added to overrides dict when non-None (except bool flags like resume/sidecar which have meaningful defaults)
 - `parse_pdf_to_files` returns `Tuple[Path, Path]` (md_path, json_path) — print these on success
 - `EncryptedPdfError` and `CorruptPdfError` are in `finreportparser.extract.pdf_text`, not in a separate exceptions module
@@ -114,3 +113,12 @@
 - Wired VLM into the orchestrator, ensuring it's only called when `run_vlm` is true and `vlm_backend` is not 'none'.
 - Ensured structure extraction and VLM are not co-loaded by relying on the `finally: extractor.unload()` block before VLM is loaded.
 
+## Git Ignore Learnings
+- Adding project-specific output directories (like `smoke_output/`) to `.gitignore` prevents temporary test outputs from being tracked by Git.
+- Staging only the intended files (e.g., `git add .gitignore`) ensures that other modified files (like plan files or temporary files) are not accidentally committed.
+
+## Final Wave (2026-07-11)
+- F1–F4 all APPROVE after evidence fill for tasks 16, 18–32
+- 89 pytest (not paddle) pass; smoke_parse + real KnowledgeBase sample OK
+- Orchestration complete: T1–T32 + Final Wave
+- User-facing MVP: `uv run finreportparser parse|batch|doctor`

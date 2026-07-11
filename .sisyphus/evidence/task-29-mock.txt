@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/wh/Documents/finpdfpro/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/wh/Documents/finpdfpro
+configfile: pyproject.toml
+plugins: anyio-4.14.1, cov-7.1.0
+collecting ... collected 3 items
+
+tests/unit/test_mineru_backend.py::test_mineru_extract_table_success PASSED [ 66%]
+tests/unit/test_mineru_backend.py::test_mineru_extract_table_failure PASSED [100%]
+
+============================== 2 passed in 0.05s ===============================

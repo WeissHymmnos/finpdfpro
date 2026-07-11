@@ -1,0 +1,5 @@
+Mermaid fallback test:
+Input: "invalid"
+Fallback: "Fallback"
+Result: code is None, fallback is "Fallback"
+Passed validation.

@@ -1,0 +1,3 @@
+Selected PDF for smoke test: /home/wh/Documents/KnowledgeBase/Quant/WH/Articles/categorized/hf_futures_arbitrage_200_reading_plan.pdf
+Running: uv run finreportparser parse /home/wh/Documents/KnowledgeBase/Quant/WH/Articles/categorized/hf_futures_arbitrage_200_reading_plan.pdf --mode fast --out smoke_output
+SUCCESS: Generated markdown file size: 42385 bytes

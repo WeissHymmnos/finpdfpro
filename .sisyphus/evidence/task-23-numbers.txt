@@ -1,0 +1,8 @@
+Input: 公司2023年实现营业收入12.3亿元，同比增长-45.6%，净利润100万
+Output:
+[
+  NumberSpan(value=2023.0, unit=None, raw_text='2023', start_idx=2, end_idx=6),
+  NumberSpan(value=12.3, unit='亿元', raw_text='12.3亿元', start_idx=13, end_idx=19),
+  NumberSpan(value=-45.6, unit='%', raw_text='-45.6%', start_idx=24, end_idx=30),
+  NumberSpan(value=100.0, unit='万', raw_text='100万', start_idx=34, end_idx=38)
+]

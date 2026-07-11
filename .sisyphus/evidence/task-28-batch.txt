@@ -1,0 +1,13 @@
+ Usage: finreportparser batch [OPTIONS] DIRECTORY                               
+                                                                                
+ Parse all PDFs in a directory.                                                 
+                                                                                
+╭─ Arguments ──────────────────────────────────────────────────────────────────╮
+│ *    directory      TEXT  Directory containing PDF files. [required]         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ --mode                     TEXT  Quality mode. [default: balanced]           │
+│ --out                      TEXT  Output directory.                           │
+│ --resume    --no-resume          Resume from cache. [default: resume]        │
+│ --help                           Show this message and exit.                 │
+╰──────────────────────────────────────────────────────────────────────────────╯

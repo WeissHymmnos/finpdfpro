@@ -81,6 +81,14 @@
       "agent": "Sisyphus-Junior",
       "category": "deep",
       "updated_at": "2026-07-11T06:21:16.855Z"
+    },
+    "final-wave:f1": {
+      "task_key": "final-wave:f1",
+      "task_label": "F1",
+      "task_title": "**Plan Compliance Audit** — `oracle`",
+      "session_id": "ses_0b01ff654ffeTI081ldQ2A08ec",
+      "agent": "oracle",
+      "updated_at": "2026-07-11T06:32:09.751Z"
     }
   }
 }

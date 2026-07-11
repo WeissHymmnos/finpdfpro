@@ -1,0 +1,7 @@
+Input: 本期营业收入 12.3亿元，同比增长 10.5 YoY。归属于母公司股东的净利润 4.5亿元，环比 2.0 QoQ。销售毛利率 45.2%
+Output:
+[
+  MetricItem(name='营收', raw_name='营业收入', value=12.3, unit='亿元', raw_value='营业收入 12.3亿元', yoy=10.5, qoq=None, page_num=None),
+  MetricItem(name='归母净利润', raw_name='归属于母公司股东 of 净利润', value=4.5, unit='亿元', raw_value='归属于母公司股东的净利润 4.5亿元', yoy=None, qoq=2.0, page_num=None),
+  MetricItem(name='毛利率', raw_name='销售毛利率', value=45.2, unit='%', raw_value='销售毛利率 45.2%', yoy=None, qoq=None, page_num=None)
+]
