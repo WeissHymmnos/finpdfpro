@@ -325,3 +325,78 @@ def test_merge_col_mismatch(caplog):
     assert len(merged_pages[1].blocks) == 1
     
     assert "Column count mismatch" in caplog.text
+
+def test_extract_metrics_yoy_verbs_and_plus_sign():
+    m1 = extract_metrics('营业收入100.0亿元，同比增长15.2%')
+    assert len(m1) == 1
+    assert m1[0].name == "营收"
+    assert m1[0].value == 100.0
+    assert m1[0].yoy == 15.2
+
+    m2 = extract_metrics('营业收入100.0亿元，同比+15.2%')
+    assert len(m2) == 1
+    assert m2[0].name == "营收"
+    assert m2[0].value == 100.0
+    assert m2[0].yoy == 15.2
+
+    m3 = extract_metrics('营业收入100.0亿元，同比下降15.2%')
+    assert len(m3) == 1
+    assert m3[0].name == "营收"
+    assert m3[0].value == 100.0
+    assert m3[0].yoy == -15.2
+
+    m4 = extract_metrics('营业收入100.0亿元，同比下降-15.2%')
+    assert len(m4) == 1
+    assert m4[0].name == "营收"
+    assert m4[0].value == 100.0
+    assert m4[0].yoy == -15.2
+
+    m5 = extract_metrics('公司营收增长15.2%')
+    assert len(m5) == 1
+    assert m5[0].name == "营收"
+    assert m5[0].value == 15.2
+    assert m5[0].unit == "%"
+    assert m5[0].yoy is None
+
+    m6 = extract_metrics('公司营收下降15.2%')
+    assert len(m6) == 1
+    assert m6[0].name == "营收"
+    assert m6[0].value == -15.2
+    assert m6[0].unit == "%"
+    assert m6[0].yoy is None
+
+    m7 = extract_metrics('营业收入100.0亿元，15.2%同比')
+    assert len(m7) == 1
+    assert m7[0].name == "营收"
+    assert m7[0].value == 100.0
+    assert m7[0].yoy == 15.2
+
+    m8 = extract_metrics('营业收入100.0亿元，15.2% 同比')
+    assert len(m8) == 1
+    assert m8[0].name == "营收"
+    assert m8[0].value == 100.0
+    assert m8[0].yoy == 15.2
+
+    m9 = extract_metrics('营业收入100.0亿元，15.2% YoY')
+    assert len(m9) == 1
+    assert m9[0].name == "营收"
+    assert m9[0].value == 100.0
+    assert m9[0].yoy == 15.2
+
+    m10 = extract_metrics('营业收入100.0亿元，15.2% QoQ')
+    assert len(m10) == 1
+    assert m10[0].name == "营收"
+    assert m10[0].value == 100.0
+    assert m10[0].qoq == 15.2
+
+    m11 = extract_metrics('营业收入100.0亿元，同比上升15.2%')
+    assert m11[0].yoy == 15.2
+
+    m12 = extract_metrics('营业收入100.0亿元，同比增加15.2%')
+    assert m12[0].yoy == 15.2
+
+    m13 = extract_metrics('营业收入100.0亿元，同比下滑15.2%')
+    assert m13[0].yoy == -15.2
+
+    m14 = extract_metrics('营业收入100.0亿元，同比减少15.2%')
+    assert m14[0].yoy == -15.2

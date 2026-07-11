@@ -14,7 +14,7 @@ METRIC_NAMES = [
 ]
 
 METRIC_PATTERN = re.compile(
-    r'(?:(?:\d{4})\s*年\s*[:：]?\s*)?(' + '|'.join(METRIC_NAMES) + r')\s*[:：]?\s*(?:(?:\d{4})\s*年\s*[:：]?\s*)?([+-]?\d+(?:\.\d+)?)\s*(亿元|万元|万|元|%)?',
+    r'(?:(?:\d{4})\s*年\s*[:：]?\s*)?(' + '|'.join(METRIC_NAMES) + r')\s*[:：]?\s*(同比增长|环比增长|同比下降|同比减少|同比下滑|同比\+|同比|环比|增长|上升|增加|下降|下滑|减少)?\s*(?:(?:\d{4})\s*年\s*[:：]?\s*)?([+-]?\d+(?:\.\d+)?)\s*(亿元|万元|万|元|%)?',
     re.IGNORECASE
 )
 
@@ -22,26 +22,56 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
     metrics = []
     for match in METRIC_PATTERN.finditer(text):
         raw_name = match.group(1)
-        val_str = match.group(2)
-        unit = match.group(3)
+        verb = match.group(2)
+        val_str = match.group(3)
+        unit = match.group(4)
         
         try:
             value = float(val_str)
         except ValueError:
             continue
             
+        if verb and any(neg in verb for neg in ['下降', '下滑', '减少']):
+            value = -abs(value)
+            
         name = canonicalize(raw_name)
         
         yoy = None
         qoq = None
         
-        lookahead_text = text[match.end():min(len(text), match.end() + 20)]
+        lookahead_text = text[match.end():min(len(text), match.end() + 40)]
         numbers_ahead = parse_numbers(lookahead_text)
+        prev_end = 0
         for num in numbers_ahead:
-            if num.unit == 'YoY' or num.unit == '同比':
-                yoy = num.value
-            elif num.unit == 'QoQ' or num.unit == '环比':
-                qoq = num.value
+            context_prefix = lookahead_text[prev_end:num.start_idx]
+            context_suffix = lookahead_text[num.end_idx:num.end_idx + 10]
+            prev_end = num.end_idx
+            
+            is_yoy = False
+            is_qoq = False
+            
+            if num.unit in ('YoY', '同比'):
+                is_yoy = True
+            elif num.unit in ('QoQ', '环比'):
+                is_qoq = True
+            else:
+                if '环比' in context_prefix or 'QoQ' in context_prefix or '环比' in context_suffix or 'QoQ' in context_suffix:
+                    is_qoq = True
+                elif '同比' in context_prefix or 'YoY' in context_prefix or '同比' in context_suffix or 'YoY' in context_suffix:
+                    is_yoy = True
+                elif any(v in context_prefix for v in ['增长', '上升', '增加', '下降', '下滑', '减少']):
+                    is_yoy = True
+            
+            if is_yoy:
+                val = num.value
+                if any(neg in context_prefix for neg in ['下降', '下滑', '减少']):
+                    val = -abs(val)
+                yoy = val
+            elif is_qoq:
+                val = num.value
+                if any(neg in context_prefix for neg in ['下降', '下滑', '减少']):
+                    val = -abs(val)
+                qoq = val
                 
         metrics.append(MetricItem(
             name=name,

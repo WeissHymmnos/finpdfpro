@@ -1,0 +1,19 @@
+Task T19: Chinese YoY verb and + sign handling
+
+1. Modified files:
+- src/finreportparser/fusion/rules_numbers.py: Updated NUMBER_PATTERN and parse_numbers to support trailing YoY/QoQ/同比/环比 after percentage sign and normalize units.
+- src/finreportparser/fusion/metrics.py: Updated METRIC_PATTERN and extract_metrics to support optional YoY/QoQ verbs/contexts (e.g., 同比增长, 同比下降, 同比+, 增长, 下降, etc.) and handle negative verbs (下降, 下滑, 减少) correctly by making the YoY/QoQ value negative.
+- tests/unit/test_fusion.py: Added comprehensive unit tests covering all YoY/QoQ verbs, + sign, negative verbs, and trailing YoY/QoQ/同比/环比 contexts.
+
+2. Test execution output:
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/wh/Documents/finpdfpro
+configfile: pyproject.toml
+plugins: anyio-4.14.1, cov-7.1.0
+collected 92 items
+
+tests/unit/test_fusion.py .............................................. [ 50%]
+..............................................                           [100%]
+
+============================== 92 passed in 0.09s ==============================

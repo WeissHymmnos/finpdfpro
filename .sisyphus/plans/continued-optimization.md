@@ -366,7 +366,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/fusion/metrics.py`, `src/finreportparser/pipeline/orchestrator.py`, `tests/unit/test_fusion.py`
   - Pre-commit: `uv run pytest tests/unit/test_fusion.py -v`
 
-- [ ] T19. **Chinese YoY verb and `+` sign handling**
+- [x] T19. **Chinese YoY verb and `+` sign handling**
 
   **What to do**:
   - Extend `parse_numbers()` in `src/finreportparser/fusion/rules_numbers.py` to correctly parse `+15.2%` and associate it with YoY context when preceded by verbs like `增长`, `上升`, `增加`, `同比`.

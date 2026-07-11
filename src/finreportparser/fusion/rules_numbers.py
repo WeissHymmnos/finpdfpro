@@ -1,11 +1,11 @@
 import re
-from typing import List, Optional
+from typing import List
 from finreportparser.types import NumberSpan
 
 # Regex to match numbers with optional signs, decimals, and units
 # Matches: 12.3亿元, -45.6%, 100万, 50元, 12.3 YoY, 45.6同比
 NUMBER_PATTERN = re.compile(
-    r'([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?|\([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?\)|（[+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?）)\s*(亿元|万元|万|元|%|同比|环比|YoY|QoQ)?',
+    r'([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?|\([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?\)|（[+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?）)\s*(亿元|万元|万|元|%\s*(?:同比|环比|YoY|QoQ)?|同比|环比|YoY|QoQ)?',
     re.IGNORECASE
 )
 
@@ -33,10 +33,15 @@ def parse_numbers(text: str) -> List[NumberSpan]:
             continue
             
         if unit:
-            if unit.lower() == 'yoy':
+            unit_clean = re.sub(r'\s+', '', unit)
+            if 'yoy' in unit_clean.lower():
                 unit = 'YoY'
-            elif unit.lower() == 'qoq':
+            elif 'qoq' in unit_clean.lower():
                 unit = 'QoQ'
+            elif '同比' in unit_clean:
+                unit = '同比'
+            elif '环比' in unit_clean:
+                unit = '环比'
                 
         spans.append(NumberSpan(
             value=value,

@@ -36,3 +36,9 @@
 - Added fallback to `parse_numbers` if `extract_metrics` fails to match the synthetic string.
 - Wired `extract_metrics_from_table` into `orchestrator.py` to scan `BlockType.TABLE` blocks.
 - Added unit tests for simple 2-column and year-column tables.
+
+## T19 Chinese YoY verb and + sign handling (2026-07-12)
+- Extended `NUMBER_PATTERN` and `parse_numbers` in `src/finreportparser/fusion/rules_numbers.py` to support trailing YoY/QoQ/同比/环比 after percentage sign and normalize units.
+- Updated `METRIC_PATTERN` and `extract_metrics` in `src/finreportparser/fusion/metrics.py` to support optional YoY/QoQ verbs/contexts (e.g., 同比增长, 同比下降, 同比+, 增长, 下降, etc.) and handle negative verbs (下降, 下滑, 减少) correctly by making the YoY/QoQ value negative.
+- Added comprehensive unit tests in `tests/unit/test_fusion.py` covering all YoY/QoQ verbs, + sign, negative verbs, and trailing YoY/QoQ/同比/环比 contexts.
+- All 310 tests passed successfully.
