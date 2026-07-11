@@ -398,5 +398,81 @@
     ],
     "xfail_until": null,
     "notes": "Chinese unit 环比 works today"
+  },
+  {
+    "id": "year_prefix_metric_2025",
+    "input": "2025年：营业收入100.0亿元",
+    "expected_ideal": [
+      {
+        "value": 2025.0,
+        "unit": null,
+        "raw_text": "2025",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 10,
+        "end_idx": 17
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 2025.0,
+        "unit": null,
+        "raw_text": "2025",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 10,
+        "end_idx": 17
+      }
+    ],
+    "xfail_until": null,
+    "notes": "year prefix and metric value"
+  },
+  {
+    "id": "year_prefix_metric_2024",
+    "input": "2024年营业收入100.0亿元",
+    "expected_ideal": [
+      {
+        "value": 2024.0,
+        "unit": null,
+        "raw_text": "2024",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 9,
+        "end_idx": 16
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 2024.0,
+        "unit": null,
+        "raw_text": "2024",
+        "start_idx": 0,
+        "end_idx": 4
+      },
+      {
+        "value": 100.0,
+        "unit": "亿元",
+        "raw_text": "100.0亿元",
+        "start_idx": 9,
+        "end_idx": 16
+      }
+    ],
+    "xfail_until": null,
+    "notes": "year prefix and metric value without colon"
   }
 ]

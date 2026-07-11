@@ -1,0 +1,1 @@
+PASS [MetricItem(name='营收', raw_name='营业收入', value=100.0, unit='亿元', raw_value='营业收入 100.0亿元', yoy=None, qoq=None, page_num=None), MetricItem(name='营收', raw_name='营业收入', value=80.0, unit='亿元', raw_value='营业收入 80.0亿元', yoy=None, qoq=None, page_num=None)]

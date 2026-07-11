@@ -2,7 +2,7 @@ import pytest
 from finreportparser.types import PageResult, PageBlock, BlockType, DocumentResult, DocumentMetadata, QualityMode
 from finreportparser.fusion.rules_numbers import parse_numbers, check_table_sum_consistency
 from finreportparser.fusion.terms import canonicalize
-from finreportparser.fusion.metrics import extract_metrics, metrics_to_markdown_table
+from finreportparser.fusion.metrics import extract_metrics, metrics_to_markdown_table, extract_metrics_from_table
 from finreportparser.fusion.tables_cross_page import merge_continued_tables
 from finreportparser.fusion.quality import run_quality_checks
 
@@ -147,6 +147,45 @@ def test_extract_metrics():
     assert metrics[2].name == "毛利率"
     assert metrics[2].value == 45.2
     assert metrics[2].unit == "%"
+
+def test_extract_metrics_year_prefix():
+    text = "2025年：营业收入100.0亿元，2024年营业收入90.0亿元，营业收入：2023年：80.0亿元"
+    metrics = extract_metrics(text, page_num=1)
+    
+    assert len(metrics) == 3
+    
+    assert metrics[0].name == "营收"
+    assert metrics[0].value == 100.0
+    assert metrics[0].unit == "亿元"
+    assert metrics[0].raw_value == "2025年：营业收入100.0亿元"
+    
+    assert metrics[1].name == "营收"
+    assert metrics[1].value == 90.0
+    assert metrics[1].unit == "亿元"
+    assert metrics[1].raw_value == "2024年营业收入90.0亿元"
+    
+    assert metrics[2].name == "营收"
+    assert metrics[2].value == 80.0
+    assert metrics[2].unit == "亿元"
+    assert metrics[2].raw_value == "营业收入：2023年：80.0亿元"
+
+def test_extract_metrics_from_table():
+    table = "| 营业收入 | 100.0亿元 | 80.0亿元 |"
+    metrics = extract_metrics_from_table(table)
+    assert len(metrics) >= 2
+    assert metrics[0].name == "营收"
+    assert metrics[0].value == 100.0
+    assert metrics[1].name == "营收"
+    assert metrics[1].value == 80.0
+
+def test_extract_metrics_from_table_with_header():
+    table = "| 指标 | 2025年 | 2024年 |\n|---|---|---|\n| 营业收入 | 100.0亿元 | 80.0亿元 |"
+    metrics = extract_metrics_from_table(table)
+    assert len(metrics) >= 2
+    assert metrics[0].name == "营收"
+    assert metrics[0].value == 100.0
+    assert metrics[1].name == "营收"
+    assert metrics[1].value == 80.0
 
 def test_metrics_to_markdown_table():
     text = "营业收入 12.3亿元"

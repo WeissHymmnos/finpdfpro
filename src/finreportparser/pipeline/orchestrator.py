@@ -10,7 +10,7 @@ from finreportparser.extract.pdf_images import extract_page_images, render_full_
 from finreportparser.pipeline.page_router import route_page
 from finreportparser.pipeline.reconstruct import merge_page_content, reconstruct_document_pages
 from finreportparser.fusion.tables_cross_page import merge_continued_tables
-from finreportparser.fusion.metrics import extract_metrics
+from finreportparser.fusion.metrics import extract_metrics, extract_metrics_from_table
 from finreportparser.fusion.quality import run_quality_checks
 from finreportparser.batch.cache import PageCacheStore, compute_pdf_content_hash, canonical_mode_flags, page_cache_key
 from finreportparser.output import write_document
@@ -192,6 +192,10 @@ def parse_pdf(
     for page in pages:
         page_text = "\n\n".join(block.text for block in page.blocks if block.text)
         metrics.extend(extract_metrics(page_text, page_num=page.page_num))
+        
+        for block in page.blocks:
+            if block.type == BlockType.TABLE and block.text:
+                metrics.extend(extract_metrics_from_table(block.text, page_num=page.page_num))
     doc.metrics = metrics
     
     run_quality_checks(doc)

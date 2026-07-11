@@ -14,7 +14,7 @@ METRIC_NAMES = [
 ]
 
 METRIC_PATTERN = re.compile(
-    r'(' + '|'.join(METRIC_NAMES) + r')\s*[:：]?\s*([+-]?\d+(?:\.\d+)?)\s*(亿元|万元|万|元|%)?',
+    r'(?:(?:\d{4})\s*年\s*[:：]?\s*)?(' + '|'.join(METRIC_NAMES) + r')\s*[:：]?\s*(?:(?:\d{4})\s*年\s*[:：]?\s*)?([+-]?\d+(?:\.\d+)?)\s*(亿元|万元|万|元|%)?',
     re.IGNORECASE
 )
 
@@ -53,6 +53,64 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
             qoq=qoq,
             page_num=page_num
         ))
+    return metrics
+
+def extract_metrics_from_table(markdown: str, page_num: int = None) -> List[MetricItem]:
+    metrics = []
+    lines = markdown.strip().split('\n')
+    for line in lines:
+        line = line.strip()
+        if not line.startswith('|') or not line.endswith('|'):
+            continue
+        # Skip separator rows
+        if re.match(r'^\|(?:\s*-+\s*\|)+$', line):
+            continue
+            
+        cells = [c.strip() for c in line.strip('|').split('|')]
+        if not cells:
+            continue
+            
+        first_cell = cells[0]
+        if not first_cell:
+            continue
+            
+        # Check if first cell is a known metric
+        name = canonicalize(first_cell)
+        is_known = False
+        if name != first_cell:
+            is_known = True
+        else:
+            for pattern in METRIC_NAMES:
+                if re.fullmatch(pattern, first_cell, re.IGNORECASE):
+                    is_known = True
+                    break
+                    
+        if not is_known:
+            continue
+            
+        for cell in cells[1:]:
+            if not cell:
+                continue
+            synthetic_text = f"{first_cell} {cell}"
+            cell_metrics = extract_metrics(synthetic_text, page_num=page_num)
+            if cell_metrics:
+                metrics.extend(cell_metrics)
+            else:
+                # Fallback to parse_numbers
+                nums = parse_numbers(cell)
+                if nums:
+                    num = nums[0]
+                    metrics.append(MetricItem(
+                        name=name,
+                        raw_name=first_cell,
+                        value=num.value,
+                        unit=num.unit,
+                        raw_value=cell,
+                        yoy=None,
+                        qoq=None,
+                        page_num=page_num
+                    ))
+                    
     return metrics
 
 def metrics_to_markdown_table(metrics: List[MetricItem]) -> str:
