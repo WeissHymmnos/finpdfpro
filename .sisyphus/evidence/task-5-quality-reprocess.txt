@@ -1,0 +1,7 @@
+Implemented `reprocess_low_conf` in `src/finreportparser/fusion/quality.py`.
+- Accepts optional `ocr_fn` parameter for reprocessing.
+- Iterates over blocks and reprocesses only those with confidence < 0.8.
+- High-confidence blocks are left unchanged.
+- Uses `block.metadata["reprocessed"]` to ensure max 1 reprocess iteration.
+- If `ocr_fn` is not provided, attempts to import `paddleocr`. If unavailable, logs a warning and returns the document unchanged.
+- Added unit tests in `tests/unit/test_quality.py` to verify all requirements.
