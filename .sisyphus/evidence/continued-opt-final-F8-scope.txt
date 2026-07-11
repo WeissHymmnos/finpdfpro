@@ -1,0 +1,229 @@
+VERDICT: APPROVE
+
+Tasks [18/18 compliant] | Contamination [CLEAN] | Unaccounted [CLEAN] | VERDICT: APPROVE
+
+================================================================
+F8. Scope Fidelity Check — continued-optimization
+================================================================
+Date: 2026-07-12
+Method: git log/diff vs plan tasks (non-gemini path)
+
+----------------------------------------------------------------
+1. TASK-TO-COMMIT MAPPING (18 tasks, 14 commits)
+----------------------------------------------------------------
+
+T0  → 8fcd49a  docs(evidence): capture T0 continued-optimization baseline
+T17 → 0b18c35  feat(metrics): year-prefix and table-row metric extraction
+T18 → 0b18c35  (combined with T17 — both are Wave 1 parallel tasks)
+T19 → e476fc3  fix(metrics): Chinese YoY verbs and positive sign handling
+T20 → e9cd45f  fix(metrics): parenthetical YoY, currency, ranges, fiscal prefixes
+T21 → 1bf8447  test(metrics): expand golden regression for T17-T20 patterns
+T22 → 9a95631  docs(evidence): T22 KB fast benchmark after metrics improvements
+T23 → 59b8986  feat(benchmark): add --mode for balanced and max_quality
+T24 → 11e6ccb  docs(evidence): T24 balanced KB benchmark baseline
+T25 → 7d288f7  fix(tables): reconcile column mismatch on cross-page merge
+T26 → 3048575  feat(tables): semantic header row detection
+T27 → 005af17  fix(ocr): handle colspan/rowspan in HTML-to-GFM conversion
+T28 → ca6e9f4  perf(orchestrator): cache render_full_page for OCR and structure
+T29 → c1b5071  perf(orchestrator): short-circuit blank page rendering
+T30 → 6cee4a7  chore: ruff config, logging in batch runner, unused-import cleanup
+T31 → 6cee4a7  (combined with T30/T32/T33 — all Wave 4 code quality tasks)
+T32 → 6cee4a7  (combined)
+T33 → 6cee4a7  (combined)
+
+Combined commits are NOT contamination: T17+T18 are Wave 1 parallel
+peers; T30-T33 are Wave 4 code-quality peers. Commit grouping is a
+valid commit-strategy choice per the plan's "Atomic commits per task"
+section ("groups with T17-T20 if preferred").
+
+----------------------------------------------------------------
+2. TASK-BY-TASK COMPLIANCE VERIFICATION
+----------------------------------------------------------------
+
+T0  [COMPLIANT] Evidence files created; benchmark_kb_real.py NOT modified.
+                Balanced probe attempted. Baseline JSON+summary saved.
+
+T17 [COMPLIANT] METRIC_PATTERN extended with optional 4-digit year prefix
+                and fiscal-period (H1/H2/Q1-Q4) support. Name-first behavior
+                preserved (year prefix is optional). No METRIC_NAMES expansion.
+
+T18 [COMPLIANT] extract_metrics_from_table() added to metrics.py. Orchestrator
+                wired to call it for BlockType.TABLE blocks. No types.py changes.
+
+T19 [COMPLIANT] rules_numbers.py handles +N% sign. metrics.py YoY look-behind
+                extended with Chinese verbs (增长/上升/增加/下降/下滑/减少).
+                No new Metric model fields.
+
+T20 [COMPLIANT] Parenthetical YoY, currency prefixes (¥/￥/RMB/CNY/USD/$),
+                fiscal-year prefixes (2024H1), and range patterns handled.
+                No Metric model changes. 0 METRIC_NAMES entries added.
+
+T21 [COMPLIANT] golden_numbers.json expanded with 286+ lines of new cases
+                covering T17-T20 patterns. Existing schema preserved.
+
+T22 [COMPLIANT] Fast benchmark re-run; improved report+summary saved.
+                No scoring methodology or PDF list changes.
+
+T23 [COMPLIANT] --mode flag added (fast/balanced/max_quality). Mode-specific
+                output dirs (base/mode/). Fast mode default preserved.
+                No PaddleOCR import at module level.
+
+T24 [COMPLIANT] Balanced benchmark run on 10 KB PDFs; report+summary saved.
+                No compute_teds_proxy() or scoring formula changes.
+
+T25 [COMPLIANT] _pad_table_columns() helper added for column reconciliation.
+                Column mismatch no longer silently skips; attempts pad+merge.
+                No tEDS proxy formula changes. No full algorithm rewrite.
+
+T26 [COMPLIANT] _detect_header_row() scores rows by content (years, units,
+                keywords). Falls back to row 0 when score < 2. No types.py
+                changes. No ML dependencies.
+
+T27 [COMPLIANT] _TableParser(HTMLParser) replaces regex parsing. Handles
+                colspan/rowspan via grid positioning. Uses only stdlib
+                (html.parser). No PP-Structure backend parameter changes.
+
+T28 [COMPLIANT] get_rendered_page() closure caches render_full_page() result.
+                Cache scoped to per-page local variable (no cross-page leak).
+                render_full_page() signature unchanged.
+
+T29 [COMPLIANT] Blank-page short-circuit: if page_class == BLANK, skips
+                render_full_page/OCR/structure/VLM. Uses existing
+                classification — no PageClass logic changes. Non-blank
+                pages still render normally.
+
+T30 [COMPLIANT] Unused paddleocr imports removed from quality.py (replaced
+                with importlib.util.find_spec — MORE lazy), paddle_vl.py,
+                test_ocr_paddle.py. Lazy-import patterns in ocr/ preserved.
+
+T31 [COMPLIANT] [tool.ruff] section added to pyproject.toml with
+                select = ["F401", "E501"], line-length = 120.
+                No full ruff rule set. No .ruff.toml.
+
+T32 [COMPLIANT] All print() in batch/runner.py replaced with logger.info().
+                grep -c "print(" → 0. No print() touched outside runner.py.
+                Minor gap: test_batch_runner.py not created, but acceptance
+                criteria (0 print() in runner.py) is met.
+
+T33 [COMPLIANT] Ruff cleanup across source and test files. All changes are
+                E501 line-length formatting or F401 unused-import removal.
+                No # noqa comments. No logic changes.
+
+----------------------------------------------------------------
+3. MUST NOT HAVE GUARDRAILS CHECK
+----------------------------------------------------------------
+
+[1] Model training or fine-tuning
+    STATUS: CLEAN
+    No train/fit/epoch/gradient/optimizer/backward code in any diff.
+    Only mentions are in plan text and docstrings.
+
+[2] PaddlePaddle/PaddleOCR as a core dependency (must remain lazy/optional)
+    STATUS: CLEAN
+    quality.py: replaced `import paddleocr` with `importlib.util.find_spec`
+    — paddleocr is now MORE lazy (not even imported to check availability).
+    ocr/paddle_ocr.py and ocr/structure.py lazy-import patterns preserved.
+    benchmark_kb_real.py: no paddleocr import at module level.
+
+[3] Changes to configs/*.yaml mode behavior
+    STATUS: CLEAN
+    git diff 37acf5b..c1b5071 -- configs/ → empty (no changes).
+
+[4] Changes to compute_teds_proxy() scoring formula
+    STATUS: CLEAN
+    git diff 37acf5b..c1b5071 shows NO changes to compute_teds_proxy().
+
+[5] METRIC_NAMES expansion by more than 10 entries without per-entry tests
+    STATUS: CLEAN
+    METRIC_NAMES before (37acf5b): 19 entries.
+    METRIC_NAMES after  (c1b5071): 19 entries.
+    Delta: 0 entries. Well within the 10-entry cap.
+
+[6] print() migration outside src/finreportparser/batch/runner.py
+    STATUS: CLEAN
+    git diff 37acf5b..c1b5071 for src/ excluding batch/runner.py:
+    zero new print() statements added.
+
+[7] Full ruff rule set; only F401 and E501 initially
+    STATUS: CLEAN
+    pyproject.toml [tool.ruff.lint] select = ["F401", "E501"].
+    No additional rules enabled.
+
+----------------------------------------------------------------
+4. CONTAMINATION CHECK
+----------------------------------------------------------------
+
+Cross-task contamination: CLEAN
+
+- T17+T18 combined commit (0b18c35): Both are Wave 1 parallel peers.
+  Changes are cleanly separated: year-prefix in METRIC_PATTERN (T17),
+  extract_metrics_from_table() + orchestrator wiring (T18). No logic
+  cross-contamination.
+
+- T30+T31+T32+T33 combined commit (6cee4a7): All Wave 4 code-quality peers.
+  Extra files touched (page_router.py, llamacpp_http.py, metrics.py,
+  tables_cross_page.py, pdf_text.py) contain ONLY E501 line-length
+  formatting changes — no logic changes. This is T33's "fix any remaining
+  violations" scope. quality.py has both T30 (paddleocr import fix) and
+  T33 (line-length) changes, cleanly separable in the diff.
+
+- No task's logic leaked into another task's files.
+- No out-of-scope features added (no engine tuning, no YAML behavior changes,
+  no new dependencies beyond stdlib).
+
+----------------------------------------------------------------
+5. UNACCOUNTED FILES CHECK
+----------------------------------------------------------------
+
+All changed source/test files map to plan tasks:
+
+Source files:
+  pyproject.toml                    → T31
+  scripts/benchmark_kb_real.py      → T23
+  batch/runner.py                   → T32
+  extract/pdf_text.py               → T33 (removed unused Optional import)
+  fusion/metrics.py                 → T17/T18/T19/T20 (logic) + T33 (formatting)
+  fusion/quality.py                 → T30 (paddleocr lazy import) + T33 (formatting)
+  fusion/rules_numbers.py           → T19/T20
+  fusion/table_semantics.py         → T26
+  fusion/tables_cross_page.py       → T25 (logic) + T33 (formatting)
+  ocr/structure.py                  → T27
+  pipeline/orchestrator.py          → T18 (wiring) + T28 (cache) + T29 (blank)
+  pipeline/page_router.py           → T33 (formatting only)
+  vlm/llamacpp_http.py              → T33 (formatting only)
+  vlm/paddle_vl.py                  → T30 (unused import removal)
+
+Test files:
+  fixtures/golden_numbers.json      → T17/T18/T19/T20/T21
+  test_ocr_paddle.py                → T30
+  test_ocr_structure.py             → T27
+  unit/test_fusion.py               → T17/T18/T19/T20/T21/T25
+  unit/test_orchestrator.py         → T28/T29
+  unit/test_table_semantics.py      → T26
+  unit/test_cache.py                → T33 (unused import removal)
+  unit/test_chart_understanding.py  → T33 (unused import removal)
+  unit/test_mineru_backend.py       → T33 (unused import removal)
+  unit/test_page_router.py          → T33 (unused import removal)
+  unit/test_pdf_text.py             → T33 (unused import removal)
+  unit/test_quality.py              → T33 (unused import removal)
+  vlm/test_llamacpp_http.py         → T33 (unused import removal)
+  vlm/test_paddle_vl.py             → T33 (unused import removal)
+  vlm/test_sidecar.py               → T33 (unused import removal)
+  vlm/test_smolvlm.py               → T33 (unused import removal)
+
+Unaccounted files: 0
+
+----------------------------------------------------------------
+6. MINOR GAPS (non-blocking)
+----------------------------------------------------------------
+
+- T32: test_batch_runner.py not created (plan said "if exists or create one").
+  Acceptance criteria (0 print() in runner.py) is met. This is a completeness
+  gap, not a scope violation. Does not affect verdict.
+
+----------------------------------------------------------------
+FINAL VERDICT: APPROVE
+----------------------------------------------------------------
+Tasks [18/18 compliant] | Contamination [CLEAN] | Unaccounted [CLEAN]
+All task intents present. All Must NOT Have guardrails respected.
+No cross-task contamination. No unaccounted files.

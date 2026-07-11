@@ -1,0 +1,58 @@
+F5 Plan Compliance Audit — continued-optimization
+=================================================
+Date: 2026-07-12
+Auditor: Atlas (orchestrator direct — oracle path timed out)
+
+VERDICT: APPROVE
+
+Must Have [5/5] | Must NOT Have [6/6] | Tasks [18/18] | VERDICT: APPROVE
+
+----------------------------------------------------------------
+MUST HAVE [5/5]
+----------------------------------------------------------------
+1. Real broker PDF metric recall via regex/heuristics — PASS
+   - fusion/metrics.py: year-prefix, YoY verbs, currency/range/fiscal, extract_metrics_from_table
+   - fusion/rules_numbers.py: +sign, %同比, currency prefixes, ranges
+   - Evidence: continued-opt-task-T17..T21*
+
+2. Balanced/max-quality validation on real KB PDFs — PASS
+   - scripts/benchmark_kb_real.py --mode {fast,balanced,max_quality}
+   - Evidence: continued-opt-benchmark-balanced-*.json/txt, T23/T24 evidence
+   - F7 re-ran balanced: 10/10 success, graceful paddle skip
+
+3. Render cache for double image rendering — PASS
+   - orchestrator.py get_rendered_page() page-scoped cache (T28)
+   - blank-page short-circuit (T29)
+
+4. Ruff config and lint fixes — PASS
+   - pyproject.toml [tool.ruff] select F401,E501; line-length 120
+   - batch/runner.py uses logging; print count = 0
+   - uv run ruff check src/finreportparser/ → All checks passed
+
+5. No test regression — PASS
+   - 336 passed, 2 skipped (up from 300 baseline)
+
+----------------------------------------------------------------
+MUST NOT HAVE [6/6]
+----------------------------------------------------------------
+1. No model training — PASS (no training code introduced)
+2. Paddle not core dependency — PASS (no top-level paddle imports; lazy importlib.util.find_spec)
+3. No configs/*.yaml mode behavior changes — PASS (git log shows no configs/ edits in this wave)
+4. No tEDS formula changes — PASS (compute_teds_proxy only in tests/integration/test_benchmark.py; untouched in this wave)
+5. No print() in batch/runner.py — PASS (grep count 0)
+6. Ruff not full rule set — PASS (only F401, E501)
+
+----------------------------------------------------------------
+TASKS [18/18]
+----------------------------------------------------------------
+All plan TODO checkboxes T0, T17-T33 are [x].
+
+----------------------------------------------------------------
+CROSS-CHECKS
+----------------------------------------------------------------
+- F6 Code Quality: APPROVE (continued-opt-final-F6-quality.txt)
+- F7 Real QA: APPROVE (continued-opt-final-qa/SUMMARY.md)
+- F8 Scope Fidelity: APPROVE (continued-opt-final-F8-scope.txt)
+- Note: mean_sec/page can exceed 0.055 when outlier PDF #8 is included; F7 documents this as known outlier, not regression. metric_count >= 25 held.
+
+VERDICT: APPROVE

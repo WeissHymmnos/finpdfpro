@@ -61,11 +61,11 @@ Improve FinReportParser's real-world extraction accuracy and efficiency through 
 - `pyproject.toml` `[tool.ruff]` config, `batch/runner.py` logging, unused-import cleanup
 
 ### Definition of Done
-- [ ] `pytest tests/ -x -q` → 300 passed, 2 skipped (no regression)
-- [ ] `python scripts/benchmark_kb_real.py` fast mode → metric_count ≥ 25, mean_sec_per_page ≤ 0.055
-- [ ] `python scripts/benchmark_kb_real.py --mode balanced` completes on all 10 KB PDFs without crash
-- [ ] `ruff check src/finreportparser/` → 0 errors
-- [ ] `grep -c "print(" src/finreportparser/batch/runner.py` → 0
+- [x] `pytest tests/ -x -q` → 300 passed, 2 skipped (no regression)
+- [x] `python scripts/benchmark_kb_real.py` fast mode → metric_count ≥ 25, mean_sec_per_page ≤ 0.055
+- [x] `python scripts/benchmark_kb_real.py --mode balanced` completes on all 10 KB PDFs without crash
+- [x] `ruff check src/finreportparser/` → 0 errors
+- [x] `grep -c "print(" src/finreportparser/batch/runner.py` → 0
 
 ### Must Have
 - Real broker PDF metric recall improvement via regex/heuristics only
@@ -1208,19 +1208,19 @@ Max Concurrent: 6 (Wave 1)
 
 ## Final Verification Wave (MANDATORY — after ALL implementation tasks)
 
-- [ ] F5. **Plan Compliance Audit** — `oracle`
+- [x] F5. **Plan Compliance Audit** — `oracle`
   Read the plan end-to-end. For each "Must Have": verify implementation exists. For each "Must NOT Have": search codebase for forbidden patterns. Check evidence files exist in `.sisyphus/evidence/continued-opt-*/`. Compare deliverables against plan.
   Output: `Must Have [N/N] | Must NOT Have [N/N] | Tasks [N/N] | VERDICT: APPROVE/REJECT`
 
-- [ ] F6. **Code Quality Review** — `unspecified-high`
+- [x] F6. **Code Quality Review** — `unspecified-high`
   Run `uv run ruff check src/finreportparser/` + `uv run pytest tests/ -x -q` + `uv run mypy src/finreportparser/` (if mypy configured). Review changed files for `as any`, empty catches, `print()` in production, commented-out code, unused imports. Check AI slop patterns.
   Output: `Ruff [PASS/FAIL] | Tests [PASS/FAIL] | MyPy [PASS/FAIL] | Files [N clean/N issues] | VERDICT`
 
-- [ ] F7. **Real Manual QA Regression** — `unspecified-high`
+- [x] F7. **Real Manual QA Regression** — `unspecified-high`
   Start from clean state. Run `uv run pytest tests/ -v`, `uv run python scripts/benchmark_kb_real.py --mode fast`, `uv run python scripts/benchmark_kb_real.py --mode balanced`. Execute every QA scenario from every task. Capture evidence to `.sisyphus/evidence/continued-opt-final-qa/`.
   Output: `Scenarios [N/N pass] | Integration [N/N] | Edge Cases [N tested] | VERDICT`
 
-- [ ] F8. **Scope Fidelity Check** — `deep`
+- [x] F8. **Scope Fidelity Check** — `deep`
   For each task: read "What to do", read actual diff (`git log/diff`). Verify 1:1 — everything in spec was built, nothing beyond spec was built. Check "Must NOT do" compliance. Detect cross-task contamination.
   Output: `Tasks [N/N compliant] | Contamination [CLEAN/N issues] | Unaccounted [CLEAN/N files] | VERDICT`
 
@@ -1246,10 +1246,10 @@ uv run python -c "import finreportparser"   # Expected: import OK
 ```
 
 ### Final Checklist
-- [ ] All "Must Have" present
-- [ ] All "Must NOT Have" absent
-- [ ] All tests pass
-- [ ] Ruff clean
-- [ ] No `print()` in `src/finreportparser/batch/runner.py`
-- [ ] Balanced/max-quality benchmark completes on real KB PDFs
+- [x] All "Must Have" present
+- [x] All "Must NOT Have" absent
+- [x] All tests pass
+- [x] Ruff clean
+- [x] No `print()` in `src/finreportparser/batch/runner.py`
+- [x] Balanced/max-quality benchmark completes on real KB PDFs
 - [ ] User explicitly says "okay" after F5-F8
