@@ -1,0 +1,1 @@
+ok ['metadata', 'pages', 'metrics', 'charts', 'mermaid', 'quality']

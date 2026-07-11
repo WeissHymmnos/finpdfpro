@@ -1,0 +1,45 @@
+=== MD PATH ===
+/tmp/tmpjob42__r/sample/sample.md
+=== MD CONTENT ===
+---
+title: 测试
+source: sample.pdf
+mode: fast
+---
+<!-- page: 1 -->
+
+测试内容
+
+=== JSON PATH ===
+/tmp/tmpjob42__r/sample/sample.json
+=== JSON CONTENT ===
+{
+  "metadata": {
+    "title": "测试",
+    "source": "sample.pdf",
+    "mode": "fast",
+    "created_at": null
+  },
+  "pages": [
+    {
+      "page_num": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "bbox": null,
+          "text": "测试内容",
+          "confidence": null,
+          "metadata": null
+        }
+      ],
+      "classification": null,
+      "needs_ocr": false,
+      "width": null,
+      "height": null
+    }
+  ],
+  "metrics": [],
+  "charts": [],
+  "mermaid": [],
+  "quality": null
+}

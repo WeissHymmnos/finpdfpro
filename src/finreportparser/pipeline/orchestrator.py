@@ -4,7 +4,7 @@ from typing import Optional, Union, Tuple
 
 from finreportparser.config import Config, load_config
 from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageClass, PageBlock, BlockType, BBox
-from finreportparser.extract.pdf_text import open_pdf, extract_page_text, EncryptedPdfError, CorruptPdfError
+from finreportparser.extract.pdf_text import open_pdf, extract_page_text, CorruptPdfError
 from finreportparser.extract.pdf_images import extract_page_images, render_full_page
 from finreportparser.pipeline.page_router import route_page
 from finreportparser.pipeline.reconstruct import merge_page_content, reconstruct_document_pages
@@ -99,7 +99,7 @@ def parse_pdf(
             if decision.run_ocr:
                 try:
                     from finreportparser.ocr.paddle_ocr import PaddleOcrEngine
-                    engine = PaddleOcrEngine()
+                    engine = PaddleOcrEngine(enable_hpi=config.enable_hpi)
                     try:
                         img_bytes = render_full_page(page, max_edge=config.image_max_edge)
                         lines = engine.predict(img_bytes)
@@ -113,8 +113,12 @@ def parse_pdf(
                     
             if decision.run_structure:
                 try:
-                    from finreportparser.ocr.structure import PaddleStructureExtractor
-                    extractor = PaddleStructureExtractor()
+                    if config.table_backend == "mineru":
+                        from finreportparser.ocr.mineru_backend import MinerUTableExtractor
+                        extractor = MinerUTableExtractor()
+                    else:
+                        from finreportparser.ocr.structure import PaddleStructureExtractor
+                        extractor = PaddleStructureExtractor()
                     try:
                         img_bytes = render_full_page(page, max_edge=config.image_max_edge)
                         gfm = extractor.extract_table(img_bytes)
@@ -125,7 +129,7 @@ def parse_pdf(
                 except ImportError as e:
                     if "not installed" not in str(e):
                         raise
-                    logger.warning("PaddleStructure not available, skipping structure extraction")
+                    logger.warning(f"{config.table_backend} not available, skipping structure extraction")
                     
             if decision.run_vlm and config.vlm_backend != "none":
                 from finreportparser.vlm.registry import get_vlm

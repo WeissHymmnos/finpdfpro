@@ -1,4 +1,3 @@
-import re
 from typing import Optional, Tuple
 
 def validate_mermaid(code: str) -> bool:
