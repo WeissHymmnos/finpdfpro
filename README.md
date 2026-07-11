@@ -80,6 +80,10 @@ We support three processing modes to balance speed and quality:
 *   `--balanced`: Hybrid extraction. Uses PyMuPDF text extraction, falls back to PaddleOCR for scanned pages or garbled text, and runs table structure extraction.
 *   `--max-quality`: Full pipeline. Enables advanced table backends like MinerU and VLM processing for charts.
 
+### Local VLM (paddle_vl)
+
+Use `--vlm-backend paddle_vl` to run chart understanding locally via PaddleOCR — no cloud model or llama-server required. It runs OCR on chart image crops and infers chart type (bar/line/pie) from detected text keywords. Requires `paddleocr` installed (see PaddlePaddle CPU note above).
+
 ## Memory Co-residency Matrix
 
 To run safely on a 16GB RAM machine, we enforce strict memory limits. We never load multiple heavy models at the same time.
