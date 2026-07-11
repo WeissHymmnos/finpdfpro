@@ -1,0 +1,10 @@
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/05_海外文献与学术前沿/01_海外文献/2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/量化因子挖掘思路475份/广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金工研报/国泰君安/03数量化系列研究之三：资产配置的风险溢价思路.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/多因子研报/多因子研报/其他证券/海通证券-风格轮动模型-090727.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/categorized/machine_learning/安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/07_择时与事件驱动/02_大盘与技术择时/2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/99_未分类_需人工整理/2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/07_择时与事件驱动/01_事件驱动策略/2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金工研报/申万大师系列/20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf
+/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/期权/【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf

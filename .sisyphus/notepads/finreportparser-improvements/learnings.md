@@ -124,3 +124,15 @@ page count mismatches (e.g., broker_02 PDF has 3 pages but doc returns 4).
 - Spot-checks: parse_numbers 10/10 hard cases (CJK units, accounting parens, comma/dunhao thousands, mixed); extract_toc broker_01 → 2 entries; recommended_workers TABLE=1, TEXT=2, mineru=1, cap works
 - Note: `（-67.89）` (full-width parens + inner minus) is an unrealistic edge case — accounting parens already mean negative, so inner minus is contradictory. Golden file uses `（100.50）` which passes correctly.
 - VERDICT: APPROVE — no functional failures
+
+## KB Real Broker PDF Benchmark (2026-07-12)
+
+- Created `scripts/benchmark_kb_real.py` — production-style smoke benchmark on 10 real KnowledgeBase broker PDFs (天风/广发/国泰君安/海通/安信/国信/华泰/招商/申万/中信).
+- Reads PDF list from `.sisyphus/evidence/kb-pdf-list.txt`; writes JSON report + human-readable summary under `.sisyphus/evidence/`.
+- Uses `load_config(overrides={"mode": "fast", "resume": False})` and per-PDF out subdir under `/tmp/opencode/kb-bench-out` to avoid cache collisions.
+- **Results**: 10/10 success (100%), 90 total pages, 4.92s total, mean 0.0547 s/page.
+- Fast mode (PyMuPDF text-only) extracts 2829 text blocks, 81984 chars, 25 metrics (only 广发多因子 series had metrics), 0 table blocks, 0 TOC entries.
+- **Key finding**: Real broker PDFs have no PyMuPDF bookmarks (TOC=0 across all 10), unlike synthetic fixtures. Table extraction is 0 in fast mode (expected — fast mode skips structure extraction). Metrics extraction is sparse on real corpus (25 metrics from 1 PDF) vs synthetic fixtures.
+- One outlier: 招商证券 event-driven report took 2.74s for 4 pages (0.69 s/pg) — likely has embedded images causing slow image extraction; all others <0.3s.
+- PaddleOCR not installed in this env — warnings printed but fast mode doesn't need it.
+- Script exits 0 if success_rate >= 80%.

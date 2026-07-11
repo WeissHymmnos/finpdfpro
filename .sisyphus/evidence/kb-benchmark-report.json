@@ -1,0 +1,335 @@
+{
+  "mode": "fast",
+  "list_file": "/home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-pdf-list.txt",
+  "out_dir": "/tmp/opencode/kb-bench-out",
+  "results": [
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/05_海外文献与学术前沿/01_海外文献/2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf",
+      "name": "2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf",
+      "size_kb": 203.0,
+      "pages": 7,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 185,
+      "block_counts": {
+        "text": 185,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 7964,
+      "elapsed_sec": 0.16,
+      "sec_per_page": 0.0229,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/量化因子挖掘思路475份/广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf",
+      "name": "广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf",
+      "size_kb": 248.3,
+      "pages": 15,
+      "metrics_count": 25,
+      "metric_names_sample": [
+        "ROE",
+        "PE"
+      ],
+      "table_blocks": 0,
+      "text_blocks": 490,
+      "block_counts": {
+        "text": 490,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 25,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 15746,
+      "elapsed_sec": 0.236,
+      "sec_per_page": 0.0157,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金工研报/国泰君安/03数量化系列研究之三：资产配置的风险溢价思路.pdf",
+      "name": "03数量化系列研究之三：资产配置的风险溢价思路.pdf",
+      "size_kb": 268.2,
+      "pages": 7,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 138,
+      "block_counts": {
+        "text": 138,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 6037,
+      "elapsed_sec": 0.178,
+      "sec_per_page": 0.0254,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/多因子研报/多因子研报/其他证券/海通证券-风格轮动模型-090727.pdf",
+      "name": "海通证券-风格轮动模型-090727.pdf",
+      "size_kb": 299.9,
+      "pages": 16,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 393,
+      "block_counts": {
+        "text": 393,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 15579,
+      "elapsed_sec": 0.275,
+      "sec_per_page": 0.0172,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/categorized/machine_learning/安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf",
+      "name": "安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf",
+      "size_kb": 314.2,
+      "pages": 5,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 82,
+      "block_counts": {
+        "text": 82,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 3850,
+      "elapsed_sec": 0.1,
+      "sec_per_page": 0.02,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/07_择时与事件驱动/02_大盘与技术择时/2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf",
+      "name": "2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf",
+      "size_kb": 339.6,
+      "pages": 7,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 801,
+      "block_counts": {
+        "text": 801,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 10774,
+      "elapsed_sec": 0.15,
+      "sec_per_page": 0.0215,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/99_未分类_需人工整理/2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf",
+      "name": "2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf",
+      "size_kb": 376.9,
+      "pages": 4,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 139,
+      "block_counts": {
+        "text": 139,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 4815,
+      "elapsed_sec": 0.103,
+      "sec_per_page": 0.0257,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/07_择时与事件驱动/01_事件驱动策略/2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf",
+      "name": "2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf",
+      "size_kb": 379.7,
+      "pages": 4,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 92,
+      "block_counts": {
+        "text": 92,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 3726,
+      "elapsed_sec": 2.741,
+      "sec_per_page": 0.6853,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金工研报/申万大师系列/20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf",
+      "name": "20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf",
+      "size_kb": 394.6,
+      "pages": 15,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 300,
+      "block_counts": {
+        "text": 300,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 8737,
+      "elapsed_sec": 0.685,
+      "sec_per_page": 0.0457,
+      "error": null
+    },
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/期权/【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf",
+      "name": "【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf",
+      "size_kb": 499.3,
+      "pages": 10,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 209,
+      "block_counts": {
+        "text": 209,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 4756,
+      "elapsed_sec": 0.292,
+      "sec_per_page": 0.0292,
+      "error": null
+    }
+  ],
+  "aggregate": {
+    "total_pdfs": 10,
+    "successes": 10,
+    "failures": 0,
+    "success_rate": 1.0,
+    "total_pages": 90,
+    "total_elapsed_sec": 4.92,
+    "mean_sec_per_page": 0.0547,
+    "total_metrics": 25,
+    "total_text_chars": 81984,
+    "total_table_blocks": 0,
+    "total_text_blocks": 2829,
+    "total_toc_entries": 0,
+    "failed_files": []
+  }
+}
