@@ -23,11 +23,13 @@ def resize_pil(
         
     w, h = img.size
     longest = max(w, h)
-    if longest > 0:
-        scale = clamped_max_edge / longest
-        new_w = int(round(w * scale))
-        new_h = int(round(h * scale))
-        img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    if longest <= clamped_max_edge:
+        return img
+        
+    scale = clamped_max_edge / longest
+    new_w = int(round(w * scale))
+    new_h = int(round(h * scale))
+    img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
         
     return img
 

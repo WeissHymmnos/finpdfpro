@@ -1,5 +1,6 @@
 cjk_ratio("hello world"): 0.0
 cjk_ratio("归母净利润同比增长"): 1.0
+cjk_ratio(" 归母净利润 "): 1.0
 is_garbled_chinese("hello world"): False
 is_garbled_chinese("归母净利润同比增长"): False
 is_garbled_chinese("归母净利润\ufffd\ufffd\ufffd"): True
