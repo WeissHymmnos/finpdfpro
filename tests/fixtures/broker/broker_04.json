@@ -1,0 +1,76 @@
+{
+  "source": "broker_04.pdf",
+  "tables": [
+    {
+      "page": 1,
+      "rows": 3,
+      "cols": 4,
+      "header": [
+        "年度",
+        "营收(亿元)",
+        "净利润(亿元)",
+        "ROE"
+      ]
+    },
+    {
+      "page": 2,
+      "rows": 3,
+      "cols": 3,
+      "header": [
+        "估值方法",
+        "目标价",
+        "上行空间"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "name": "营业收入",
+      "value": 120.0,
+      "unit": "亿元",
+      "page": 1
+    },
+    {
+      "name": "归母净利润",
+      "value": 20.0,
+      "unit": "亿元",
+      "page": 1
+    },
+    {
+      "name": "ROE",
+      "value": 18.0,
+      "unit": "%",
+      "page": 1
+    },
+    {
+      "name": "PE",
+      "value": 25.0,
+      "unit": "倍",
+      "page": 1
+    },
+    {
+      "name": "PB",
+      "value": 3.5,
+      "unit": "倍",
+      "page": 1
+    }
+  ],
+  "toc": [
+    {
+      "level": 1,
+      "title": "核心观点",
+      "page": 1
+    },
+    {
+      "level": 1,
+      "title": "盈利预测",
+      "page": 1
+    },
+    {
+      "level": 1,
+      "title": "估值分析",
+      "page": 2
+    }
+  ],
+  "cross_page_tables": []
+}

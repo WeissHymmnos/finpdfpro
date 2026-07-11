@@ -1,0 +1,72 @@
+{
+  "source": "broker_03.pdf",
+  "tables": [
+    {
+      "page": 1,
+      "rows": 4,
+      "cols": 4,
+      "header": [
+        "季度",
+        "营收",
+        "净利润",
+        "毛利率"
+      ]
+    },
+    {
+      "page": 1,
+      "rows": 3,
+      "cols": 3,
+      "header": [
+        "估值指标",
+        "2024",
+        "2025"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "name": "营业收入",
+      "value": 50.0,
+      "unit": "亿元",
+      "page": 1
+    },
+    {
+      "name": "归母净利润",
+      "value": 8.0,
+      "unit": "亿元",
+      "page": 1
+    },
+    {
+      "name": "毛利率",
+      "value": 65.0,
+      "unit": "%",
+      "page": 1
+    },
+    {
+      "name": "净利率",
+      "value": 16.0,
+      "unit": "%",
+      "page": 1
+    },
+    {
+      "name": "ROE",
+      "value": 11.0,
+      "unit": "%",
+      "page": 1
+    },
+    {
+      "name": "PE",
+      "value": 35.0,
+      "unit": "倍",
+      "page": 1
+    },
+    {
+      "name": "PB",
+      "value": 4.5,
+      "unit": "倍",
+      "page": 1
+    }
+  ],
+  "toc": [],
+  "cross_page_tables": []
+}

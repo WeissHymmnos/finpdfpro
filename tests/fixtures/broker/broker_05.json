@@ -1,0 +1,86 @@
+{
+  "source": "broker_05.pdf",
+  "tables": [
+    {
+      "page": 2,
+      "rows": 6,
+      "cols": 5,
+      "header": [
+        "年度",
+        "营业收入",
+        "归母净利润",
+        "ROE",
+        "PE"
+      ]
+    },
+    {
+      "page": 3,
+      "rows": 4,
+      "cols": 5,
+      "header": [
+        "年度",
+        "营业收入",
+        "归母净利润",
+        "ROE",
+        "PE"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "name": "营业收入",
+      "value": 80.0,
+      "unit": "亿元",
+      "page": 1
+    },
+    {
+      "name": "归母净利润",
+      "value": 15.0,
+      "unit": "亿元",
+      "page": 1
+    },
+    {
+      "name": "ROE",
+      "value": 20.0,
+      "unit": "%",
+      "page": 1
+    },
+    {
+      "name": "PE",
+      "value": 30.0,
+      "unit": "倍",
+      "page": 1
+    }
+  ],
+  "toc": [
+    {
+      "level": 1,
+      "title": "投资要点",
+      "page": 1
+    },
+    {
+      "level": 1,
+      "title": "历年财务数据",
+      "page": 2
+    },
+    {
+      "level": 1,
+      "title": "风险提示与总结",
+      "page": 4
+    }
+  ],
+  "cross_page_tables": [
+    {
+      "start_page": 2,
+      "end_page": 3,
+      "header": [
+        "年度",
+        "营业收入",
+        "归母净利润",
+        "ROE",
+        "PE"
+      ],
+      "total_rows": 10
+    }
+  ]
+}
