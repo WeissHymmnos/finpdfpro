@@ -1,0 +1,2 @@
+Original size: (2000, 1000)
+Resized size: (768, 384)

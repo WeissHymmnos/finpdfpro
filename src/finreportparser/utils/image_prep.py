@@ -1,0 +1,42 @@
+import io
+from pathlib import Path
+from typing import Union
+from PIL import Image
+
+def resize_pil(
+    image_input: Union[Image.Image, str, Path, bytes],
+    max_edge: int = 768
+) -> Image.Image:
+    clamped_max_edge = max(512, min(768, max_edge))
+    
+    if isinstance(image_input, (str, Path)):
+        img = Image.open(image_input)
+    elif isinstance(image_input, bytes):
+        img = Image.open(io.BytesIO(image_input))
+    elif isinstance(image_input, Image.Image):
+        img = image_input
+    else:
+        raise TypeError("Unsupported image input type")
+        
+    if img.mode != "RGB":
+        img = img.convert("RGB")
+        
+    w, h = img.size
+    longest = max(w, h)
+    if longest > 0:
+        scale = clamped_max_edge / longest
+        new_w = int(round(w * scale))
+        new_h = int(round(h * scale))
+        img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+        
+    return img
+
+def resize_image_bytes(
+    image_input: Union[Image.Image, str, Path, bytes],
+    max_edge: int = 768,
+    format: str = "JPEG"
+) -> bytes:
+    img = resize_pil(image_input, max_edge)
+    out_io = io.BytesIO()
+    img.save(out_io, format=format)
+    return out_io.getvalue()
