@@ -213,7 +213,7 @@ Wave FINAL (最终验证):
   - Message: `chore(benchmark): add broker pdf fixtures and ground truth`
   - Files: `tests/fixtures/broker/*`
 
-- [ ] 2. 构建基准评估框架（TEDS / metric recall / unit accuracy）
+- [x] 2. 构建基准评估框架（TEDS / metric recall / unit accuracy）
 
   **What to do**:
   - 在 `tests/integration/test_benchmark.py` 中实现评估入口：

@@ -23,3 +23,15 @@
 - Ground-truth JSON schema: `source`, `tables` (page/rows/cols/header), `metrics` (name/value/unit/page), `toc` (level/title/page), `cross_page_tables` (start_page/end_page/header/total_rows)
 - 5 fixture variants: broker_01 (basic+TOC), broker_02 (cross-page table 2pg), broker_03 (no TOC, multi-table), broker_04 (ROE/PE focus 2pg), broker_05 (complex 4pg, cross-page table 3pg)
 - Test stub at `tests/integration/test_benchmark.py` validates corpus structure (≥5 PDFs, matching JSONs, required fields, ≥1 cross-page table)
+
+## Task-2: Benchmark Evaluation Framework (TEDS / metric recall / unit accuracy)
+- Expanded `tests/integration/test_benchmark.py` to run `FinReportParser` in fast mode on the broker corpus.
+- Implemented a proxy TEDS metric for table evaluation:
+  - If table blocks are extracted, compares header Jaccard similarity and table dimensions (rows/cols).
+  - If no table blocks are extracted (e.g., in fast mode), checks for header elements in the page text blocks.
+- Implemented metric recall and unit accuracy evaluation:
+  - Matches extracted metrics against ground-truth metrics by canonicalizing names (e.g., "营业收入" -> "营收").
+  - Computes recall as the fraction of ground-truth metrics matched.
+  - Computes unit accuracy as the fraction of matched metrics with correct units.
+- Writes the aggregated and per-fixture results to `.sisyphus/evidence/benchmark-report.json`.
+- Added 4 evaluation tests to verify the benchmark runs, produces the report, and scores are in the range `[0.0, 1.0]`.
