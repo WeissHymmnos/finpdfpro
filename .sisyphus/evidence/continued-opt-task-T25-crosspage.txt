@@ -1,0 +1,1 @@
+T25: Cross-page table merge column-mismatch handling fixed. Added _pad_table_columns to reconcile column counts when headers match but column counts differ. Added test_merge_col_mismatch_trailing_empty.

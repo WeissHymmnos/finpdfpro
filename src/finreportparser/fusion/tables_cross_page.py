@@ -1,7 +1,7 @@
 import logging
 import re
-from typing import List, Optional
-from finreportparser.types import PageResult, BlockType, PageBlock
+from typing import List
+from finreportparser.types import PageResult, BlockType
 
 logger = logging.getLogger(__name__)
 
@@ -18,8 +18,37 @@ def _get_table_header(markdown: str) -> str:
     return lines[0]
 
 def _normalize_header(header: str) -> str:
-    header = header.strip().strip('|').strip()
+    header = header.replace('|', '')
     return re.sub(r'\s+', '', header)
+
+def _pad_table_columns(table: str, target_cols: int) -> str:
+    lines = table.strip().split('\n')
+    padded_lines = []
+    for i, line in enumerate(lines):
+        if not line.strip():
+            padded_lines.append(line)
+            continue
+            
+        line = line.strip()
+        if not line.startswith('|'):
+            line = '| ' + line
+        if not line.endswith('|'):
+            line = line + ' |'
+            
+        current_cols = line.count('|') - 1
+        
+        if current_cols < target_cols:
+            diff = target_cols - current_cols
+            if i == 1 and set(line.replace('|', '').replace('-', '').replace(' ', '')) == set():
+                padding = '---|' * diff
+            else:
+                padding = '   |' * diff
+                
+            padded_lines.append(line + padding)
+        else:
+            padded_lines.append(line)
+            
+    return '\n'.join(padded_lines)
 
 def _merge_markdown_tables(table1: str, table2: str) -> str:
     lines1 = table1.strip().split('\n')
@@ -72,8 +101,17 @@ def merge_continued_tables(pages: List[PageResult]) -> List[PageResult]:
                     
                     if norm_header1 == norm_header2:
                         if cols1 != cols2:
-                            logger.warning(f"Column count mismatch between tables on page {current_page.page_num} and {next_page.page_num}. Skipping merge.")
-                            continue
+                            logger.warning(
+                                f"Column count mismatch between tables on page {current_page.page_num} "
+                                f"({cols1} cols) and {next_page.page_num} ({cols2} cols). Attempting reconciliation."
+                            )
+                            target_cols = max(cols1, cols2)
+                            if cols1 < target_cols:
+                                last_block.text = _pad_table_columns(last_block.text, target_cols)
+                                cols1 = target_cols
+                            if cols2 < target_cols:
+                                first_block.text = _pad_table_columns(first_block.text, target_cols)
+                                cols2 = target_cols
                             
                         if cols1 > 0:
                             merged_text = _merge_markdown_tables(last_block.text, first_block.text)

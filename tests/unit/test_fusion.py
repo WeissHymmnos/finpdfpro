@@ -322,9 +322,37 @@ def test_merge_col_mismatch(caplog):
         
     assert len(merged_pages) == 2
     assert len(merged_pages[0].blocks) == 1
-    assert len(merged_pages[1].blocks) == 1
+    assert len(merged_pages[1].blocks) == 0
     
     assert "Column count mismatch" in caplog.text
+    assert "Attempting reconciliation" in caplog.text
+    
+    merged_text = merged_pages[0].blocks[0].text
+    assert "1 | 2" in merged_text
+    assert "3 | 4" in merged_text
+
+def test_merge_col_mismatch_trailing_empty(caplog):
+    import logging
+    table1 = "| A | B |   |\n|---|---|---|\n| 1 | 2 |   |"
+    table2 = "| A | B |\n|---|---|\n| 3 | 4 |"
+    
+    pages = [
+        PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TABLE, text=table1)]),
+        PageResult(page_num=2, blocks=[PageBlock(type=BlockType.TABLE, text=table2)])
+    ]
+    
+    with caplog.at_level(logging.WARNING):
+        merged_pages = merge_continued_tables(pages)
+        
+    assert len(merged_pages) == 2
+    assert len(merged_pages[0].blocks) == 1
+    assert len(merged_pages[1].blocks) == 0
+    
+    assert "Column count mismatch" in caplog.text
+    
+    merged_text = merged_pages[0].blocks[0].text
+    assert "1 | 2 |   |" in merged_text
+    assert "3 | 4 |   |" in merged_text
 
 def test_extract_metrics_yoy_verbs_and_plus_sign():
     m1 = extract_metrics('营业收入100.0亿元，同比增长15.2%')
