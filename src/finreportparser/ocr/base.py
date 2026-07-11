@@ -15,3 +15,12 @@ class OcrEngine(Protocol):
 
     def unload(self) -> None:
         ...
+
+class BaseTableExtractor(Protocol):
+    estimated_ram_gb: float
+
+    def extract_table(self, image: Union[bytes, Path, Image.Image]) -> str:
+        ...
+
+    def unload(self) -> None:
+        ...
