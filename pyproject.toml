@@ -42,3 +42,7 @@ finreportparser = "finreportparser.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/finreportparser"]
+
+[tool.pytest.ini_options]
+markers = ["paddle: tests requiring paddleocr"]
+testpaths = ["tests"]

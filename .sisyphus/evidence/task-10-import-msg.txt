@@ -1,0 +1,3 @@
+PaddleOCR is not installed. Please install it using:
+uv pip install paddlepaddle==3.2.0 paddleocr
+Note: Use CPU version for ThinkPad compatibility.
