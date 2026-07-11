@@ -18,7 +18,10 @@ def test_classify_scanned():
 
 def test_classify_table_candidate():
     page = PageResult(page_num=1, blocks=[
-        PageBlock(type=BlockType.TEXT, text="Header 1 | Header 2 | Header 3\n---|---|---\n1 | 2 | 3\n4 | 5 | 6\n7 | 8 | 9\n10 | 11 | 12")
+        PageBlock(
+            type=BlockType.TEXT,
+            text="Header 1 | Header 2 | Header 3\n---|---|---\n1 | 2 | 3\n4 | 5 | 6\n7 | 8 | 9\n10 | 11 | 12",
+        )
     ])
     assert classify_page(page) == PageClass.TABLE_CANDIDATE
 

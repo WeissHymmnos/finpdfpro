@@ -1,4 +1,3 @@
-import pytest
 from unittest.mock import MagicMock
 from finreportparser.vlm.paddle_vl import PaddleVLProvider
 from finreportparser.types import ChartMeta

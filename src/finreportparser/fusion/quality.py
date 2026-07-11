@@ -23,7 +23,9 @@ def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, An
         
     rows = []
     for line in lines:
-        if line.startswith('|') and set(line.replace('|', '').replace('-', '').replace(' ', '').replace(':', '')) == set():
+        if line.startswith('|') and set(
+            line.replace('|', '').replace('-', '').replace(' ', '').replace(':', '')
+        ) == set():
             continue
         if '|' not in line:
             continue
@@ -96,12 +98,21 @@ def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, An
 
 def reprocess_low_conf(doc: DocumentResult, ocr_fn: Optional[Callable[[str], str]] = None) -> DocumentResult:
     if ocr_fn is None:
-        try:
-            import paddleocr
+        import importlib.util
+        import sys
+        has_paddleocr = False
+        if "paddleocr" in sys.modules:
+            has_paddleocr = True
+        else:
+            try:
+                has_paddleocr = importlib.util.find_spec("paddleocr") is not None
+            except ValueError:
+                has_paddleocr = False
+        if has_paddleocr:
             def default_cleanup(text: str) -> str:
                 return text.strip()
             ocr_fn = default_cleanup
-        except ImportError:
+        else:
             logger.warning("PaddleOCR not available, skipping OCR reprocess")
             return doc
 
@@ -129,7 +140,12 @@ def run_quality_checks(doc: DocumentResult) -> Dict[str, Any]:
                 
     mermaid_invalid_count = 0
     for mermaid in doc.mermaid:
-        if not mermaid.code.strip().startswith("graph") and not mermaid.code.strip().startswith("pie") and not mermaid.code.strip().startswith("sequenceDiagram"):
+        code_strip = mermaid.code.strip()
+        if (
+            not code_strip.startswith("graph")
+            and not code_strip.startswith("pie")
+            and not code_strip.startswith("sequenceDiagram")
+        ):
             mermaid_invalid_count += 1
             
     metrics_count = len(doc.metrics)

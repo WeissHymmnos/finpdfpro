@@ -6,8 +6,7 @@ import tempfile
 from finreportparser.extract.pdf_text import (
     extract_document_text,
     EncryptedPdfError,
-    CorruptPdfError,
-    open_pdf
+    CorruptPdfError
 )
 
 def test_extract_digital_pdf():

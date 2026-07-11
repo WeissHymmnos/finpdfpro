@@ -1,4 +1,3 @@
-import pytest
 from unittest.mock import MagicMock
 from finreportparser.vlm.smolvlm import SmolVlmProvider
 from finreportparser.types import ChartMeta

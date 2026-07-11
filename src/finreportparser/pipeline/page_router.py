@@ -49,7 +49,11 @@ def classify_page(page: PageResult, images: Optional[List[ImageRegion]] = None) 
         
     return PageClass.MIXED
 
-def route_page(page: PageResult, mode: Union[QualityMode, str], images: Optional[List[ImageRegion]] = None) -> RouteDecision:
+def route_page(
+    page: PageResult,
+    mode: Union[QualityMode, str],
+    images: Optional[List[ImageRegion]] = None,
+) -> RouteDecision:
     if isinstance(mode, str):
         mode = QualityMode(mode)
         
@@ -72,7 +76,12 @@ def route_page(page: PageResult, mode: Union[QualityMode, str], images: Optional
         if page_class == PageClass.CHART_CANDIDATE:
             run_vlm = True
     elif mode == QualityMode.MAX_QUALITY:
-        if page.needs_ocr or page_class in (PageClass.SCANNED, PageClass.MIXED, PageClass.CHART_CANDIDATE, PageClass.TABLE_CANDIDATE):
+        if page.needs_ocr or page_class in (
+            PageClass.SCANNED,
+            PageClass.MIXED,
+            PageClass.CHART_CANDIDATE,
+            PageClass.TABLE_CANDIDATE,
+        ):
             run_ocr = True
         if page_class in (PageClass.TABLE_CANDIDATE, PageClass.MIXED):
             run_structure = True

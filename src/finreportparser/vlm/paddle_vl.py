@@ -1,15 +1,13 @@
 import logging
-from typing import Optional, List, Callable, Any
+from typing import Optional, List, Any
 from finreportparser.vlm.base import BaseVLMProvider
 from finreportparser.types import ChartMeta
 
+import importlib.util
+
 logger = logging.getLogger(__name__)
 
-try:
-    import paddleocr
-    HAS_PADDLE = True
-except ImportError:
-    HAS_PADDLE = False
+HAS_PADDLE = importlib.util.find_spec("paddleocr") is not None
 
 class PaddleVLProvider(BaseVLMProvider):
     def __init__(self, model_client: Optional[Any] = None):

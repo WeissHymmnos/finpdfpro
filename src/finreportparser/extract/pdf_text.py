@@ -1,6 +1,6 @@
 import fitz
 from pathlib import Path
-from typing import List, Union, Optional
+from typing import List, Union
 from contextlib import contextmanager
 
 from finreportparser.types import PageResult, PageBlock, BlockType, BBox

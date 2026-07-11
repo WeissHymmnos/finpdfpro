@@ -121,7 +121,12 @@ def merge_continued_tables(pages: List[PageResult]) -> List[PageResult]:
                                 last_block.metadata = {}
                             
                             source_pages = last_block.metadata.get('source_pages', [current_page.page_num])
-                            next_source_pages = first_block.metadata.get('source_pages', [next_page.page_num]) if first_block.metadata else [next_page.page_num]
+                            if first_block.metadata:
+                                next_source_pages = first_block.metadata.get(
+                                    'source_pages', [next_page.page_num]
+                                )
+                            else:
+                                next_source_pages = [next_page.page_num]
                             for p in next_source_pages:
                                 if p not in source_pages:
                                     source_pages.append(p)

@@ -14,7 +14,12 @@ METRIC_NAMES = [
 ]
 
 METRIC_PATTERN = re.compile(
-    r'(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?(?:(?:\d{4})\s*(?:年)?\s*(?:H[12]|Q[1-4])?\s*[:：]?\s*)?(' + '|'.join(METRIC_NAMES) + r')\s*[:：]?\s*(同比增长|环比增长|同比下降|同比减少|同比下滑|同比\+|同比|环比|增长|上升|增加|下降|下滑|减少)?\s*(?:(?:\d{4})\s*(?:年)?\s*(?:H[12]|Q[1-4])?\s*[:：]?\s*)?\s*(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?([+-]?\d+(?:\.\d+)?)\s*(?:(?:-|~|至)\s*(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?[+-]?\d+(?:\.\d+)?\s*)?(亿元|万元|万|元|%)?',
+    r'(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?(?:(?:\d{4})\s*(?:年)?\s*(?:H[12]|Q[1-4])?\s*[:：]?\s*)?('
+    + '|'.join(METRIC_NAMES)
+    + r')\s*[:：]?\s*(同比增长|环比增长|同比下降|同比减少|同比下滑|同比\+|同比|环比|增长|上升|增加|下降|下滑|减少)?'
+    r'\s*(?:(?:\d{4})\s*(?:年)?\s*(?:H[12]|Q[1-4])?\s*[:：]?\s*)?\s*(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?'
+    r'([+-]?\d+(?:\.\d+)?)\s*(?:(?:-|~|至)\s*(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?[+-]?\d+(?:\.\d+)?\s*)?'
+    r'(亿元|万元|万|元|%)?',
     re.IGNORECASE
 )
 
@@ -55,11 +60,21 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
             elif num.unit in ('QoQ', '环比'):
                 is_qoq = True
             else:
-                if '环比' in context_prefix or 'QoQ' in context_prefix or '环比' in context_suffix or 'QoQ' in context_suffix:
+                if (
+                    '环比' in context_prefix or 'QoQ' in context_prefix
+                    or '环比' in context_suffix or 'QoQ' in context_suffix
+                ):
                     is_qoq = True
-                elif '同比' in context_prefix or 'YoY' in context_prefix or '同比' in context_suffix or 'YoY' in context_suffix:
+                elif (
+                    '同比' in context_prefix or 'YoY' in context_prefix
+                    or '同比' in context_suffix or 'YoY' in context_suffix
+                ):
                     is_yoy = True
-                elif context_prefix.strip().endswith(('(', '（')) and context_suffix.strip().startswith((')', '）')) and num.unit == '%':
+                elif (
+                    context_prefix.strip().endswith(('(', '（'))
+                    and context_suffix.strip().startswith((')', '）'))
+                    and num.unit == '%'
+                ):
                     is_yoy = True
                 elif any(v in context_prefix for v in ['增长', '上升', '增加', '下降', '下滑', '减少']):
                     is_yoy = True

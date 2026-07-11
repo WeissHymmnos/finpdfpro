@@ -49,3 +49,9 @@ markers = [
     "broker: end-to-end broker pipeline integration tests",
 ]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F401", "E501"]

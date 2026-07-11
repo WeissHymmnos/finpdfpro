@@ -82,7 +82,10 @@ class LlamaCppHttpProvider(BaseVLMProvider):
             "required": ["chart_type", "title", "description"]
         }
         
-        prompt = "Describe this chart in detail. Extract the title, chart type, and a comprehensive description of the trends and data shown."
+        prompt = (
+            "Describe this chart in detail. Extract the title, chart type, "
+            "and a comprehensive description of the trends and data shown."
+        )
         
         try:
             result_str = self._call_api(image_bytes, prompt, schema)

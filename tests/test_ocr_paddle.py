@@ -2,6 +2,8 @@ import pytest
 import sys
 from unittest.mock import patch
 
+import importlib.util
+
 from finreportparser.ocr.paddle_ocr import PaddleOcrEngine
 
 def test_paddle_missing_error():
@@ -14,9 +16,7 @@ def test_paddle_missing_error():
 
 @pytest.mark.paddle
 def test_paddle_ocr_real():
-    try:
-        import paddleocr
-    except ImportError:
+    if importlib.util.find_spec("paddleocr") is None:
         pytest.skip("PaddleOCR not installed")
         
     engine = PaddleOcrEngine()

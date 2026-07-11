@@ -128,7 +128,10 @@ def test_glossary_size():
     assert len(distinct_canonicals) >= 50
 
 def test_extract_metrics():
-    text = "本期营业收入 12.3亿元，同比增长 10.5 YoY。归属于母公司股东的净利润 4.5亿元，环比 2.0 QoQ。销售毛利率 45.2%。"
+    text = (
+        "本期营业收入 12.3亿元，同比增长 10.5 YoY。"
+        "归属于母公司股东的净利润 4.5亿元，环比 2.0 QoQ。销售毛利率 45.2%。"
+    )
     metrics = extract_metrics(text, page_num=1)
     
     assert len(metrics) == 3

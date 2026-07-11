@@ -39,6 +39,9 @@ def test_mineru_extract_table_failure(mock_shutil_which):
     extractor = MinerUTableExtractor()
     img = Image.new("RGB", (100, 100), color="white")
     
-    with patch("finreportparser.ocr.mineru_backend.subprocess.run", side_effect=subprocess.CalledProcessError(1, "magic-pdf", stderr="Some error")):
+    with patch(
+        "finreportparser.ocr.mineru_backend.subprocess.run",
+        side_effect=subprocess.CalledProcessError(1, "magic-pdf", stderr="Some error"),
+    ):
         with pytest.raises(RuntimeError, match="MinerU failed: Some error"):
             extractor.extract_table(img)
