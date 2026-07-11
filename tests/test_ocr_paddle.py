@@ -16,8 +16,10 @@ def test_paddle_missing_error():
 
 @pytest.mark.paddle
 def test_paddle_ocr_real():
-    if importlib.util.find_spec("paddleocr") is None:
-        pytest.skip("PaddleOCR not installed")
+    try:
+        import paddleocr  # noqa: F401
+    except Exception as e:
+        pytest.skip(f"paddleocr unavailable: {e}")
 
     engine = PaddleOcrEngine()
     assert engine._engine is not None

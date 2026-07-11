@@ -80,8 +80,13 @@ def test_html_table_to_gfm_with_pipes():
 def test_paddle_structure_real_extraction():
     try:
         import paddleocr  # noqa: F401
-    except ImportError:
-        pytest.skip("paddleocr not installed")
+    except Exception as e:
+        pytest.skip(f"paddleocr unavailable: {e}")
+
+    try:
+        from paddleocr import PPStructure  # noqa: F401
+    except Exception as e:
+        pytest.skip(f"PPStructure unavailable: {e}")
 
     extractor = PaddleStructureExtractor()
     assert extractor._engine is not None

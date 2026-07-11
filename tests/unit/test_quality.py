@@ -57,27 +57,36 @@ def test_reprocess_low_conf_max_one_iteration():
     assert call_count == 1
 
 def test_reprocess_low_conf_no_paddleocr(monkeypatch, caplog):
-    # Mock ImportError for paddleocr
-    import builtins
-    real_import = builtins.__import__
+    # Mock importlib.util.find_spec to return None for paddleocr,
+    # and ensure paddleocr is not in sys.modules for the duration of the test.
+    import importlib.util
+    import sys
 
-    def mock_import(name, *args, **kwargs):
+    real_find_spec = importlib.util.find_spec
+
+    def mock_find_spec(name, *args, **kwargs):
         if name == 'paddleocr':
-            raise ImportError("No module named paddleocr")
-        return real_import(name, *args, **kwargs)
+            return None
+        return real_find_spec(name, *args, **kwargs)
 
-    monkeypatch.setattr(builtins, '__import__', mock_import)
+    monkeypatch.setattr(importlib.util, 'find_spec', mock_find_spec)
 
-    doc = create_dummy_doc([
-        [("low conf", 0.6)]
-    ])
+    # Ensure paddleocr is not in sys.modules (pop and restore if present)
+    saved_paddleocr = sys.modules.pop('paddleocr', None)
+    try:
+        doc = create_dummy_doc([
+            [("low conf", 0.6)]
+        ])
 
-    with caplog.at_level(logging.WARNING):
-        doc = reprocess_low_conf(doc)
+        with caplog.at_level(logging.WARNING):
+            doc = reprocess_low_conf(doc)
 
-    assert "PaddleOCR not available, skipping OCR reprocess" in caplog.text
-    assert doc.pages[0].blocks[0].text == "low conf"
-    assert doc.pages[0].blocks[0].metadata is None
+        assert "PaddleOCR not available, skipping OCR reprocess" in caplog.text
+        assert doc.pages[0].blocks[0].text == "low conf"
+        assert doc.pages[0].blocks[0].metadata is None
+    finally:
+        if saved_paddleocr is not None:
+            sys.modules['paddleocr'] = saved_paddleocr
 
 def test_run_quality_checks_triggers_reprocess():
     # Create doc with 11 low conf blocks
