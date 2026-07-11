@@ -11,6 +11,7 @@ def get_vlm(backend: str) -> BaseVLMProvider:
         from finreportparser.vlm.llamacpp_http import LlamaCppHttpProvider
         return LlamaCppHttpProvider()
     elif backend == "smolvlm":
-        return NullVLM()
+        from finreportparser.vlm.smolvlm import SmolVlmProvider
+        return SmolVlmProvider()
     else:
         return NullVLM()
