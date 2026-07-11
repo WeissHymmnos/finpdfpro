@@ -152,6 +152,7 @@ cython_debug/
 # Project specific ignores
 /output/
 /models/
+/smoke_output/
 .cache/
 *.pdf
 !tests/fixtures/sample_digital.pdf
