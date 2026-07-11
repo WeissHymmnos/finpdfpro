@@ -123,15 +123,18 @@ def parse_pdf(
                         raise
                     logger.warning(f"{config.table_backend} not available, skipping structure extraction")
                     
-            if decision.run_vlm and config.vlm_backend != "none":
-                from finreportparser.vlm.registry import get_vlm
-                vlm = get_vlm(config.vlm_backend)
+            if decision.run_vlm:
+                from finreportparser.vlm.chart_understanding import understand_chart
+                vlm = None
+                if config.vlm_backend != "none":
+                    from finreportparser.vlm.registry import get_vlm
+                    vlm = get_vlm(config.vlm_backend)
                 try:
                     for img in images:
                         if img.bbox:
                             img_bytes = img.image_bytes
                             if img_bytes:
-                                chart_meta = vlm.describe_chart(img_bytes)
+                                chart_meta = understand_chart(img_bytes, vlm)
                                 if chart_meta:
                                     chart_meta.bbox = img.bbox
                                     page_result.blocks.append(PageBlock(
@@ -141,19 +144,21 @@ def parse_pdf(
                                         metadata={"chart_meta": chart_meta.model_dump()}
                                     ))
                                     
-                                mermaid_candidates = vlm.diagram_to_mermaid_candidates(img_bytes)
-                                for code in mermaid_candidates:
-                                    from finreportparser.fusion.mermaid import mermaid_or_fallback
-                                    valid_code, fallback = mermaid_or_fallback(code, "Failed to generate valid Mermaid diagram.")
-                                    if valid_code:
-                                        page_result.blocks.append(PageBlock(
-                                            type=BlockType.MERMAID,
-                                            bbox=img.bbox,
-                                            text=valid_code,
-                                            metadata={"mermaid": valid_code}
-                                        ))
+                                if vlm:
+                                    mermaid_candidates = vlm.diagram_to_mermaid_candidates(img_bytes)
+                                    for code in mermaid_candidates:
+                                        from finreportparser.fusion.mermaid import mermaid_or_fallback
+                                        valid_code, fallback = mermaid_or_fallback(code, "Failed to generate valid Mermaid diagram.")
+                                        if valid_code:
+                                            page_result.blocks.append(PageBlock(
+                                                type=BlockType.MERMAID,
+                                                bbox=img.bbox,
+                                                text=valid_code,
+                                                metadata={"mermaid": valid_code}
+                                            ))
                 finally:
-                    vlm.unload()
+                    if vlm:
+                        vlm.unload()
                 
             merged_blocks = merge_page_content(
                 page_result.blocks, 
