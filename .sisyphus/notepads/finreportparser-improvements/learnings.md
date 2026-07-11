@@ -51,3 +51,28 @@
 ## Task 5: Quality Reprocess
 - When implementing fallback mechanisms (like optional OCR), it's useful to allow injecting a mock function (`ocr_fn`) for testing, which avoids the need to mock the entire library or rely on heavy dependencies during unit tests.
 - To prevent infinite loops in reprocessing, marking blocks with a metadata flag (e.g., `reprocessed: True`) is a simple and effective strategy.
+
+## Task 9: Financial Terms Glossary Expansion
+- Expanded the financial terms glossary in `src/finreportparser/fusion/terms.py` to cover 54 distinct canonical terms and 76 alias mappings.
+- The categories covered include: revenue/cost/margin, profit metrics, balance sheet metrics, cash flow metrics, period expenses, profitability/solvency ratios, operating ratios, and valuation/per-share metrics.
+- Added a comprehensive parametrized test suite in `tests/unit/test_fusion.py` to verify that every alias maps correctly to its canonical term, and that the glossary contains at least 50 distinct canonical terms.
+
+## Task 12: Chart Detection Improvements
+- Improved page router chart detection to reduce false positives on pages with bare "图" but no images.
+- Refined chart keywords to require precise chart keywords ("图 1", "图1", "图表", "figure", "chart") when classifying a page as a chart candidate.
+- Implemented a regular expression `re.search(r'图\s*\d+', full_text)` to precisely match "图" followed by a number (with optional whitespace).
+- Ensured that `has_images` is strictly required for chart classification, and kept other page class heuristics intact.
+
+## Task 11: TOC Extraction from PyMuPDF Bookmarks
+- **PyMuPDF Bookmarks**: PyMuPDF's `doc.get_toc()` returns a list of lists: `[[level, title, page], ...]`. The level is 1-based, and the page is 1-based.
+- **Migration-Safe Pydantic Extension**: Added `toc` field to `DocumentResult` as `List[TocEntry] = Field(default_factory=list)`. This ensures that old cached JSON files without the `toc` field can still be loaded without validation errors, as Pydantic will automatically default it to an empty list.
+- **Markdown TOC Rendering**: Rendered the TOC as a nested markdown list right after the frontmatter, using indentation based on the bookmark level (`"  " * (level - 1)`).
+- When implementing VLM providers, ensure they gracefully handle missing dependencies by returning empty/unknown results instead of crashing, while still implementing the full BaseVLMProvider protocol.
+
+## Task 10: Memory Co-residency Matrix (2026-07-11)
+
+- `recommended_workers` was already defined in orchestrator.py (lines 31-38) but unused. Moved it to `utils/memory.py` as the single source of truth, expanded it to cover all PageClass values + mineru backend, and re-imported in orchestrator.
+- `enforce_memory_matrix` wraps `recommended_workers` with debug logging of the co-residency decision (resident models string). No heavy deps (psutil optional, not used).
+- Batch runner used a manual `if table_backend == "mineru": workers = 1`. Replaced with `enforce_memory_matrix(PageClass.MIXED, ...)` — MIXED is the conservative batch-level default since a batch processes mixed page types.
+- Matrix: text-like (BLANK/TEXT_RICH/SCANNED) → 2 workers; TABLE_CANDIDATE → 1; CHART_CANDIDATE → 2 (VLM sidecar shared); MIXED → 1 (table+chart conservative); mineru → 1 for all.
+- Suite grew from 142 (plan baseline) to 253 passed — all green.

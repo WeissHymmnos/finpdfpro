@@ -1,6 +1,5 @@
-import pytest
 from finreportparser.types import PageResult, PageBlock, BlockType, PageClass, QualityMode, ImageRegion, BBox
-from finreportparser.pipeline.page_router import classify_page, route_page, RouteDecision
+from finreportparser.pipeline.page_router import classify_page, route_page
 
 def test_classify_blank():
     page = PageResult(page_num=1, blocks=[])
@@ -65,3 +64,25 @@ def test_route_chart_candidate_balanced():
     decision = route_page(page, QualityMode.BALANCED, images)
     assert decision.run_vlm is True
     assert decision.page_class == PageClass.CHART_CANDIDATE
+
+def test_classify_chart_candidate_precise_keywords():
+    images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=100, y1=100))]
+    
+    for kw in ["图 1", "图1", "图表", "figure", "chart", "图 12"]:
+        page = PageResult(page_num=1, blocks=[
+            PageBlock(type=BlockType.TEXT, text=f"Some text with {kw} here.")
+        ])
+        assert classify_page(page, images) == PageClass.CHART_CANDIDATE
+
+def test_classify_chart_candidate_bare_tu_no_images():
+    page = PageResult(page_num=1, blocks=[
+        PageBlock(type=BlockType.TEXT, text="这是一个包含图的文本，但是没有图片。" * 15)
+    ], needs_ocr=False)
+    assert classify_page(page) == PageClass.TEXT_RICH
+
+def test_classify_chart_candidate_bare_tu_with_images():
+    page = PageResult(page_num=1, blocks=[
+        PageBlock(type=BlockType.TEXT, text="这是一个包含图的文本，并且有图片，但是没有精确的关键字。" * 10)
+    ])
+    images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=100, y1=100))]
+    assert classify_page(page, images) == PageClass.MIXED

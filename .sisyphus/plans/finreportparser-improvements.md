@@ -521,7 +521,7 @@ Wave FINAL (最终验证):
   - Message: `fix(tables): normalize headers and iterate multi-page cross-page table merge`
   - Files: `src/finreportparser/fusion/tables_cross_page.py`, `tests/unit/test_fusion.py`
 
-- [ ] 8. 替换 VLM stub（PaddleVL / smolvlm）为可工作提供器
+- [x] 8. 替换 VLM stub（PaddleVL / smolvlm）为可工作提供器
 
   **What to do**:
   - 实现 `src/finreportparser/vlm/paddle_vl.py`：封装 PaddleOCR-VL 或 Qwen2-VL 的本地推理，提供 `describe_image()` 与 `extract_mermaid()`。
@@ -574,7 +574,7 @@ Wave FINAL (最终验证):
   - Message: `feat(vlm): replace PaddleVL and smolvlm stubs with working providers`
   - Files: `src/finreportparser/vlm/paddle_vl.py`, `src/finreportparser/vlm/registry.py`, `tests/vlm/test_paddle_vl.py`, `tests/vlm/test_smolvlm.py`
 
-- [ ] 9. 扩展金融术语库至 ≥50 项并加回归测试
+- [x] 9. 扩展金融术语库至 ≥50 项并加回归测试
 
   **What to do**:
   - 扩展 `src/finreportparser/fusion/terms.py` 中的 `TERM_ALIASES`：
@@ -628,7 +628,7 @@ Wave FINAL (最终验证):
   - Message: `feat(fusion): expand financial term glossary to 50+ terms`
   - Files: `src/finreportparser/fusion/terms.py`, `tests/unit/test_fusion.py`
 
-- [ ] 10. 落地内存共生矩阵（worker 限制 + 模型卸载监控）
+- [x] 10. 落地内存共生矩阵（worker 限制 + 模型卸载监控）
 
   **What to do**:
   - 在 `src/finreportparser/utils/memory.py` 中实现：
@@ -680,7 +680,7 @@ Wave FINAL (最终验证):
   - Message: `feat(memory): enforce memory co-residency matrix and worker limits`
   - Files: `src/finreportparser/utils/memory.py`, `src/finreportparser/pipeline/orchestrator.py`, `src/finreportparser/batch/runner.py`, `tests/unit/test_memory.py`
 
-- [ ] 11. 基于 PyMuPDF 书签的目录提取
+- [x] 11. 基于 PyMuPDF 书签的目录提取
 
   **What to do**:
   - 新增 `src/finreportparser/extract/toc.py`：
@@ -732,7 +732,7 @@ Wave FINAL (最终验证):
   - Message: `feat(extract): add TOC extraction from PyMuPDF bookmarks`
   - Files: `src/finreportparser/extract/toc.py`, `src/finreportparser/types.py`, `src/finreportparser/output/json_writer.py`, `tests/unit/test_toc.py`
 
-- [ ] 12. 改进图表检测，降低 false positive
+- [x] 12. 改进图表检测，降低 false positive
 
   **What to do**:
   - 修改 `src/finreportparser/pipeline/page_router.py`：

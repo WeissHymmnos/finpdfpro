@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from typing import List, Optional, Union
 
@@ -33,10 +34,14 @@ def classify_page(page: PageResult, images: Optional[List[ImageRegion]] = None) 
     if pipe_count > 5 or digit_heavy_lines > 3:
         return PageClass.TABLE_CANDIDATE
         
-    chart_keywords = ["图", "图表", "figure", "chart"]
-    has_chart_keyword = any(kw in full_text.lower() for kw in chart_keywords)
+    has_precise_chart_keyword = (
+        "图表" in full_text.lower() or
+        "figure" in full_text.lower() or
+        "chart" in full_text.lower() or
+        bool(re.search(r'图\s*\d+', full_text))
+    )
     
-    if has_images and (len(full_text) < 200 or has_chart_keyword):
+    if has_images and (len(full_text) < 200 or has_precise_chart_keyword):
         return PageClass.CHART_CANDIDATE
         
     if len(full_text) > 200 and not page.needs_ocr and not has_images:
