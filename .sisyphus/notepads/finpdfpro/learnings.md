@@ -10,3 +10,10 @@
 - `page.get_pixmap(matrix=Matrix(zoom, zoom), clip=Rect(...))` renders a clipped region at controlled DPI. DPI/72.0 gives the zoom factor.
 - `resize_pil` in image_prep clamps max_edge to [512, 768] and only downscales (no upscale), so small images pass through unchanged.
 - `page.parent` gives the Document object from a Page, needed for `fitz.Pixmap(doc, xref)` to extract raw image by xref.
+- PyMuPDF (fitz) requires `page.insert_font(fontname='cjk', fontbuffer=fitz.Font('cjk').buffer)` to insert Chinese text in synthetic PDFs for testing.
+- Implemented page router with heuristics for classification and mode policy mapping.
+
+## Task 11: PP-StructureV3 table extractor
+- PaddleOCR's PP-Structure returns HTML for tables.
+- Converting HTML to GFM markdown requires handling `<br>` tags before stripping other tags to avoid concatenating words.
+- `re.sub(r'<br\s*/?>', ' ', cell, flags=re.IGNORECASE)` is useful for this.
