@@ -157,5 +157,6 @@ cython_debug/
 *.pdf
 !tests/fixtures/sample_digital.pdf
 !tests/fixtures/*.pdf
+!tests/fixtures/broker/*.pdf
 # Keep .sisyphus/evidence
 !.sisyphus/evidence/
