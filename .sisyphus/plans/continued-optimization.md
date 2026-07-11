@@ -610,7 +610,7 @@ Max Concurrent: 6 (Wave 1)
 
   **Commit**: NO (evidence-only task; commit previous tasks separately)
 
-- [ ] T23. **Extend KB benchmark script with balanced/max-quality modes**
+- [x] T23. **Extend KB benchmark script with balanced/max-quality modes**
 
   **What to do**:
   - Add `--mode` argument to `scripts/benchmark_kb_real.py` supporting `fast` (default), `balanced`, and `max_quality`.
@@ -726,7 +726,7 @@ Max Concurrent: 6 (Wave 1)
 
   **Commit**: NO (evidence-only; dependencies installed in T0 if needed)
 
-- [ ] T25. **Fix cross-page table merge column-mismatch handling**
+- [x] T25. **Fix cross-page table merge column-mismatch handling**
 
   **What to do**:
   - Modify `src/finreportparser/fusion/tables_cross_page.py` so column-count mismatch does not silently skip merges; instead, attempt header normalization/reconciliation or log a structured warning with page numbers.
@@ -776,7 +776,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/fusion/tables_cross_page.py`, `tests/unit/test_tables_cross_page.py` or `tests/integration/test_benchmark.py`
   - Pre-commit: `uv run pytest tests/ -v -k "cross_page"`
 
-- [ ] T26. **Improve table header detection beyond row-0 assumption**
+- [x] T26. **Improve table header detection beyond row-0 assumption**
 
   **What to do**:
   - Enhance `src/finreportparser/fusion/table_semantics.py` (or create a header-detection helper) to identify header rows by content (e.g., containing years, units, or metric names) rather than blindly assuming row 0 is the header.
@@ -826,7 +826,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/fusion/table_semantics.py`, `tests/unit/test_table_semantics.py`
   - Pre-commit: `uv run pytest tests/ -v -k "table_semantic"`
 
-- [ ] T27. **Handle colspan/rowspan in HTML-to-GFM conversion**
+- [x] T27. **Handle colspan/rowspan in HTML-to-GFM conversion**
 
   **What to do**:
   - Improve `src/finreportparser/ocr/structure.py` `_html_table_to_gfm()` to preserve or reasonably represent `colspan` and `rowspan` attributes when converting Paddle/PP-Structure HTML tables to GFM markdown.

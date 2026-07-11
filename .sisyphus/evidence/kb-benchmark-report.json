@@ -1,7 +1,7 @@
 {
   "mode": "fast",
   "list_file": "/home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-pdf-list.txt",
-  "out_dir": "/tmp/opencode/kb-bench-out",
+  "out_dir": "/tmp/opencode/kb-bench-out/fast",
   "results": [
     {
       "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/05_海外文献与学术前沿/01_海外文献/2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf",
@@ -30,8 +30,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 7964,
-      "elapsed_sec": 0.179,
-      "sec_per_page": 0.0255,
+      "elapsed_sec": 0.208,
+      "sec_per_page": 0.0297,
       "error": null
     },
     {
@@ -64,8 +64,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 15746,
-      "elapsed_sec": 0.207,
-      "sec_per_page": 0.0138,
+      "elapsed_sec": 0.228,
+      "sec_per_page": 0.0152,
       "error": null
     },
     {
@@ -95,8 +95,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 6037,
-      "elapsed_sec": 0.165,
-      "sec_per_page": 0.0236,
+      "elapsed_sec": 0.181,
+      "sec_per_page": 0.0259,
       "error": null
     },
     {
@@ -126,8 +126,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 15579,
-      "elapsed_sec": 0.252,
-      "sec_per_page": 0.0157,
+      "elapsed_sec": 0.281,
+      "sec_per_page": 0.0176,
       "error": null
     },
     {
@@ -157,8 +157,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 3850,
-      "elapsed_sec": 0.091,
-      "sec_per_page": 0.0182,
+      "elapsed_sec": 0.103,
+      "sec_per_page": 0.0206,
       "error": null
     },
     {
@@ -188,8 +188,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 10774,
-      "elapsed_sec": 0.132,
-      "sec_per_page": 0.0188,
+      "elapsed_sec": 0.151,
+      "sec_per_page": 0.0216,
       "error": null
     },
     {
@@ -219,8 +219,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 4815,
-      "elapsed_sec": 0.096,
-      "sec_per_page": 0.024,
+      "elapsed_sec": 0.106,
+      "sec_per_page": 0.0265,
       "error": null
     },
     {
@@ -250,8 +250,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 3726,
-      "elapsed_sec": 2.421,
-      "sec_per_page": 0.6052,
+      "elapsed_sec": 2.848,
+      "sec_per_page": 0.7121,
       "error": null
     },
     {
@@ -281,8 +281,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 8737,
-      "elapsed_sec": 0.621,
-      "sec_per_page": 0.0414,
+      "elapsed_sec": 0.713,
+      "sec_per_page": 0.0476,
       "error": null
     },
     {
@@ -312,8 +312,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 4756,
-      "elapsed_sec": 0.264,
-      "sec_per_page": 0.0264,
+      "elapsed_sec": 0.291,
+      "sec_per_page": 0.0291,
       "error": null
     }
   ],
@@ -323,8 +323,8 @@
     "failures": 0,
     "success_rate": 1.0,
     "total_pages": 90,
-    "total_elapsed_sec": 4.428,
-    "mean_sec_per_page": 0.0492,
+    "total_elapsed_sec": 5.11,
+    "mean_sec_per_page": 0.0568,
     "total_metrics": 25,
     "total_text_chars": 81984,
     "total_table_blocks": 0,

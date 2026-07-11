@@ -91,3 +91,27 @@
   T17-T21, the benchmark set would need earnings-report PDFs with
   financial statement tables. The current set is adequate for regression
   and speed verification but not for metric improvement demonstration.
+
+## T23 KB Benchmark Script Extension (2026-07-12)
+
+### Argparse and Mode Support
+- Added `--mode` argument to `scripts/benchmark_kb_real.py` supporting `fast` (default), `balanced`, and `max_quality`.
+- Added optional `--list-file` and `--out-dir` arguments to allow custom PDF lists and base output directories.
+- Configured the script to load the config with the selected mode: `load_config(overrides={"mode": mode, "resume": False})`.
+
+### Mode-Specific Output and Report Paths
+- Mode-specific output directories are created under `/tmp/opencode/kb-bench-out/{mode}/` to avoid cache collisions.
+- For the default `fast` mode, the report and summary paths remain identical to the original paths (`.sisyphus/evidence/kb-benchmark-report.json` and `.sisyphus/evidence/kb-benchmark-summary.txt`).
+- For non-fast modes (`balanced` and `max_quality`), the report and summary paths are mode-suffixed (e.g., `.sisyphus/evidence/kb-benchmark-balanced-report.json` and `.sisyphus/evidence/kb-benchmark-balanced-summary.txt`).
+
+### Verification
+- Verified `--help` output and argument parsing.
+- Verified `fast` mode benchmark run on the full 10-PDF list (completed in ~5.1s, 100% success rate).
+- Verified `balanced` mode benchmark run on a single-PDF list (completed in ~0.18s, degrading gracefully when PaddleOCR is not installed).
+- All 327 unit tests remain green.
+
+## T27: HTML-to-GFM colspan/rowspan
+- Using `html.parser.HTMLParser` is much more robust than regex for parsing HTML tables, especially when dealing with attributes like `colspan` and `rowspan`.
+- A grid-based approach (dictionary with `(row, col)` keys) makes it easy to handle overlapping spans and calculate the final table dimensions.
+- For GFM, since it doesn't natively support colspan/rowspan, the best fallback is to expand the cells with empty strings to maintain the grid structure.
+- T26: Implemented semantic header detection for tables by scoring rows based on year patterns, units, and keywords. This improves header detection beyond the row-0 assumption.

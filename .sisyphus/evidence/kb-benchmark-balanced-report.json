@@ -1,0 +1,53 @@
+{
+  "mode": "balanced",
+  "list_file": "/tmp/opencode/one-pdf.txt",
+  "out_dir": "/tmp/opencode/kb-bench-out/balanced",
+  "results": [
+    {
+      "path": "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/金融工程/05_海外文献与学术前沿/01_海外文献/2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf",
+      "name": "2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf",
+      "size_kb": 203.0,
+      "pages": 7,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 185,
+      "block_counts": {
+        "text": 185,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 7964,
+      "elapsed_sec": 0.176,
+      "sec_per_page": 0.0252,
+      "error": null
+    }
+  ],
+  "aggregate": {
+    "total_pdfs": 1,
+    "successes": 1,
+    "failures": 0,
+    "success_rate": 1.0,
+    "total_pages": 7,
+    "total_elapsed_sec": 0.176,
+    "mean_sec_per_page": 0.0251,
+    "total_metrics": 0,
+    "total_text_chars": 7964,
+    "total_table_blocks": 0,
+    "total_text_blocks": 185,
+    "total_toc_entries": 0,
+    "failed_files": []
+  }
+}

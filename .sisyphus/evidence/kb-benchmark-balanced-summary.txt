@@ -1,0 +1,28 @@
+========================================================================
+KnowledgeBase Real Broker PDF Benchmark — FinReportParser (balanced mode)
+========================================================================
+
+PDFs listed : 1
+Successes   : 1
+Failures    : 0
+Success rate: 100.0%
+
+Aggregate extraction:
+  Total pages         : 7
+  Total elapsed       : 0.176 s
+  Mean sec/page       : 0.0251
+  Total text blocks   : 185
+  Total table blocks  : 0
+  Total metrics       : 0
+  Total TOC entries   : 0
+  Total text chars    : 7964
+
+------------------------------------------------------------------------
+ #   size_KB  pages      sec    s/pg     txt   tbl   met   toc     chars  name
+------------------------------------------------------------------------
+ 1     203.0      7    0.176  0.0252     185     0     0     0      7964  2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+------------------------------------------------------------------------
+
+Threshold: exit 0 if success_rate >= 80%
+Result   : PASS
+========================================================================

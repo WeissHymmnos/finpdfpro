@@ -12,6 +12,7 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -82,7 +83,7 @@ def metric_name_sample(metrics: list, n: int = 5) -> list[str]:
     return names
 
 
-def parse_single_pdf(pdf_path: Path, out_dir: Path) -> dict[str, Any]:
+def parse_single_pdf(pdf_path: Path, out_dir: Path, mode: str = "fast") -> dict[str, Any]:
     """Parse one PDF and return a result dict. Catches all exceptions."""
     from finreportparser.config import load_config
     from finreportparser.pipeline.orchestrator import parse_pdf
@@ -113,7 +114,7 @@ def parse_single_pdf(pdf_path: Path, out_dir: Path) -> dict[str, Any]:
     per_pdf_out = out_dir / pdf_path.stem
     per_pdf_out.mkdir(parents=True, exist_ok=True)
 
-    config = load_config(overrides={"mode": "fast", "resume": False, "out_dir": str(per_pdf_out)})
+    config = load_config(overrides={"mode": mode, "resume": False, "out_dir": str(per_pdf_out)})
 
     t0 = time.perf_counter()
     try:
@@ -181,10 +182,10 @@ def build_aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def render_summary(results: list[dict[str, Any]], agg: dict[str, Any]) -> str:
+def render_summary(results: list[dict[str, Any]], agg: dict[str, Any], mode: str = "fast") -> str:
     lines: list[str] = []
     lines.append("=" * 72)
-    lines.append("KnowledgeBase Real Broker PDF Benchmark — FinReportParser (fast mode)")
+    lines.append(f"KnowledgeBase Real Broker PDF Benchmark — FinReportParser ({mode} mode)")
     lines.append("=" * 72)
     lines.append("")
     lines.append(f"PDFs listed : {agg['total_pdfs']}")
@@ -233,16 +234,42 @@ def render_summary(results: list[dict[str, Any]], agg: dict[str, Any]) -> str:
 
 
 def main() -> int:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description="Real KnowledgeBase broker PDF benchmark for FinReportParser.")
+    parser.add_argument(
+        "--mode",
+        choices=["fast", "balanced", "max_quality"],
+        default="fast",
+        help="Processing mode (default: fast)",
+    )
+    parser.add_argument(
+        "--list-file",
+        type=str,
+        default=str(LIST_FILE),
+        help=f"Path to the PDF list file (default: {LIST_FILE})",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=str,
+        default="/tmp/opencode/kb-bench-out",
+        help="Base output directory (default: /tmp/opencode/kb-bench-out)",
+    )
+    args = parser.parse_args()
 
-    pdf_paths_str = load_pdf_list(LIST_FILE)
-    print(f"[benchmark_kb_real] Loaded {len(pdf_paths_str)} PDF paths from {LIST_FILE}")
+    mode = args.mode
+    list_file = Path(args.list_file)
+    base_out_dir = Path(args.out_dir)
+    out_dir = base_out_dir / mode
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    pdf_paths_str = load_pdf_list(list_file)
+    print(f"[benchmark_kb_real] Loaded {len(pdf_paths_str)} PDF paths from {list_file}")
 
     results: list[dict[str, Any]] = []
     for idx, p_str in enumerate(pdf_paths_str, 1):
         pdf_path = Path(p_str)
         print(f"[{idx}/{len(pdf_paths_str)}] Parsing: {pdf_path.name}")
-        r = parse_single_pdf(pdf_path, OUT_DIR)
+        r = parse_single_pdf(pdf_path, out_dir, mode=mode)
         results.append(r)
         if r.get("error"):
             print(f"    ERROR after {r['elapsed_sec']}s: {r['error']}")
@@ -252,21 +279,28 @@ def main() -> int:
     agg = build_aggregate(results)
 
     report = {
-        "mode": "fast",
-        "list_file": str(LIST_FILE),
-        "out_dir": str(OUT_DIR),
+        "mode": mode,
+        "list_file": str(list_file),
+        "out_dir": str(out_dir),
         "results": results,
         "aggregate": agg,
     }
 
-    REPORT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_JSON.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\n[benchmark_kb_real] Wrote JSON report: {REPORT_JSON}")
+    if mode == "fast":
+        report_json_path = REPORT_JSON
+        summary_txt_path = SUMMARY_TXT
+    else:
+        report_json_path = REPO_ROOT / ".sisyphus" / "evidence" / f"kb-benchmark-{mode}-report.json"
+        summary_txt_path = REPO_ROOT / ".sisyphus" / "evidence" / f"kb-benchmark-{mode}-summary.txt"
 
-    summary = render_summary(results, agg)
-    SUMMARY_TXT.parent.mkdir(parents=True, exist_ok=True)
-    SUMMARY_TXT.write_text(summary, encoding="utf-8")
-    print(f"[benchmark_kb_real] Wrote summary: {SUMMARY_TXT}")
+    report_json_path.parent.mkdir(parents=True, exist_ok=True)
+    report_json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\n[benchmark_kb_real] Wrote JSON report: {report_json_path}")
+
+    summary = render_summary(results, agg, mode=mode)
+    summary_txt_path.parent.mkdir(parents=True, exist_ok=True)
+    summary_txt_path.write_text(summary, encoding="utf-8")
+    print(f"[benchmark_kb_real] Wrote summary: {summary_txt_path}")
 
     print()
     print(summary)
