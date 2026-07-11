@@ -76,3 +76,41 @@
 - Batch runner used a manual `if table_backend == "mineru": workers = 1`. Replaced with `enforce_memory_matrix(PageClass.MIXED, ...)` — MIXED is the conservative batch-level default since a batch processes mixed page types.
 - Matrix: text-like (BLANK/TEXT_RICH/SCANNED) → 2 workers; TABLE_CANDIDATE → 1; CHART_CANDIDATE → 2 (VLM sidecar shared); MIXED → 1 (table+chart conservative); mineru → 1 for all.
 - Suite grew from 142 (plan baseline) to 253 passed — all green.
+
+## Task 16: Smoke Test Hardcoded Path Fix (2026-07-11)
+- Fixed the hardcoded KnowledgeBase path in `scripts/smoke_real_sample.py`.
+- Changed the default sample directory to `tests/fixtures/broker/` relative to the repository root.
+- Handled empty or missing directories by printing a helpful message and exiting with code 0 instead of crashing.
+- Implemented chart understanding wrapper to handle VLM provider failures gracefully, returning a default ChartMeta when unavailable.
+
+## Task 15: Broker Pipeline Integration Tests
+
+### Key Learning: Shared cache_dir causes page leakage
+When `config.cache_dir` is set to a shared directory, `PageCacheStore.load_all_page_results()` 
+loads ALL JSON files in that directory — including pages from previously parsed PDFs. This causes 
+page count mismatches (e.g., broker_02 PDF has 3 pages but doc returns 4).
+
+**Fix**: Set `cache_dir=None` in test config so the orchestrator defaults to `out_dir / stem / ".cache"` 
+(per-PDF subdirectories). This isolates each fixture's cache.
+
+### Fast mode behavior
+- Fast mode (text-only, no OCR/VLM) produces no TABLE-typed blocks — only TEXT blocks
+- Table assertions must be soft: check for text content on table pages, not TABLE block type
+- Metric extraction works in fast mode with ~0.66 recall (benchmark)
+- TOC extraction works via PyMuPDF bookmarks (`doc.get_toc()`)
+
+### Test structure
+- Module-scoped `parsed_docs` fixture parses all 5 broker PDFs once, caches results
+- Each test class gets its own config with isolated temp dirs
+- `@pytest.mark.broker` marker allows deselecting with `-m "not broker"`
+- 14 tests across 6 classes: smoke, metrics, toc, tables, timing, cache resume
+
+## Task 13: Table Semantics (2026-07-12)
+- Created `fusion/table_semantics.py` with `TableSemantics` dataclass and `classify_table()` function
+- Classifies 3 statement types: income_statement, balance_sheet, cash_flow via keyword heuristics
+- Detects header rows (row 0 in markdown) and total rows (合计/总计/小计/total keywords)
+- `annotate_block()` soft-attaches semantics to `PageBlock.metadata["table_semantics"]` — no types.py changes needed
+- `annotate_pages()` batch helper for PageResult lists
+- Confidence scoring: additive keyword match with diminishing-returns curve + ambiguity penalty
+- _TOTAL_KEYWORDS duplicated from quality.py to avoid circular import (noted in comment)
+- 29 new tests, full suite: 300 passed, 2 skipped

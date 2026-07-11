@@ -783,7 +783,7 @@ Wave FINAL (最终验证):
   - Message: `fix(router): reduce false positives in chart detection`
   - Files: `src/finreportparser/pipeline/page_router.py`, `tests/unit/test_page_router.py`
 
-- [ ] 13. 集成表格语义模型/后端（增强结构理解）
+- [x] 13. 集成表格语义模型/后端（增强结构理解）
 
   **What to do**:
   - 在现有 PaddleStructure/MinerU 后端基础上，增加对表格单元格的语义标注：
@@ -837,7 +837,7 @@ Wave FINAL (最终验证):
   - Message: `feat(fusion): add table semantic classification (statement type, header/total rows)`
   - Files: `src/finreportparser/fusion/table_semantics.py`, `src/finreportparser/types.py`, `tests/unit/test_table_semantics.py`
 
-- [ ] 14. 通过 VLM 实现图表语义理解（ChartMeta）
+- [x] 14. 通过 VLM 实现图表语义理解（ChartMeta）
 
   **What to do**:
   - 在 `src/finreportparser/vlm/` 中新增 `chart_understanding.py`：
@@ -890,7 +890,7 @@ Wave FINAL (最终验证):
   - Message: `feat(vlm): chart semantic understanding via VLM provider`
   - Files: `src/finreportparser/vlm/chart_understanding.py`, `src/finreportparser/pipeline/orchestrator.py`, `src/finreportparser/types.py`, `tests/unit/test_chart_understanding.py`
 
-- [ ] 15. 添加端到端真实券商研报集成测试
+- [x] 15. 添加端到端真实券商研报集成测试
 
   **What to do**:
   - 在 `tests/integration/test_broker_pipeline.py` 中实现：
@@ -942,7 +942,7 @@ Wave FINAL (最终验证):
   - Message: `test(integration): end-to-end broker pdf pipeline tests`
   - Files: `tests/integration/test_broker_pipeline.py`
 
-- [ ] 16. 修复 smoke 测试硬编码路径
+- [x] 16. 修复 smoke 测试硬编码路径
 
   **What to do**:
   - 修改 `scripts/smoke_real_sample.py`：

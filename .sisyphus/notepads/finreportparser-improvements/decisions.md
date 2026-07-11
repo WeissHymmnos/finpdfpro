@@ -31,3 +31,7 @@
 - **Decision**: Used `open_pdf` from `finreportparser.extract.pdf_text` to open the PDF safely and extract bookmarks.
 - **Decision**: Handled exceptions gracefully in `extract_toc` by returning an empty list if the PDF is encrypted, corrupt, or has no bookmarks.
 - **Decision**: Rendered the TOC in markdown as a nested list using anchor links to pages (e.g., `[Title](#page-N)`).
+
+## Task 16: Smoke Test Hardcoded Path Fix (2026-07-11)
+- **Decision**: Used `Path(__file__).resolve().parent.parent / "tests/fixtures/broker"` to resolve the default directory relative to the repository root, ensuring the script works regardless of the current working directory.
+- **Decision**: Printed a helpful message explaining how to set `FINREPORTPARSER_SAMPLE_DIR` or ensure the default directory exists when the directory is missing or empty, and exited with code 0 to prevent CI/CD or smoke test failures when fixtures are not present.

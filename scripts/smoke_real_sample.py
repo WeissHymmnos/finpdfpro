@@ -6,17 +6,22 @@ import subprocess
 
 def main():
     sample_dir_env = os.environ.get("FINREPORTPARSER_SAMPLE_DIR")
-    default_dir = "/home/wh/Documents/KnowledgeBase/Quant/WH/Articles/categorized/"
+    repo_root = Path(__file__).resolve().parent.parent
+    default_dir = repo_root / "tests/fixtures/broker"
     
-    sample_dir = Path(sample_dir_env) if sample_dir_env else Path(default_dir)
+    sample_dir = Path(sample_dir_env) if sample_dir_env else default_dir
     
     if not sample_dir.exists() or not sample_dir.is_dir():
         print(f"SKIP: Sample directory not found: {sample_dir}")
+        print("Help: Please set the FINREPORTPARSER_SAMPLE_DIR environment variable to a directory containing PDF files,")
+        print("or ensure tests/fixtures/broker/ exists and contains PDF files.")
         sys.exit(0)
         
     pdf_files = list(sample_dir.rglob("*.pdf"))
     if not pdf_files:
         print(f"SKIP: No PDF files found in {sample_dir}")
+        print("Help: Please set the FINREPORTPARSER_SAMPLE_DIR environment variable to a directory containing PDF files,")
+        print("or ensure tests/fixtures/broker/ exists and contains PDF files.")
         sys.exit(0)
         
     small_pdfs = [p for p in pdf_files if p.stat().st_size < 1024 * 1024]
