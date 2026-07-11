@@ -400,3 +400,95 @@ def test_extract_metrics_yoy_verbs_and_plus_sign():
 
     m14 = extract_metrics('营业收入100.0亿元，同比减少15.2%')
     assert m14[0].yoy == -15.2
+
+def test_edge_case_metric_patterns():
+    m1 = extract_metrics('营业收入100.0亿元（同比+15.2%）')
+    assert len(m1) == 1
+    assert m1[0].name == "营收"
+    assert m1[0].value == 100.0
+    assert m1[0].yoy == 15.2
+
+    m2 = extract_metrics('营业收入100.0亿元（同比-15.2%）')
+    assert len(m2) == 1
+    assert m2[0].yoy == -15.2
+
+    m3 = extract_metrics('营业收入100.0亿元（同比下降15.2%）')
+    assert len(m3) == 1
+    assert m3[0].yoy == -15.2
+
+    m4 = extract_metrics('营业收入100.0亿元（+15.2%）')
+    assert len(m4) == 1
+    assert m4[0].yoy == 15.2
+
+    m5 = extract_metrics('营业收入100.0亿元（-15.2%）')
+    assert len(m5) == 1
+    assert m5[0].yoy == -15.2
+
+    m6 = extract_metrics('营业收入100.0亿元(+15.2%)')
+    assert len(m6) == 1
+    assert m6[0].yoy == 15.2
+
+    m7 = extract_metrics('营业收入100.0亿元(-15.2%)')
+    assert len(m7) == 1
+    assert m7[0].yoy == -15.2
+
+    m8 = extract_metrics('¥营业收入100.0亿元')
+    assert len(m8) == 1
+    assert m8[0].name == "营收"
+    assert m8[0].value == 100.0
+    assert m8[0].unit == "亿元"
+
+    m9 = extract_metrics('营业收入¥100.0亿元')
+    assert len(m9) == 1
+    assert m9[0].name == "营收"
+    assert m9[0].value == 100.0
+    assert m9[0].unit == "亿元"
+
+    m10 = extract_metrics('营业收入 RMB 100.0亿元')
+    assert len(m10) == 1
+    assert m10[0].name == "营收"
+    assert m10[0].value == 100.0
+    assert m10[0].unit == "亿元"
+
+    m11 = extract_metrics('营业收入$100.0亿元')
+    assert len(m11) == 1
+    assert m11[0].name == "营收"
+    assert m11[0].value == 100.0
+    assert m11[0].unit == "亿元"
+
+    m12 = extract_metrics('营业收入100-120亿元')
+    assert len(m12) == 1
+    assert m12[0].name == "营收"
+    assert m12[0].value == 100.0
+    assert m12[0].unit == "亿元"
+
+    m13 = extract_metrics('营业收入100~120亿元')
+    assert len(m13) == 1
+    assert m13[0].name == "营收"
+    assert m13[0].value == 100.0
+    assert m13[0].unit == "亿元"
+
+    m14 = extract_metrics('营业收入100至120亿元')
+    assert len(m14) == 1
+    assert m14[0].name == "营收"
+    assert m14[0].value == 100.0
+    assert m14[0].unit == "亿元"
+
+    m15 = extract_metrics('2024H1营业收入100.0亿元')
+    assert len(m15) == 1
+    assert m15[0].name == "营收"
+    assert m15[0].value == 100.0
+    assert m15[0].unit == "亿元"
+
+    m16 = extract_metrics('2024Q3营业收入100.0亿元')
+    assert len(m16) == 1
+    assert m16[0].name == "营收"
+    assert m16[0].value == 100.0
+    assert m16[0].unit == "亿元"
+
+    m17 = extract_metrics('2024年H2营业收入100.0亿元')
+    assert len(m17) == 1
+    assert m17[0].name == "营收"
+    assert m17[0].value == 100.0
+    assert m17[0].unit == "亿元"
+

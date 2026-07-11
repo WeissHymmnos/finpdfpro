@@ -5,7 +5,7 @@ from finreportparser.types import NumberSpan
 # Regex to match numbers with optional signs, decimals, and units
 # Matches: 12.3亿元, -45.6%, 100万, 50元, 12.3 YoY, 45.6同比
 NUMBER_PATTERN = re.compile(
-    r'([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?|\([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?\)|（[+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?）)\s*(亿元|万元|万|元|%\s*(?:同比|环比|YoY|QoQ)?|同比|环比|YoY|QoQ)?',
+    r'(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?|\([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?\)|（[+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?）)\s*(?:(?:-|~|至)\s*(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?(?:[+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?|\([+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?\)|（[+-]?\d+(?:[,、]\d{3})*(?:\.\d+)?）)\s*)?(亿元|万元|万|元|%\s*(?:同比|环比|YoY|QoQ)?|同比|环比|YoY|QoQ)?',
     re.IGNORECASE
 )
 

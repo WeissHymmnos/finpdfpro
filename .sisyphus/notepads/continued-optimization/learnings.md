@@ -42,3 +42,11 @@
 - Updated `METRIC_PATTERN` and `extract_metrics` in `src/finreportparser/fusion/metrics.py` to support optional YoY/QoQ verbs/contexts (e.g., 同比增长, 同比下降, 同比+, 增长, 下降, etc.) and handle negative verbs (下降, 下滑, 减少) correctly by making the YoY/QoQ value negative.
 - Added comprehensive unit tests in `tests/unit/test_fusion.py` covering all YoY/QoQ verbs, + sign, negative verbs, and trailing YoY/QoQ/同比/环比 contexts.
 - All 310 tests passed successfully.
+
+## T20 Edge-case metric patterns (parenthetical, ranges, currency) (2026-07-12)
+- Extended `NUMBER_PATTERN` in `src/finreportparser/fusion/rules_numbers.py` to support optional currency prefixes (e.g., `¥`, `￥`, `RMB`, `CNY`, `USD`, `$`) and optional range suffixes (e.g., `-120`, `~120`, `至120`).
+- Extended `METRIC_PATTERN` in `src/finreportparser/fusion/metrics.py` to support optional currency prefixes before the metric name and before the value, and optional range suffixes after the value.
+- Extended `extract_metrics` in `src/finreportparser/fusion/metrics.py` to support parenthetical YoY (e.g., `（同比+15.2%）`, `(+15.2%)`, `（-15.2%）`) by checking if the percentage number is enclosed in parentheses or has a YoY/同比 prefix in the lookahead context.
+- Extended the year prefix in `METRIC_PATTERN` to support fiscal-year prefixes (e.g., `2024H1`, `2024Q3`, `2024年H2`) by allowing optional `H[12]` or `Q[1-4]` suffixes.
+- Added comprehensive unit tests in `tests/unit/test_fusion.py` covering parenthetical YoY, currency prefixes, metric ranges, and fiscal-year prefixes.
+- All 269 unit tests passed successfully.

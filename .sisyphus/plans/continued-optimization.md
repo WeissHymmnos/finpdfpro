@@ -436,7 +436,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `src/finreportparser/fusion/rules_numbers.py`, `src/finreportparser/fusion/metrics.py`, `tests/unit/test_rules_numbers.py`, `tests/unit/test_fusion.py`, `tests/fixtures/golden_numbers.json`
   - Pre-commit: `uv run pytest tests/unit/test_rules_numbers.py tests/unit/test_fusion.py -v`
 
-- [ ] T20. **Edge-case metric patterns (parenthetical, ranges, currency)**
+- [x] T20. **Edge-case metric patterns (parenthetical, ranges, currency)**
 
   **What to do**:
   - Handle parenthetical YoY like `(+15.2%)` in `parse_numbers()` and `extract_metrics()`.
