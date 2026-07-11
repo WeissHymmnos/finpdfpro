@@ -5,12 +5,66 @@ Note: This module assumes a single-worker environment due to high RAM usage (~9G
 import gc
 import io
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Union
 from PIL import Image
 import numpy as np
 
 from finreportparser.ocr.base import BaseTableExtractor
+
+class _TableParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.grid = {}
+        self.current_row_idx = -1
+        self.current_col_idx = 0
+        self.in_cell = False
+        self.cell_data = []
+        self.colspan = 1
+        self.rowspan = 1
+        self.max_col = 0
+        
+    def handle_starttag(self, tag, attrs):
+        if tag == 'tr':
+            self.current_row_idx += 1
+            self.current_col_idx = 0
+        elif tag in ('td', 'th'):
+            self.in_cell = True
+            self.cell_data = []
+            self.colspan = 1
+            self.rowspan = 1
+            for attr, value in attrs:
+                if attr == 'colspan' and value and value.isdigit():
+                    self.colspan = int(value)
+                elif attr == 'rowspan' and value and value.isdigit():
+                    self.rowspan = int(value)
+            
+            while (self.current_row_idx, self.current_col_idx) in self.grid:
+                self.current_col_idx += 1
+                
+        elif tag == 'br':
+            if self.in_cell:
+                self.cell_data.append(' ')
+
+    def handle_endtag(self, tag):
+        if tag in ('td', 'th'):
+            self.in_cell = False
+            text = ''.join(self.cell_data)
+            text = re.sub(r'\s+', ' ', text).strip()
+            text = text.replace('|', '\\|')
+            
+            for r in range(self.rowspan):
+                for c in range(self.colspan):
+                    cell_val = text if r == 0 and c == 0 else ""
+                    self.grid[(self.current_row_idx + r, self.current_col_idx + c)] = cell_val
+                    self.max_col = max(self.max_col, self.current_col_idx + c + 1)
+            
+            self.current_col_idx += self.colspan
+
+    def handle_data(self, data):
+        if self.in_cell:
+            self.cell_data.append(data)
 
 class PaddleStructureExtractor(BaseTableExtractor):
     estimated_ram_gb: float = 9.0
@@ -75,29 +129,29 @@ class PaddleStructureExtractor(BaseTableExtractor):
         return self._html_table_to_gfm(html_tables[0])
 
     def _html_table_to_gfm(self, html: str) -> str:
-        tr_pattern = re.compile(r'<tr.*?>(.*?)</tr>', re.IGNORECASE | re.DOTALL)
-        td_pattern = re.compile(r'<t[dh].*?>(.*?)</t[dh]>', re.IGNORECASE | re.DOTALL)
+        parser = _TableParser()
+        parser.feed(html)
         
-        rows = tr_pattern.findall(html)
-        if not rows:
+        if not parser.grid:
+            return ""
+            
+        max_row = max(r for r, c in parser.grid.keys())
+        max_col = parser.max_col
+        
+        if max_col == 0:
             return ""
             
         markdown_lines = []
-        for i, row in enumerate(rows):
-            cells = td_pattern.findall(row)
-            cleaned_cells = []
-            for cell in cells:
-                cell_text = re.sub(r'<br\s*/?>', ' ', cell, flags=re.IGNORECASE)
-                cell_text = re.sub(r'<[^>]+>', '', cell_text)
-                cell_text = re.sub(r'\s+', ' ', cell_text).strip()
-                cell_text = cell_text.replace('|', '\\|')
-                cleaned_cells.append(cell_text)
+        for r in range(max_row + 1):
+            row_cells = []
+            for c in range(max_col):
+                row_cells.append(parser.grid.get((r, c), ""))
                 
-            line = "| " + " | ".join(cleaned_cells) + " |"
+            line = "| " + " | ".join(row_cells) + " |"
             markdown_lines.append(line)
             
-            if i == 0:
-                separator = "| " + " | ".join(["---"] * len(cleaned_cells)) + " |"
+            if r == 0:
+                separator = "| " + " | ".join(["---"] * max_col) + " |"
                 markdown_lines.append(separator)
                 
         return "\n".join(markdown_lines)

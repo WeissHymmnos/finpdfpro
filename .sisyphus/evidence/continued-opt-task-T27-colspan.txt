@@ -1,0 +1,5 @@
+Implemented colspan and rowspan handling in _html_table_to_gfm() using html.parser.HTMLParser.
+- Colspan: expands cell by repeating empty cells to fill column count, with the first cell containing the text.
+- Rowspan: places value on first row, empty string on subsequent rows.
+- Unit tests added to tests/test_ocr_structure.py covering basic, colspan, rowspan, complex, empty, and br tags.
+- All tests pass.
