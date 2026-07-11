@@ -30,11 +30,12 @@ def merge_page_content(
     ocr_blocks: Optional[List[PageBlock]] = None,
     table_blocks: Optional[List[PageBlock]] = None,
     image_placeholders: Optional[List[PageBlock]] = None,
+    needs_ocr: bool = False,
 ) -> List[PageBlock]:
     """Merge text/OCR/table/image blocks into a single reading-order list.
 
-    Simple MVP policy:
-    - If ocr_blocks is non-empty and (no text_blocks OR page was needs_ocr):
+    Policy:
+    - If ocr_blocks non-empty and (no text_blocks OR needs_ocr):
       use ocr_blocks + tables + images, sorted.
     - Else: text_blocks + tables + images, sorted by bbox.
     """
@@ -42,7 +43,7 @@ def merge_page_content(
     table_blocks = table_blocks or []
     image_placeholders = image_placeholders or []
 
-    if ocr_blocks and not text_blocks:
+    if ocr_blocks and (not text_blocks or needs_ocr):
         merged = list(ocr_blocks) + list(table_blocks) + list(image_placeholders)
     else:
         merged = list(text_blocks) + list(table_blocks) + list(image_placeholders)

@@ -65,10 +65,31 @@ def test_merge_ocr_replaces_text_when_no_text():
     assert [b.text for b in result] == ["OCR", "| t |"]
 
 
-def test_merge_prefers_text_when_both_present():
+def test_merge_prefers_text_when_both_present_no_needs_ocr():
     text = _block(BlockType.TEXT, y0=10, x0=0, text="TEXT")
     ocr = _block(BlockType.TEXT, y0=10, x0=0, text="OCR")
     result = merge_page_content([text], ocr_blocks=[ocr])
+    assert [b.text for b in result] == ["TEXT"]
+
+
+def test_merge_prefers_ocr_when_needs_ocr_true():
+    text = _block(BlockType.TEXT, y0=10, x0=0, text="TEXT")
+    ocr = _block(BlockType.TEXT, y0=10, x0=0, text="OCR")
+    table = _block(BlockType.TABLE, y0=100, x0=0, text="| t |")
+    result = merge_page_content([text], ocr_blocks=[ocr], table_blocks=[table], needs_ocr=True)
+    assert [b.text for b in result] == ["OCR", "| t |"]
+
+
+def test_merge_needs_ocr_false_with_text_uses_text():
+    text = _block(BlockType.TEXT, y0=10, x0=0, text="TEXT")
+    ocr = _block(BlockType.TEXT, y0=10, x0=0, text="OCR")
+    result = merge_page_content([text], ocr_blocks=[ocr], needs_ocr=False)
+    assert [b.text for b in result] == ["TEXT"]
+
+
+def test_merge_needs_ocr_true_no_ocr_uses_text():
+    text = _block(BlockType.TEXT, y0=10, x0=0, text="TEXT")
+    result = merge_page_content([text], needs_ocr=True)
     assert [b.text for b in result] == ["TEXT"]
 
 
