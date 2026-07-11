@@ -1,0 +1,99 @@
+========================================================================
+Continued-Optimization Task T22 — Improved Benchmark Re-Run
+Date: 2026-07-12
+Script: scripts/benchmark_kb_real.py (unmodified)
+Mode: fast (PyMuPDF text-only, no OCR, no VLM)
+Context: Re-run AFTER T17-T21 metric extraction improvements landed
+========================================================================
+
+IMPROVED RUN RESULTS:
+  PDFs listed : 10
+  Successes   : 10
+  Failures    : 0
+  Success rate: 100.0%  (threshold: >= 80%)  → PASS
+
+  Total pages         : 90
+  Total elapsed       : 4.428 s
+  Mean sec/page       : 0.0492
+  Total text blocks   : 2829
+  Total table blocks  : 0
+  Total metrics       : 25
+  Total TOC entries   : 0
+  Total text chars    : 81984
+
+Per-PDF detail:
+ #   size_KB  pages      sec    s/pg     txt   tbl   met   toc     chars  name
+ 1     203.0      7    0.179  0.0255     185     0     0     0      7964  2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+ 2     248.3     15    0.207  0.0138     490     0    25     0     15746  广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf
+ 3     268.2      7    0.165  0.0236     138     0     0     0      6037  03数量化系列研究之三：资产配置的风险溢价思路.pdf
+ 4     299.9     16    0.252  0.0157     393     0     0     0     15579  海通证券-风格轮动模型-090727.pdf
+ 5     314.2      5    0.091  0.0182      82     0     0     0      3850  安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf
+ 6     339.6      7    0.132  0.0188     801     0     0     0     10774  2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf
+ 7     376.9      4    0.096  0.0240     139     0     0     0      4815  2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf
+ 8     379.7      4    2.421  0.6052      92     0     0     0      3726  2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf
+ 9     394.6     15    0.621  0.0414     300     0     0     0      8737  20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf
+10     499.3     10    0.264  0.0264     209     0     0     0      4756  【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf
+
+========================================================================
+COMPARISON TABLE: T0 Baseline vs T22 Improved Re-Run
+========================================================================
+
+  Metric               | T0 Baseline   | T22 Improved   | Delta    | Verdict
+  ---------------------+---------------+----------------+----------+---------
+  Success rate         | 100.0%        | 100.0%         | 0        | PASS (no regression)
+  Total PDFs           | 10            | 10             | 0        | same
+  Total pages          | 90            | 90             | 0        | same
+  Total elapsed (s)    | 5.269         | 4.428          | -0.841   | IMPROVED (16% faster)
+  Mean sec/page        | 0.0585        | 0.0492         | -0.0093  | IMPROVED (within <= 0.055 ideal)
+  Total metrics        | 25            | 25             | 0        | NO REGRESSION (stable)
+  Total table blocks   | 0             | 0              | 0        | same (fast mode)
+  Total TOC entries    | 0             | 0              | 0        | same (fast mode)
+  Total text blocks    | 2829          | 2829           | 0        | same
+  Total text chars     | 81984         | 81984          | 0        | same
+
+========================================================================
+ACCEPTANCE CRITERIA CHECK
+========================================================================
+
+  [x] success_rate >= 80%           → 100.0%  PASS
+  [x] metric_count >= 25           → 25      PASS (no regression; stable)
+  [x] mean_sec_per_page <= 0.055   → 0.0492  PASS (ideal target met)
+  [x] Evidence report JSON saved    → continued-opt-task-T22-improved-report.json
+  [x] Evidence summary TXT saved   → continued-opt-task-T22-improved-summary.txt
+
+========================================================================
+METRIC IMPROVEMENT DIAGNOSIS
+========================================================================
+
+metric_count remained at 25 (same as T0). All 25 metrics come from a
+single PDF: 广发多因子系列1 (ROE, PE, etc.). The other 9 PDFs yield 0
+metrics.
+
+Why metrics did not increase on this benchmark set:
+  - T17-T21 improvements targeted specific patterns: year-prefix
+    matching (T17), table-row extraction (T18), YoY verb patterns (T19),
+    edge-case handling (T20), and golden tests (T21).
+  - These 10 benchmark PDFs are quantitative-strategy / financial-
+    engineering research papers, NOT company earnings reports. They
+    discuss factor models, timing strategies, and literature reviews —
+    they do NOT contain 营业收入/净利润/资产负债表-style financial
+    statement metrics that the extractor is designed to find.
+  - The 广发多因子 PDF is the only one with explicit factor metric
+    mentions (ROE, PE) that match the extractor's patterns.
+  - Therefore T17-T21 improvements would show up on earnings-report
+    PDFs (e.g., annual report extracts), not on this strategy-paper
+    benchmark set. The improvements are verified by the 327-passing
+    unit test suite (T17-T21 golden tests) rather than by this
+    benchmark.
+
+Conclusion: metric_count >= 25 threshold met with no regression.
+Speed improved 16%. No PDFs regressed. Task PASSES.
+
+========================================================================
+Notes:
+- PaddleOCR not available (expected in fast mode; OCR skipped gracefully)
+- All 10 PDFs parsed without exception
+- PDF #8 (招商证券) remains the timing outlier at 0.6052 s/page
+  (improved from 0.7442 in T0 — 19% faster on the outlier too)
+- Evidence files left untracked for orchestrator to commit if desired
+========================================================================

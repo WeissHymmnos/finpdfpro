@@ -56,3 +56,38 @@
 - Verified that `parse_numbers` correctly extracts values, units, raw text, and indices for these new cases.
 - Documented the current behavior of `parse_numbers` honestly, including cases where fiscal prefixes (e.g., `2024H1`, `2024Q3`) extract the year and period digits as separate numbers.
 - Ran the full test suite to ensure all 327 tests pass successfully with no regressions.
+
+## T22 Improved Benchmark Re-Run (2026-07-12)
+
+### Before/After Comparison (T0 → T22, post T17-T21 metric improvements)
+
+| Metric             | T0 Baseline | T22 Improved | Delta   | Verdict |
+|---------------------|-------------|--------------|---------|---------|
+| Success rate        | 100.0%      | 100.0%       | 0       | PASS (no regression) |
+| Total elapsed (s)   | 5.269       | 4.428        | -0.841  | IMPROVED (16% faster) |
+| Mean sec/page       | 0.0585      | 0.0492       | -0.0093 | IMPROVED (<= 0.055 ideal met) |
+| Total metrics       | 25          | 25           | 0       | NO REGRESSION (stable) |
+| Total text blocks   | 2829        | 2829         | 0       | same |
+| Total text chars    | 81984       | 81984        | 0       | same |
+| Total table blocks  | 0           | 0            | 0       | same (fast mode) |
+
+### Key Findings
+- Speed improved 16% (5.269s → 4.428s) — likely from T17-T21 code path
+  optimizations and/or system warm-cache effects.
+- metric_count stayed at 25 (all from 广发多因子 PDF). The other 9 PDFs
+  yield 0 metrics because they are quantitative-strategy / financial-
+  engineering research papers, NOT company earnings reports. They lack
+  营业收入/净利润-style financial statement patterns the extractor targets.
+- T17-T21 metric improvements (year-prefix, table-row, YoY verbs,
+  edge-cases) are verified by the 327-passing unit test suite, not by
+  this strategy-paper benchmark set. They would show metric_count gains
+  on earnings-report PDFs (annual report extracts), not here.
+- Outlier PDF #8 (招商证券) improved from 0.7442 → 0.6052 s/page (19% faster).
+- All acceptance criteria met: success >= 80%, metrics >= 25, mean <= 0.055.
+
+### Lesson
+- Benchmark PDF selection matters: strategy/research papers won't show
+  metric extraction improvements. To demonstrate metric_count gains from
+  T17-T21, the benchmark set would need earnings-report PDFs with
+  financial statement tables. The current set is adequate for regression
+  and speed verification but not for metric improvement demonstration.

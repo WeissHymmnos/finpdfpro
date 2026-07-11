@@ -559,7 +559,7 @@ Max Concurrent: 6 (Wave 1)
   - Files: `tests/fixtures/golden_numbers.json`, `tests/unit/test_rules_numbers.py`, `tests/unit/test_fusion.py`
   - Pre-commit: `uv run pytest tests/unit/test_rules_numbers.py tests/unit/test_fusion.py -v`
 
-- [ ] T22. **KB fast benchmark re-run and metric improvement verification**
+- [x] T22. **KB fast benchmark re-run and metric improvement verification**
 
   **What to do**:
   - Re-run `uv run python scripts/benchmark_kb_real.py --mode fast` after T17-T21.
