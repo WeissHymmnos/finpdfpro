@@ -59,3 +59,12 @@
 - Merge policy: if ocr_blocks non-empty and text_blocks empty → use OCR; else use text blocks. Tables and images always included.
 - reconstruct_document_pages returns NEW PageResult objects (does not mutate input) — important for cache integrity.
 - Tests run with `PYTHONPATH=src python -m pytest` (package not pip-installed in this env).
+
+## Task 13: Pipeline Orchestrator
+- The orchestrator wires together extraction, routing, and reconstruction modules.
+- It uses a page loop that processes each page sequentially.
+- Caching is implemented per page using `PageCacheStore`.
+- Missing dependencies (like PaddleOCR or PaddleStructure) are handled gracefully using `try/except ImportError`.
+- Memory is managed by releasing page resources and forcing garbage collection after each page.
+- PyMuPDF's `fitz.PDF_ENCRYPT_KEEP` might not encrypt a previously unencrypted PDF; `fitz.PDF_ENCRYPT_AES_256` should be used for testing encryption.
+

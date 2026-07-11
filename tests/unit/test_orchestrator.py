@@ -1,0 +1,77 @@
+import pytest
+from pathlib import Path
+import tempfile
+import fitz
+
+from finreportparser.config import load_config
+from finreportparser.pipeline.orchestrator import parse_pdf, parse_pdf_to_files
+from finreportparser.extract.pdf_text import EncryptedPdfError
+
+@pytest.fixture
+def synthetic_pdf(tmp_path):
+    pdf_path = tmp_path / "test.pdf"
+    doc = fitz.open()
+    page = doc.new_page()
+    font = fitz.Font("cjk")
+    page.insert_font(fontname="cjk", fontbuffer=font.buffer)
+    page.insert_text((72, 72), "归母净利润同比增长", fontname="cjk", fontsize=12)
+    doc.save(pdf_path)
+    doc.close()
+    return pdf_path
+
+@pytest.fixture
+def encrypted_pdf(tmp_path):
+    pdf_path = tmp_path / "encrypted.pdf"
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Secret", fontsize=12)
+    doc.save(pdf_path, encryption=fitz.PDF_ENCRYPT_AES_256, owner_pw="owner", user_pw="user")
+    doc.close()
+    return pdf_path
+
+def test_parse_pdf_fast_mode(synthetic_pdf, tmp_path):
+    config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
+    doc_result = parse_pdf(synthetic_pdf, config)
+    
+    assert doc_result.metadata.title == "test"
+    assert len(doc_result.pages) == 1
+    assert len(doc_result.pages[0].blocks) > 0
+    assert "归母净利润同比增长" in doc_result.pages[0].blocks[0].text
+
+def test_parse_pdf_to_files(synthetic_pdf, tmp_path):
+    config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
+    md_path, json_path = parse_pdf_to_files(synthetic_pdf, config)
+    
+    assert md_path.exists()
+    assert json_path.exists()
+    assert "归母净利润同比增长" in md_path.read_text(encoding="utf-8")
+
+def test_encrypted_pdf_raises_error(encrypted_pdf, tmp_path):
+    config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
+    with pytest.raises(EncryptedPdfError):
+        parse_pdf(encrypted_pdf, config)
+
+def test_cache_resume(synthetic_pdf, tmp_path):
+    config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out"), "resume": True})
+    
+    doc1 = parse_pdf(synthetic_pdf, config)
+    
+    doc2 = parse_pdf(synthetic_pdf, config)
+    
+    assert doc1.pages[0].blocks[0].text == doc2.pages[0].blocks[0].text
+    
+    cache_dir = tmp_path / "out" / "test" / ".cache"
+    assert cache_dir.exists()
+    assert len(list(cache_dir.glob("*.json"))) == 1
+
+def test_gc_called(synthetic_pdf, tmp_path, monkeypatch):
+    called = False
+    def mock_gc_collect():
+        nonlocal called
+        called = True
+        
+    monkeypatch.setattr("finreportparser.utils.memory.gc.collect", mock_gc_collect)
+    config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
+    parse_pdf(synthetic_pdf, config)
+    
+    assert called
