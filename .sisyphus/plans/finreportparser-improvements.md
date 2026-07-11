@@ -313,7 +313,7 @@ Wave FINAL (最终验证):
   - Message: `test(rules): golden-file regression for number parsing`
   - Files: `tests/unit/test_rules_numbers.py`, `tests/fixtures/golden_numbers.json`
 
-- [ ] 4. 修复数值/单位正则（逗号、括号负值、中文顿号、空格）
+- [x] 4. 修复数值/单位正则（逗号、括号负值、中文顿号、空格）
 
   **What to do**:
   - 修改 `src/finreportparser/fusion/rules_numbers.py` 中的 `NUMBER_PATTERN` 与 `parse_numbers()`：
@@ -367,7 +367,7 @@ Wave FINAL (最终验证):
   - Message: `fix(rules): support commas, accounting parentheses, cjk punctuation in number parsing`
   - Files: `src/finreportparser/fusion/rules_numbers.py`, `tests/unit/test_rules_numbers.py`
 
-- [ ] 5. 实现 reprocess_low_conf 低置信度重处理
+- [x] 5. 实现 reprocess_low_conf 低置信度重处理
 
   **What to do**:
   - 当前 `src/finreportparser/fusion/quality.py:4-5` 是 `return doc` 空实现。
@@ -421,7 +421,7 @@ Wave FINAL (最终验证):
   - Message: `fix(quality): implement low-confidence block reprocessing`
   - Files: `src/finreportparser/fusion/quality.py`, `src/finreportparser/pipeline/orchestrator.py`, `tests/unit/test_quality.py`
 
-- [ ] 6. 启用或移除 check_table_sum_consistency（结束死代码）
+- [x] 6. 启用或移除 check_table_sum_consistency（结束死代码）
 
   **What to do**:
   - 当前 `src/finreportparser/fusion/rules_numbers.py:38-39` 的 `check_table_sum_consistency` 仅被测试引用，从未在生成流程中调用。
@@ -469,7 +469,7 @@ Wave FINAL (最终验证):
   - Message: `refactor(fusion): wire or remove check_table_sum_consistency`
   - Files: `src/finreportparser/fusion/rules_numbers.py`, `src/finreportparser/fusion/tables_cross_page.py` 或 `tests/unit/test_fusion.py`
 
-- [ ] 7. 修复跨页表格合并（表头规范化、多页迭代、非表块隔离）
+- [x] 7. 修复跨页表格合并（表头规范化、多页迭代、非表块隔离）
 
   **What to do**:
   - 修改 `src/finreportparser/fusion/tables_cross_page.py`：

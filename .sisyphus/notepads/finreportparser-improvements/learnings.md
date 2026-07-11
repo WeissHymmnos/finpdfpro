@@ -35,3 +35,19 @@
   - Computes unit accuracy as the fraction of matched metrics with correct units.
 - Writes the aggregated and per-fixture results to `.sisyphus/evidence/benchmark-report.json`.
 - Added 4 evaluation tests to verify the benchmark runs, produces the report, and scores are in the range `[0.0, 1.0]`.
+
+## Task 4: Number Regex Fixes
+- **Regex for Chinese Financial Numbers**: 
+  - Thousands separators can be commas (`,`) or Chinese dunhao (`、`). The regex `\d+(?:[,、]\d{3})*` handles this well.
+  - Accounting parentheses `(100)` or `（100）` represent negative numbers. We can match them using `\([+-]?\d+...\)` and `（[+-]?\d+...）` in the regex.
+  - Em-dash (`—` or `–`) is often used to represent zero or null in tables. We can just ignore it (return empty list) instead of parsing it as 0.0, which simplifies the logic.
+- **Python `float()`**: It doesn't handle commas or dunhao, so we must strip them (`replace(',', '').replace('、', '')`) before casting.
+
+### Task 7: Cross-page Table Merging
+- **Header Normalization**: When comparing table headers across pages, it's important to normalize them by stripping leading/trailing pipes and removing all whitespace. This handles cases where markdown tables might be formatted slightly differently (e.g., `| A | B |` vs `|  A|B  |`).
+- **Multi-page Iteration**: To support merging tables that span more than 2 pages, the merge logic needs to iterate until no more merges can be performed. When a table block is merged, the source page's block list might become empty, so the logic must find the *next non-empty block* across subsequent pages rather than just looking at `pages[i+1]`.
+- **Column Count Mismatch**: Even if headers normalize to the same string, the column count (based on the number of pipes) might differ (e.g., `| A | B |` vs `A | B`). In such cases, it's safer to skip the merge and log a warning rather than throwing an error or merging incorrectly.
+
+## Task 5: Quality Reprocess
+- When implementing fallback mechanisms (like optional OCR), it's useful to allow injecting a mock function (`ocr_fn`) for testing, which avoids the need to mock the entire library or rely on heavy dependencies during unit tests.
+- To prevent infinite loops in reprocessing, marking blocks with a metadata flag (e.g., `reprocessed: True`) is a simple and effective strategy.
