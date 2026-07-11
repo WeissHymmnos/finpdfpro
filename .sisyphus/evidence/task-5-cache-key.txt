@@ -1,0 +1,18 @@
+=== Task 5 Cache Key Evidence ===
+PDF hash: 932d2676c1e461ba50d559bba416fbc6af8da1f74309ae81370c615223d0e349
+Mode flags 1 (balanced/768): mode=balanced|table_backend=paddle|vlm_backend=none|image_max_edge=768
+Mode flags 2 (fast/512):    mode=fast|table_backend=paddle|vlm_backend=none|image_max_edge=512
+Key 1 (page 1, flags 1): 80f960ed215e7f053647f5665f8120f1d964ff48a581a3ea4fbb383cd5008fea
+Key 2 (page 1, flags 2): 30e5f6d544141a1cc95f2ede7d39b57a8e540f76cc4dea244a7143245f646809
+k1 != k2 (mode change => cache miss): True
+is_cached(k1): True
+read_page(k1).page_num: 1
+is_cached(k2) [should be False]: False
+list_cached_pages: [1]
+load_all_page_results count: 1
+=== All assertions passed ===
+
+QA scenario output:
+ok 80f960ed215e7f05 miss_other True
+
+Unit tests: 19 passed (uv run pytest tests/unit/test_cache.py -q)
