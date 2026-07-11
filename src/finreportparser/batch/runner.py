@@ -4,8 +4,10 @@ from pathlib import Path
 from typing import List, Tuple, Optional
 
 from finreportparser.config import Config
+from finreportparser.types import PageClass
 from finreportparser.pipeline.orchestrator import parse_pdf_to_files
 from finreportparser.extract.pdf_text import EncryptedPdfError, CorruptPdfError
+from finreportparser.utils.memory import enforce_memory_matrix
 
 def _process_single_pdf(pdf_path: Path, config: Config, out_dir: Optional[str], resume: bool) -> Tuple[Path, bool, Optional[str], Optional[str], Optional[str]]:
     try:
@@ -26,9 +28,11 @@ def run_batch(dir_path: Path, config: Config, out_dir: Optional[str] = None, res
 
     print(f"Found {len(pdf_files)} PDF(s) in {dir_path}")
 
-    workers = config.workers
-    if config.table_backend == "mineru":
-        workers = 1
+    workers = enforce_memory_matrix(
+        PageClass.MIXED,
+        config.workers,
+        table_backend=config.table_backend,
+    )
 
     success = 0
     failed = 0

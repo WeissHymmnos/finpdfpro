@@ -3,8 +3,9 @@ from pathlib import Path
 from typing import Optional, Union, Tuple
 
 from finreportparser.config import Config, load_config
-from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageClass, PageBlock, BlockType, BBox
+from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageBlock, BlockType, BBox
 from finreportparser.extract.pdf_text import open_pdf, extract_page_text, CorruptPdfError
+from finreportparser.extract.toc import extract_toc
 from finreportparser.extract.pdf_images import extract_page_images, render_full_page
 from finreportparser.pipeline.page_router import route_page
 from finreportparser.pipeline.reconstruct import merge_page_content, reconstruct_document_pages
@@ -27,15 +28,6 @@ def ocr_lines_to_blocks(lines: list) -> list[PageBlock]:
             bbox = BBox(x0=min(xs), y0=min(ys), x1=max(xs), y1=max(ys))
         blocks.append(PageBlock(type=BlockType.TEXT, text=line.text, confidence=line.confidence, bbox=bbox))
     return blocks
-
-def recommended_workers(page_class: PageClass, max_workers: int) -> int:
-    """Helper to recommend worker count based on page class.
-    
-    Note: Multi-process execution will be implemented in T28.
-    """
-    if page_class == PageClass.TABLE_CANDIDATE:
-        return 1
-    return min(2, max_workers)
 
 def parse_pdf(
     pdf_path: Union[Path, str],
@@ -188,7 +180,8 @@ def parse_pdf(
         title=stem
     )
     
-    doc = DocumentResult(metadata=metadata, pages=pages)
+    toc_entries = extract_toc(pdf_path)
+    doc = DocumentResult(metadata=metadata, pages=pages, toc=toc_entries)
     
     metrics = []
     for page in pages:
