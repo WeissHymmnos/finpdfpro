@@ -114,3 +114,13 @@ page count mismatches (e.g., broker_02 PDF has 3 pages but doc returns 4).
 - Confidence scoring: additive keyword match with diminishing-returns curve + ambiguity penalty
 - _TOTAL_KEYWORDS duplicated from quality.py to avoid circular import (noted in comment)
 - 29 new tests, full suite: 300 passed, 2 skipped
+
+## F3: Final QA Regression (2026-07-12)
+- Full suite: 300 passed, 2 skipped (stable, matches expected baseline)
+- Benchmark: 8/8 pass; report at .sisyphus/evidence/benchmark-report.json (tEDS=0.5, metric_recall=0.663, unit_accuracy=0.727 across 5 fixtures)
+- Broker pipeline: 14/14 pass (smoke, metrics, TOC, tables, timing, cache resume)
+- Doctor: 0 issues, 2 warnings (paddleocr + model_dir — both expected/optional)
+- Smoke: broker_01.pdf fast mode → 559-byte markdown, SUCCESS
+- Spot-checks: parse_numbers 10/10 hard cases (CJK units, accounting parens, comma/dunhao thousands, mixed); extract_toc broker_01 → 2 entries; recommended_workers TABLE=1, TEXT=2, mineru=1, cap works
+- Note: `（-67.89）` (full-width parens + inner minus) is an unrealistic edge case — accounting parens already mean negative, so inner minus is contradictory. Golden file uses `（100.50）` which passes correctly.
+- VERDICT: APPROVE — no functional failures

@@ -998,16 +998,16 @@ Wave FINAL (最终验证):
 
 > 4 个审查 agent 并行运行，全部 APPROVE 后向用户展示结果并等待显式 okay。未获得 okay 前不得标记完成。
 
-- [ ] F1. **计划合规审计** — `oracle`
+- [x] F1. **计划合规审计** — `oracle`
   逐条核对“Must Have”是否已实现（读取文件、运行 pytest、curl/CLI 验证）、“Must NOT Have”是否未出现（搜索禁止模式）。检查 `.sisyphus/evidence/` 证据文件存在。输出：`Must Have [N/N] | Must NOT Have [N/N] | Tasks [N/N] | VERDICT: APPROVE/REJECT`
 
-- [ ] F2. **代码质量审查** — `unspecified-high`
+- [x] F2. **代码质量审查** — `unspecified-high`
   运行 `ruff check .`（如配置）、`mypy src/`（如配置）、`pytest tests/ -x -q`。检查新增 `as any`/`@ts-ignore`、空 catch、`print`/`console.log`、未使用导入、AI slop 命名（data/result/item/temp）。输出：`Build [PASS/FAIL] | Lint [PASS/FAIL] | Tests [N pass/N fail] | VERDICT`
 
-- [ ] F3. **真实 QA 回归** — `unspecified-high`
+- [x] F3. **真实 QA 回归** — `unspecified-high`
   从干净状态运行 `pytest tests/ -v`、基准测试 `pytest tests/integration/test_benchmark.py`、CLI smoke `python -m finreportparser.cli doctor`。逐条执行每个 TODO 中的 QA Scenarios，捕获证据到 `.sisyphus/evidence/final-qa/`。输出：`Scenarios [N/N pass] | Benchmark [N/N] | Integration [N/N] | VERDICT`
 
-- [ ] F4. **范围保真检查** — `deep`
+- [x] F4. **范围保真检查** — `deep`
   对每个任务读取“做什么”与实际 diff/文件变更，核对 1:1 无遗漏无膨胀；检查跨任务污染（Task N 改动 Task M 文件）；标记未说明变更。输出：`Tasks [N/N compliant] | Contamination [CLEAN/N issues] | Unaccounted [CLEAN/N files] | VERDICT`
 
 ---
@@ -1036,5 +1036,5 @@ python -m finreportparser.cli doctor          # Expected: exit 0, no critical er
 - [ ] 所有 Must NOT Have 未出现
 - [ ] 所有测试通过
 - [ ] 基准评估框架可运行并输出指标
-- [ ] F1-F4 全部 APPROVE
+- [x] F1-F4 全部 APPROVE
 - [ ] 用户显式 okay

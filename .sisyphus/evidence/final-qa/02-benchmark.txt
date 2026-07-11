@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/wh/Documents/finpdfpro/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/wh/Documents/finpdfpro
+configfile: pyproject.toml
+plugins: anyio-4.14.1, cov-7.1.0
+collecting ... collected 8 items
+
+tests/integration/test_benchmark.py::TestBrokerCorpus::test_corpus_has_at_least_5_pdfs PASSED [ 12%]
+tests/integration/test_benchmark.py::TestBrokerCorpus::test_each_pdf_has_matching_json PASSED [ 25%]
+tests/integration/test_benchmark.py::TestBrokerCorpus::test_json_has_required_fields PASSED [ 37%]
+tests/integration/test_benchmark.py::TestBrokerCorpus::test_at_least_one_cross_page_table PASSED [ 50%]
+tests/integration/test_benchmark.py::TestBenchmarkEvaluation::test_benchmark_skips_empty_corpus PASSED [ 62%]
+tests/integration/test_benchmark.py::TestBenchmarkEvaluation::test_benchmark_produces_report PASSED [ 75%]
+tests/integration/test_benchmark.py::TestBenchmarkEvaluation::test_benchmark_scores_in_range PASSED [ 87%]
+tests/integration/test_benchmark.py::TestBenchmarkEvaluation::test_benchmark_report_contains_all_fixtures PASSED [100%]
+
+============================== 8 passed in 0.15s ===============================
