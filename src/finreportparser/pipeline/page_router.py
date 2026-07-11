@@ -1,0 +1,82 @@
+from dataclasses import dataclass
+from typing import List, Optional, Union
+
+from finreportparser.types import PageResult, PageClass, QualityMode, ImageRegion, BlockType
+
+@dataclass
+class RouteDecision:
+    run_ocr: bool
+    run_structure: bool
+    run_vlm: bool
+    page_class: PageClass
+
+def classify_page(page: PageResult, images: Optional[List[ImageRegion]] = None) -> PageClass:
+    if images is None:
+        images = []
+        
+    text_blocks = [b for b in page.blocks if b.type == BlockType.TEXT and b.text]
+    full_text = "\n".join(b.text for b in text_blocks).strip()
+    
+    has_text = len(full_text) > 0
+    has_images = len(images) > 0
+    
+    if not has_text and not has_images:
+        return PageClass.BLANK
+        
+    if (page.needs_ocr and has_images) or (not has_text and has_images):
+        return PageClass.SCANNED
+        
+    lines = full_text.split('\n')
+    pipe_count = full_text.count('|')
+    digit_heavy_lines = sum(1 for line in lines if sum(c.isdigit() for c in line) > len(line) * 0.3 and len(line) > 5)
+    
+    if pipe_count > 5 or digit_heavy_lines > 3:
+        return PageClass.TABLE_CANDIDATE
+        
+    chart_keywords = ["图", "图表", "figure", "chart"]
+    has_chart_keyword = any(kw in full_text.lower() for kw in chart_keywords)
+    
+    if has_images and (len(full_text) < 200 or has_chart_keyword):
+        return PageClass.CHART_CANDIDATE
+        
+    if len(full_text) > 200 and not page.needs_ocr and not has_images:
+        return PageClass.TEXT_RICH
+        
+    return PageClass.MIXED
+
+def route_page(page: PageResult, mode: Union[QualityMode, str], images: Optional[List[ImageRegion]] = None) -> RouteDecision:
+    if isinstance(mode, str):
+        mode = QualityMode(mode)
+        
+    page_class = classify_page(page, images)
+    
+    run_ocr = False
+    run_structure = False
+    run_vlm = False
+    
+    if page_class == PageClass.BLANK:
+        pass
+    elif mode == QualityMode.FAST:
+        if page.needs_ocr or page_class == PageClass.SCANNED:
+            run_ocr = True
+    elif mode == QualityMode.BALANCED:
+        if page.needs_ocr or page_class == PageClass.SCANNED:
+            run_ocr = True
+        if page_class == PageClass.TABLE_CANDIDATE:
+            run_structure = True
+        if page_class == PageClass.CHART_CANDIDATE:
+            run_vlm = True
+    elif mode == QualityMode.MAX_QUALITY:
+        if page.needs_ocr or page_class in (PageClass.SCANNED, PageClass.MIXED, PageClass.CHART_CANDIDATE, PageClass.TABLE_CANDIDATE):
+            run_ocr = True
+        if page_class in (PageClass.TABLE_CANDIDATE, PageClass.MIXED):
+            run_structure = True
+        if page_class in (PageClass.CHART_CANDIDATE, PageClass.MIXED):
+            run_vlm = True
+            
+    return RouteDecision(
+        run_ocr=run_ocr,
+        run_structure=run_structure,
+        run_vlm=run_vlm,
+        page_class=page_class
+    )
