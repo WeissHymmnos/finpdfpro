@@ -1,6 +1,4 @@
 import pytest
-from pathlib import Path
-import tempfile
 import fitz
 
 from finreportparser.config import load_config
@@ -75,3 +73,68 @@ def test_gc_called(synthetic_pdf, tmp_path, monkeypatch):
     parse_pdf(synthetic_pdf, config)
     
     assert called
+
+def test_render_full_page_cached_when_both_active(synthetic_pdf, tmp_path, monkeypatch):
+    from finreportparser.pipeline.page_router import RouteDecision
+    from finreportparser.types import PageClass
+    from finreportparser.extract.pdf_images import render_full_page
+    
+    monkeypatch.setattr(
+        "finreportparser.pipeline.orchestrator.route_page",
+        lambda *args, **kwargs: RouteDecision(
+            run_ocr=True,
+            run_structure=True,
+            run_vlm=False,
+            page_class=PageClass.MIXED
+        )
+    )
+    
+    class MockPaddleOcrEngine:
+        def __init__(self, *args, **kwargs):
+            pass
+        def predict(self, img_bytes):
+            return []
+        def unload(self):
+            pass
+            
+    monkeypatch.setattr(
+        "finreportparser.ocr.paddle_ocr.PaddleOcrEngine",
+        MockPaddleOcrEngine
+    )
+    
+    class MockPaddleStructureExtractor:
+        def __init__(self, *args, **kwargs):
+            pass
+        def extract_table(self, img_bytes):
+            return "mock table"
+        def unload(self):
+            pass
+            
+    monkeypatch.setattr(
+        "finreportparser.ocr.structure.PaddleStructureExtractor",
+        MockPaddleStructureExtractor
+    )
+    
+    render_count = 0
+    original_render = render_full_page
+    
+    def spy_render_full_page(page, max_edge=768, dpi=150):
+        nonlocal render_count
+        render_count += 1
+        return original_render(page, max_edge=max_edge, dpi=dpi)
+        
+    monkeypatch.setattr(
+        "finreportparser.pipeline.orchestrator.render_full_page",
+        spy_render_full_page
+    )
+    
+    config = load_config(overrides={
+        "mode": "max-quality",
+        "table_backend": "paddle",
+        "out_dir": str(tmp_path / "out"),
+        "resume": False
+    })
+    
+    parse_pdf(synthetic_pdf, config)
+    
+    assert render_count == 1

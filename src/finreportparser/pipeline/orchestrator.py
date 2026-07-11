@@ -88,12 +88,19 @@ def parse_pdf(
             ocr_blocks = None
             table_blocks = None
             
+            rendered_page_bytes = None
+            def get_rendered_page():
+                nonlocal rendered_page_bytes
+                if rendered_page_bytes is None:
+                    rendered_page_bytes = render_full_page(page, max_edge=config.image_max_edge)
+                return rendered_page_bytes
+            
             if decision.run_ocr:
                 try:
                     from finreportparser.ocr.paddle_ocr import PaddleOcrEngine
                     engine = PaddleOcrEngine(enable_hpi=config.enable_hpi)
                     try:
-                        img_bytes = render_full_page(page, max_edge=config.image_max_edge)
+                        img_bytes = get_rendered_page()
                         lines = engine.predict(img_bytes)
                         ocr_blocks = ocr_lines_to_blocks(lines)
                     finally:
@@ -112,7 +119,7 @@ def parse_pdf(
                         from finreportparser.ocr.structure import PaddleStructureExtractor
                         extractor = PaddleStructureExtractor()
                     try:
-                        img_bytes = render_full_page(page, max_edge=config.image_max_edge)
+                        img_bytes = get_rendered_page()
                         gfm = extractor.extract_table(img_bytes)
                         if gfm.strip():
                             table_blocks = [PageBlock(type=BlockType.TABLE, text=gfm)]
@@ -148,7 +155,9 @@ def parse_pdf(
                                     mermaid_candidates = vlm.diagram_to_mermaid_candidates(img_bytes)
                                     for code in mermaid_candidates:
                                         from finreportparser.fusion.mermaid import mermaid_or_fallback
-                                        valid_code, fallback = mermaid_or_fallback(code, "Failed to generate valid Mermaid diagram.")
+                                        valid_code, fallback = mermaid_or_fallback(
+                                            code, "Failed to generate valid Mermaid diagram."
+                                        )
                                         if valid_code:
                                             page_result.blocks.append(PageBlock(
                                                 type=BlockType.MERMAID,
@@ -220,4 +229,10 @@ def parse_pdf_to_files(
         
     doc = parse_pdf(pdf_path, config, out_dir=out_dir, resume=resume)
     
-    return write_document(doc, out_dir=out_dir, stem=Path(pdf_path).stem, sidecar=config.sidecar, pdf_path=Path(pdf_path))
+    return write_document(
+        doc,
+        out_dir=out_dir,
+        stem=Path(pdf_path).stem,
+        sidecar=config.sidecar,
+        pdf_path=Path(pdf_path),
+    )
