@@ -1,0 +1,42 @@
+Task 12: Reading-order reconstruct — Evidence
+=============================================
+
+Module: src/finreportparser/pipeline/reconstruct.py
+Tests: tests/unit/test_reconstruct.py (11 passed)
+
+API:
+  - sort_blocks_reading_order(blocks) -> sorted by (round(y0/10)*10, x0)
+  - merge_page_content(text, ocr, table, image) -> merged + sorted
+  - reconstruct_document_pages(pages) -> re-sorted PageResult list
+
+Test: test_sort_basic_y_order
+  Blocks: A(y=10), table(y=100), B(y=200)
+  Input order: [B, table, A]
+  Output order: [A, table, B]  ✓
+
+Test: test_sort_multi_column_x_within_y_band
+  Blocks: L(y=10,x=0), R(y=10,x=300), D(y=50,x=0)
+  Input order: [D, R, L]
+  Output order: [L, R, D]  ✓ (same y-band → sorted by x0)
+
+Test: test_sort_y_band_rounding
+  Blocks: A(y=12), B(y=18) — both round to y-band 10
+  Output: [A, B]  ✓ (stable within same band)
+
+Test: test_merge_ocr_replaces_text_when_no_text
+  text_blocks=[], ocr_blocks=[OCR(y=10)], table_blocks=[table(y=100)]
+  Output: [OCR, table]  ✓ (OCR used when no text blocks)
+
+Test: test_merge_prefers_text_when_both_present
+  text_blocks=[TEXT], ocr_blocks=[OCR]
+  Output: [TEXT]  ✓ (text preferred over OCR when both present)
+
+Test: test_reconstruct_document_pages_resorts
+  Page blocks: [B(y=200), A(y=10), table(y=100)]
+  Output: [A, table, B]  ✓
+
+Test: test_reconstruct_does_not_mutate_input
+  Original page blocks order preserved after call  ✓
+
+pytest result: 11 passed in 0.09s
+lsp_diagnostics: clean (no errors/warnings)

@@ -1,0 +1,117 @@
+from finreportparser.types import (
+    BBox,
+    BlockType,
+    PageBlock,
+    PageClass,
+    PageResult,
+)
+from finreportparser.pipeline.reconstruct import (
+    sort_blocks_reading_order,
+    merge_page_content,
+    reconstruct_document_pages,
+)
+
+
+def _block(btype: BlockType, y0: float, x0: float, text: str = "") -> PageBlock:
+    return PageBlock(
+        type=btype,
+        bbox=BBox(x0=x0, y0=y0, x1=x0 + 50, y1=y0 + 20),
+        text=text,
+    )
+
+
+def test_sort_basic_y_order():
+    a = _block(BlockType.TEXT, y0=10, x0=0, text="A")
+    b = _block(BlockType.TEXT, y0=200, x0=0, text="B")
+    table = _block(BlockType.TABLE, y0=100, x0=0, text="| t |")
+    result = sort_blocks_reading_order([b, table, a])
+    assert [b.text for b in result] == ["A", "| t |", "B"]
+
+
+def test_sort_multi_column_x_within_y_band():
+    left = _block(BlockType.TEXT, y0=10, x0=0, text="L")
+    right = _block(BlockType.TEXT, y0=10, x0=300, text="R")
+    below = _block(BlockType.TEXT, y0=50, x0=0, text="D")
+    result = sort_blocks_reading_order([below, right, left])
+    assert [b.text for b in result] == ["L", "R", "D"]
+
+
+def test_sort_y_band_rounding():
+    a = _block(BlockType.TEXT, y0=12, x0=0, text="A")
+    b = _block(BlockType.TEXT, y0=18, x0=0, text="B")
+    result = sort_blocks_reading_order([b, a])
+    assert [blk.text for blk in result] == ["A", "B"]
+
+
+def test_sort_blocks_without_bbox_at_end():
+    with_bbox = _block(BlockType.TEXT, y0=10, x0=0, text="has")
+    no_bbox = PageBlock(type=BlockType.TEXT, text="no-bbox")
+    result = sort_blocks_reading_order([no_bbox, with_bbox])
+    assert [b.text for b in result] == ["has", "no-bbox"]
+
+
+def test_merge_text_tables_images():
+    text = _block(BlockType.TEXT, y0=10, x0=0, text="T")
+    table = _block(BlockType.TABLE, y0=100, x0=0, text="| t |")
+    image = _block(BlockType.IMAGE, y0=200, x0=0, text="[img]")
+    result = merge_page_content([text], table_blocks=[table], image_placeholders=[image])
+    assert [b.text for b in result] == ["T", "| t |", "[img]"]
+
+
+def test_merge_ocr_replaces_text_when_no_text():
+    ocr = _block(BlockType.TEXT, y0=10, x0=0, text="OCR")
+    table = _block(BlockType.TABLE, y0=100, x0=0, text="| t |")
+    result = merge_page_content([], ocr_blocks=[ocr], table_blocks=[table])
+    assert [b.text for b in result] == ["OCR", "| t |"]
+
+
+def test_merge_prefers_text_when_both_present():
+    text = _block(BlockType.TEXT, y0=10, x0=0, text="TEXT")
+    ocr = _block(BlockType.TEXT, y0=10, x0=0, text="OCR")
+    result = merge_page_content([text], ocr_blocks=[ocr])
+    assert [b.text for b in result] == ["TEXT"]
+
+
+def test_merge_empty_inputs():
+    assert merge_page_content([]) == []
+
+
+def test_reconstruct_document_pages_resorts():
+    page = PageResult(
+        page_num=1,
+        blocks=[
+            _block(BlockType.TEXT, y0=200, x0=0, text="B"),
+            _block(BlockType.TEXT, y0=10, x0=0, text="A"),
+            _block(BlockType.TABLE, y0=100, x0=0, text="| t |"),
+        ],
+        classification=PageClass.TEXT_RICH,
+        needs_ocr=False,
+        width=612,
+        height=792,
+    )
+    result = reconstruct_document_pages([page])
+    assert len(result) == 1
+    assert [b.text for b in result[0].blocks] == ["A", "| t |", "B"]
+    assert result[0].page_num == 1
+    assert result[0].classification == PageClass.TEXT_RICH
+    assert result[0].width == 612
+
+
+def test_reconstruct_does_not_mutate_input():
+    page = PageResult(
+        page_num=1,
+        blocks=[
+            _block(BlockType.TEXT, y0=200, x0=0, text="B"),
+            _block(BlockType.TEXT, y0=10, x0=0, text="A"),
+        ],
+    )
+    reconstruct_document_pages([page])
+    assert [b.text for b in page.blocks] == ["B", "A"]
+
+
+def test_reconstruct_multiple_pages():
+    p1 = PageResult(page_num=1, blocks=[_block(BlockType.TEXT, y0=50, x0=0, text="p1b")])
+    p2 = PageResult(page_num=2, blocks=[_block(BlockType.TEXT, y0=10, x0=0, text="p2a")])
+    result = reconstruct_document_pages([p2, p1])
+    assert result[0].page_num == 2
+    assert result[1].page_num == 1

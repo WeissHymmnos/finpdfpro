@@ -51,3 +51,11 @@
 - YAML frontmatter can be generated using `pyyaml`'s `safe_dump` with `allow_unicode=True` to preserve Chinese characters.
 - Pydantic v2 models can be serialized to JSON using `model_dump_json(indent=2)` for pretty-printed output.
 - Output files should be written to directories created dynamically using `Path.mkdir(parents=True, exist_ok=True)` to avoid `FileNotFoundError`.
+- PyMuPDF (fitz) requires `page.insert_font(fontname='cjk', fontbuffer=fitz.Font('cjk').buffer)` to insert Chinese text in synthetic PDFs for testing.
+
+## Task 12 Learnings
+- Reading-order sort key: (round(y0/10)*10, x0) — bands y into 10px rows for multi-column support, x0 breaks ties within a band.
+- Blocks without bbox are placed at end of sorted list (stable, preserves relative order).
+- Merge policy: if ocr_blocks non-empty and text_blocks empty → use OCR; else use text blocks. Tables and images always included.
+- reconstruct_document_pages returns NEW PageResult objects (does not mutate input) — important for cache integrity.
+- Tests run with `PYTHONPATH=src python -m pytest` (package not pip-installed in this env).
