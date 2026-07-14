@@ -1,0 +1,13 @@
+OK    python: 3.12.13
+OK    pymupdf: available
+OK    paddleocr: available
+OK    paddlepaddle: available
+WARN  transformers: not installed (SmolVLM backend unavailable; uv sync --extra smolvlm)
+WARN  llama-server: not on PATH (llamacpp_http sidecar optional)
+OK    free RAM: 23.7 GB
+OK    model_dir: /home/wh/.cache/finreportparser/models
+INFO  openvino: not installed (optional, for accelerated inference)
+INFO  onnxruntime: not installed (optional fallback)
+INFO  HPI: disabled in config
+
+OK    0 issues, 2 warning(s)

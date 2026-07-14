@@ -9,6 +9,7 @@ Commands:
 import importlib
 import importlib.util
 import logging
+import shutil
 import sys
 from pathlib import Path
 
@@ -174,6 +175,28 @@ def doctor() -> None:
         typer.echo("OK    paddleocr: available")
     else:
         typer.echo("WARN  paddleocr: not installed (OCR will be skipped)")
+        warnings += 1
+
+    if importlib.util.find_spec("paddle"):
+        typer.echo("OK    paddlepaddle: available")
+    else:
+        typer.echo(
+            "WARN  paddlepaddle: not installed "
+            "(uv pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/)"
+        )
+        warnings += 1
+
+    if importlib.util.find_spec("transformers"):
+        typer.echo("OK    transformers: available")
+    else:
+        typer.echo("WARN  transformers: not installed (SmolVLM backend unavailable; uv sync --extra smolvlm)")
+        warnings += 1
+
+    llama_server = shutil.which("llama-server")
+    if llama_server:
+        typer.echo(f"OK    llama-server: {llama_server}")
+    else:
+        typer.echo("WARN  llama-server: not on PATH (llamacpp_http sidecar optional)")
         warnings += 1
 
     ram_gb: float | None = None
