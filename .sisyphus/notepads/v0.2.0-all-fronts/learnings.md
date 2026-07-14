@@ -36,3 +36,12 @@
 - T2.5 golden_numbers expanded 29→44 (+15 annual patterns); rules_numbers/fusion green.
 - T2.6 doctor: paddlepaddle OK, transformers WARN, llama-server WARN; exit 0.
 - pytest Wave 2 end: 400 passed, 1 skipped with FLAGS_enable_pir_api=0.
+
+
+## Wave 3 (2026-07-14)
+- T3.1 annual name metric_recall=0.3077 (8/26), value_recall=0.0385 — unit scale mismatches dominate (元/百万元/亿元); BYD 0 found under max_pages=10 (GT p.11).
+- T3.2 broker tEDS: fast mean 0.50 (0 tables, text-header fallback) vs balanced mean 0.40 (5 table_blocks). Paddle produces tables; tEDS proxy can drop when GFM headers diverge from GT. KB still table_blocks=27.
+- T3.3 paddle_vl structured desc non-empty on synthetic PNG; smolvlm graceful without transformers; llamacpp mocked (HTTP-only provider).
+- T3.4 test_benchmark.py placeholder removed; 8 passed.
+- T3.5 annual fast --max-pages 10: mean_sec_per_page=0.1366 (all <0.21 s/pg).
+- compute_teds_proxy and ground_truth unchanged.
