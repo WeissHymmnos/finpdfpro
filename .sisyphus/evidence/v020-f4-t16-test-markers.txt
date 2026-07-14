@@ -1,0 +1,15 @@
+=== pytest -m paddle --co -q ===
+tests/test_ocr_paddle.py::test_paddle_ocr_real
+tests/test_ocr_structure.py::test_paddle_structure_real_extraction
+
+2/363 tests collected (361 deselected) in 0.17s
+
+=== pytest -m slow --co -q ===
+tests/vlm/test_sidecar.py::test_real_llama_server_if_available
+
+1/363 tests collected (362 deselected) in 0.19s
+
+=== marker audit ===
+tests/vlm/test_sidecar.py:171:@pytest.mark.slow
+tests/test_ocr_structure.py:79:@pytest.mark.paddle
+tests/test_ocr_paddle.py:17:@pytest.mark.paddle
