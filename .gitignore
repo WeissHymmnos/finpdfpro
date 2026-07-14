@@ -154,6 +154,10 @@ cython_debug/
 /models/
 /smoke_output/
 .cache/
+/data/*
+!/data/annual/
+/data/annual/*
+!/data/annual/pdf-list.txt
 *.pdf
 !tests/fixtures/sample_digital.pdf
 !tests/fixtures/*.pdf
