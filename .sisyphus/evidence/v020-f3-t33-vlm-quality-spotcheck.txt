@@ -1,0 +1,58 @@
+T3.3 — VLM chart description quality spot-check
+Date: 2026-07-14
+FLAGS_enable_pir_api=0
+Image: synthetic 640×400 PNG bar-chart-like crop (/tmp/opencode/t33-chart.png)
+  Labels: years 2020–2023 on X; 100–400 on Y; blue rectangles as bars.
+  (PIL default font — Chinese title may not rasterize; OCR still saw numerals.)
+Raw JSON: .sisyphus/evidence/v020-f3-t33-vlm-raw.json
+No HF model downloads. No VLM provider code changes.
+
+================================================================================
+BACKEND RESULTS
+================================================================================
+
+1) paddle_vl (T1.2 upgraded, real PaddleOCR)
+   available          : True
+   chart_type         : unknown  (keywords 柱状图 not OCR'd from missing CJK font)
+   title              : "400" (first OCR line; synthetic image limitation)
+   description        : "图表，X轴：2020, 2021, 2022, 2023，Y轴：300, 200, 100"
+   data_points        : 8
+   description nonempty: YES  → ACCEPTANCE (paddle_vl non-empty on ≥1 chart)
+
+2) smolvlm (T1.3, no transformers/torch installed)
+   transformers_installed : False
+   description            : "SmolVLM backend unavailable. Chart description not available."
+   graceful               : YES (returns ChartMeta, no crash, no download attempt beyond import)
+
+3) llamacpp_http (T1.4, sidecar not running)
+   Mock client contract documented (provider uses HTTP only; no model_client inject):
+   mock ChartMeta: chart_type=bar, description=
+     "Mock llama-server: bar chart of revenue 2020-2023 rising."
+   Live sidecar: not required for this spot-check; mock path records expected shape.
+
+================================================================================
+OLD HEURISTIC vs NEW STRUCTURED (paddle_vl)
+================================================================================
+Old (pre-T1.2 style keyword join of OCR texts):
+  "400 | 300 | 200 | 100 | 2020 | 2021 | 2022 | 2023"
+
+New (structured _build_structured_description):
+  "图表，X轴：2020, 2021, 2022, 2023，Y轴：300, 200, 100"
+
+Comparison:
+  - Structured output separates axis labels from raw bag-of-OCR tokens.
+  - Includes chart-type Chinese label (图表 / 柱状图 / 折线图 / 饼图 when keywords hit).
+  - More useful for downstream readers than flat " | " joins.
+  - chart_type still depends on keyword heuristics; synthetic image without CJK
+    title text → "unknown" even though geometry looks like a bar chart.
+  - On real annual chart crops with Chinese titles containing 柱/折线/饼, type
+    classification is expected to improve (unit tests cover bar/line/pie keywords).
+
+================================================================================
+ACCEPTANCE
+================================================================================
+  [x] evidence file exists
+  [x] paddle_vl non-empty description on ≥1 chart
+  [x] old heuristic vs new structured comparison documented
+  [x] smolvlm graceful without transformers
+  [x] llamacpp mocked / contract documented

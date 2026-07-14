@@ -1,0 +1,29 @@
+{
+  "paddle_vl": {
+    "available": true,
+    "chart_type": "unknown",
+    "title": "400",
+    "description": "图表，X轴：2020, 2021, 2022, 2023，Y轴：300, 200, 100",
+    "data_points_n": 8,
+    "description_nonempty": true
+  },
+  "heuristic_vs_structured": {
+    "old_keyword_join": "400 | 300 | 200 | 100 | 2020 | 2021 | 2022 | 2023",
+    "new_structured": "图表，X轴：2020, 2021, 2022, 2023，Y轴：300, 200, 100",
+    "chart_type_from_keywords": "unknown",
+    "structured_has_axis_or_data_labels": true
+  },
+  "smolvlm_no_model": {
+    "chart_type": "unknown",
+    "title": "Unknown Chart",
+    "description": "SmolVLM backend unavailable. Chart description not available.",
+    "graceful": true,
+    "transformers_installed": false
+  },
+  "llamacpp_mock": {
+    "ok": true,
+    "note": "LlamaCppHttpProvider signature lacked model_client; documenting mock client contract",
+    "chart_type": "bar",
+    "description": "Mock llama-server: bar chart of revenue 2020-2023 rising."
+  }
+}
