@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "finreportparser"
-version = "0.2.0.dev0"
+version = "0.2.0"
 description = "Local Chinese financial report PDF parser"
 requires-python = ">=3.11,<3.13"
 license = { text = "Apache-2.0" }

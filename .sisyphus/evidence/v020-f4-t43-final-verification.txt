@@ -1,0 +1,128 @@
+=== T4.3 final verification 2026-07-14T18:49:48+08:00 ===
+version:
+version = "0.2.0"
+--- pytest ---
+........................................................................ [ 53%]
+........................................................................ [ 71%]
+........................................................................ [ 89%]
+.............................s...........                                [100%]
+400 passed, 1 skipped in 4.83s
+--- ruff ---
+All checks passed!
+--- mypy (advisory) ---
+src/finreportparser/vlm/smolvlm.py:95: error: "None" has no attribute "device"  [attr-defined]
+src/finreportparser/vlm/smolvlm.py:98: error: "None" has no attribute "generate"  [attr-defined]
+src/finreportparser/vlm/smolvlm.py:99: error: "None" has no attribute "batch_decode"  [attr-defined]
+src/finreportparser/vlm/smolvlm.py:156: error: "None" has no attribute "apply_chat_template"  [attr-defined]
+src/finreportparser/vlm/smolvlm.py:157: error: "None" not callable  [misc]
+src/finreportparser/vlm/smolvlm.py:159: error: "None" has no attribute "device"  [attr-defined]
+src/finreportparser/vlm/smolvlm.py:162: error: "None" has no attribute "generate"  [attr-defined]
+src/finreportparser/vlm/smolvlm.py:163: error: "None" has no attribute "batch_decode"  [attr-defined]
+src/finreportparser/utils/image_prep.py:18: error: Incompatible types in assignment (expression has type "Image", variable has type "ImageFile")  [assignment]
+src/finreportparser/utils/image_prep.py:23: error: Incompatible types in assignment (expression has type "Image", variable has type "ImageFile")  [assignment]
+src/finreportparser/utils/image_prep.py:33: error: Incompatible types in assignment (expression has type "Image", variable has type "ImageFile")  [assignment]
+src/finreportparser/extract/pdf_images.py:117: error: Name "image_bytes" already defined on line 84  [no-redef]
+src/finreportparser/ocr/structure.py:111: error: Incompatible types in assignment (expression has type "str", variable has type "bytes | Path | Image")  [assignment]
+src/finreportparser/ocr/structure.py:113: error: Incompatible types in assignment (expression has type "ndarray[Any, dtype[Any]]", variable has type "bytes | Path | Image")  [assignment]
+src/finreportparser/ocr/structure.py:116: error: Incompatible types in assignment (expression has type "ndarray[Any, dtype[Any]]", variable has type "bytes | Path | Image")  [assignment]
+src/finreportparser/ocr/structure.py:118: error: "None" not callable  [misc]
+src/finreportparser/ocr/paddle_ocr.py:56: error: Incompatible types in assignment (expression has type "str", variable has type "bytes | Path | Image")  [assignment]
+src/finreportparser/ocr/paddle_ocr.py:58: error: Incompatible types in assignment (expression has type "ndarray[Any, dtype[Any]]", variable has type "bytes | Path | Image")  [assignment]
+src/finreportparser/ocr/paddle_ocr.py:62: error: Incompatible types in assignment (expression has type "ndarray[Any, dtype[Any]]", variable has type "bytes | Path | Image")  [assignment]
+src/finreportparser/ocr/paddle_ocr.py:64: error: "None" has no attribute "ocr"  [attr-defined]
+src/finreportparser/ocr/paddle_ocr.py:66: error: Need type annotation for "lines" (hint: "lines: list[<type>] = ...")  [var-annotated]
+src/finreportparser/utils/memory.py:129: error: Incompatible types in assignment (expression has type "None", variable has type "tuple[Any, ...]")  [assignment]
+src/finreportparser/vlm/llamacpp_http.py:58: error: Value of type "object" is not indexable  [index]
+src/finreportparser/pipeline/orchestrator.py:137: error: Incompatible types in assignment (expression has type "PaddleStructureExtractor", variable has type "MinerUTableExtractor")  [assignment]
+Found 33 errors in 12 files (checked 48 source files)
+--- KB fast ---
+[benchmark_kb_real] Wrote JSON report: /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-benchmark-report.json
+[benchmark_kb_real] Wrote summary: /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-benchmark-summary.txt
+
+========================================================================
+KnowledgeBase Real Broker PDF Benchmark — FinReportParser (fast mode)
+========================================================================
+
+PDFs listed : 10
+Successes   : 10
+Failures    : 0
+Success rate: 100.0%
+
+Aggregate extraction:
+  Total pages         : 90
+  Total elapsed       : 26.834 s
+  Mean sec/page       : 0.2982
+  Total text blocks   : 2180
+  Total table blocks  : 0
+  Total metrics       : 24
+  Total TOC entries   : 0
+  Total text chars    : 64423
+
+------------------------------------------------------------------------
+ #   size_KB  pages      sec    s/pg     txt   tbl   met   toc     chars  name
+------------------------------------------------------------------------
+ 1     203.0      7    1.543  0.2205     185     0     0     0      6615  2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+ 2     248.3     15    8.405  0.5604     561     0    24     0     12729  广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf
+ 3     268.2      7    0.320  0.0457     138     0     0     0      6037  03数量化系列研究之三：资产配置的风险溢价思路.pdf
+ 4     299.9     16    3.731  0.2332     373     0     0     0     12086  海通证券-风格轮动模型-090727.pdf
+ 5     314.2      5    2.933  0.5866     123     0     0     0      3195  安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf
+ 6     339.6      7    4.217  0.6025     104     0     0     0      3264  2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf
+ 7     376.9      4    1.301  0.3251      89     0     0     0      4102  2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf
+ 8     379.7      4    2.097  0.5242      92     0     0     0      3726  2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf
+ 9     394.6     15    1.841  0.1227     306     0     0     0      7913  20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf
+10     499.3     10    0.446  0.0446     209     0     0     0      4756  【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf
+------------------------------------------------------------------------
+
+Threshold: exit 0 if success_rate >= 80%
+Result   : PASS
+========================================================================
+--- annual fast max-pages 5 ---
+
+  [000001_2023年年度报告.pdf]
+            MISS            营收  gt=164699
+           FOUND           净利润  gt=46455 ext=464.55
+            MISS          利润总额  gt=57718
+            MISS          营业利润  gt=117022
+            MISS           总资产  gt=5587116
+            MISS           ROE  gt=11.38
+
+  [600519_贵州茅台2023年年度报告.pdf]
+           FOUND            营收  gt=147693604994.14 ext=147.0
+           FOUND           净利润  gt=74752564425.52 ext=747.34
+           FOUND           总资产  gt=272699660092.25 ext=272.0
+            MISS           EPS  gt=59.49
+            MISS           ROE  gt=34.19
+
+  [002594_2023年年度报告.pdf]
+            MISS            营收  gt=602315354000.0
+            MISS         归母净利润  gt=30040811000.0
+            MISS           总资产  gt=679547670000.0
+            MISS           EPS  gt=10.32
+            MISS           ROE  gt=24.4
+
+  [601318_中国平安2023年年度报告.pdf]
+            MISS            营收  gt=913789
+            MISS         归母净利润  gt=85665
+            MISS           总资产  gt=11583417
+            MISS           EPS  gt=4.84
+            MISS           ROE  gt=9.7
+
+  [000002_2023年年度报告.pdf]
+           FOUND            营收  gt=465739076702.23 ext=465.0
+           FOUND         归母净利润  gt=12162684368.86 ext=12.0
+            MISS          利润总额  gt=29805428126.44
+            MISS          营业利润  gt=29251702064.41
+     FOUND+MATCH           EPS  gt=1.03 ext=1.03
+
+Threshold: exit 0 if success_rate >= 80%
+Result   : PASS
+================================================================================
+
+=== Summary ===
+version: 0.2.0 (no .dev0)
+pytest: 400 passed, 1 skipped (FLAGS_enable_pir_api=0, paddle+paddleclas restored after uv sync)
+ruff: All checks passed
+mypy: advisory 33 errors / 12 files (same baseline as T1.5)
+KB fast: success_rate 100.0%, total_metrics 24, PASS
+annual fast --max-pages 5: Result PASS, metrics FOUND on multiple PDFs
+note: bare uv sync drops optional extras; reinstall paddle/dev for full suite

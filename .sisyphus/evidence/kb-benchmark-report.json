@@ -24,14 +24,14 @@
       },
       "toc_entries": 0,
       "quality": {
-        "low_conf_count": 0,
+        "low_conf_count": 4,
         "mermaid_invalid_count": 0,
         "metrics_count": 0,
         "table_sum_warnings": []
       },
-      "total_text_chars": 7964,
-      "elapsed_sec": 0.126,
-      "sec_per_page": 0.018,
+      "total_text_chars": 6615,
+      "elapsed_sec": 1.543,
+      "sec_per_page": 0.2205,
       "error": null
     },
     {
@@ -39,15 +39,16 @@
       "name": "广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf",
       "size_kb": 248.3,
       "pages": 15,
-      "metrics_count": 25,
+      "metrics_count": 24,
       "metric_names_sample": [
         "ROE",
-        "PE"
+        "PE",
+        "净利润"
       ],
       "table_blocks": 0,
-      "text_blocks": 490,
+      "text_blocks": 561,
       "block_counts": {
-        "text": 490,
+        "text": 561,
         "table": 0,
         "image": 0,
         "chart": 0,
@@ -58,14 +59,14 @@
       },
       "toc_entries": 0,
       "quality": {
-        "low_conf_count": 0,
+        "low_conf_count": 69,
         "mermaid_invalid_count": 0,
-        "metrics_count": 25,
+        "metrics_count": 24,
         "table_sum_warnings": []
       },
-      "total_text_chars": 15746,
-      "elapsed_sec": 0.14,
-      "sec_per_page": 0.0094,
+      "total_text_chars": 12729,
+      "elapsed_sec": 8.405,
+      "sec_per_page": 0.5604,
       "error": null
     },
     {
@@ -95,8 +96,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 6037,
-      "elapsed_sec": 0.122,
-      "sec_per_page": 0.0174,
+      "elapsed_sec": 0.32,
+      "sec_per_page": 0.0457,
       "error": null
     },
     {
@@ -107,9 +108,9 @@
       "metrics_count": 0,
       "metric_names_sample": [],
       "table_blocks": 0,
-      "text_blocks": 393,
+      "text_blocks": 373,
       "block_counts": {
-        "text": 393,
+        "text": 373,
         "table": 0,
         "image": 0,
         "chart": 0,
@@ -120,14 +121,14 @@
       },
       "toc_entries": 0,
       "quality": {
-        "low_conf_count": 0,
+        "low_conf_count": 36,
         "mermaid_invalid_count": 0,
         "metrics_count": 0,
         "table_sum_warnings": []
       },
-      "total_text_chars": 15579,
-      "elapsed_sec": 0.171,
-      "sec_per_page": 0.0107,
+      "total_text_chars": 12086,
+      "elapsed_sec": 3.731,
+      "sec_per_page": 0.2332,
       "error": null
     },
     {
@@ -138,9 +139,9 @@
       "metrics_count": 0,
       "metric_names_sample": [],
       "table_blocks": 0,
-      "text_blocks": 82,
+      "text_blocks": 123,
       "block_counts": {
-        "text": 82,
+        "text": 123,
         "table": 0,
         "image": 0,
         "chart": 0,
@@ -151,14 +152,14 @@
       },
       "toc_entries": 0,
       "quality": {
-        "low_conf_count": 0,
+        "low_conf_count": 15,
         "mermaid_invalid_count": 0,
         "metrics_count": 0,
         "table_sum_warnings": []
       },
-      "total_text_chars": 3850,
-      "elapsed_sec": 0.063,
-      "sec_per_page": 0.0127,
+      "total_text_chars": 3195,
+      "elapsed_sec": 2.933,
+      "sec_per_page": 0.5866,
       "error": null
     },
     {
@@ -169,9 +170,9 @@
       "metrics_count": 0,
       "metric_names_sample": [],
       "table_blocks": 0,
-      "text_blocks": 801,
+      "text_blocks": 104,
       "block_counts": {
-        "text": 801,
+        "text": 104,
         "table": 0,
         "image": 0,
         "chart": 0,
@@ -182,14 +183,14 @@
       },
       "toc_entries": 0,
       "quality": {
-        "low_conf_count": 0,
+        "low_conf_count": 25,
         "mermaid_invalid_count": 0,
         "metrics_count": 0,
         "table_sum_warnings": []
       },
-      "total_text_chars": 10774,
-      "elapsed_sec": 0.085,
-      "sec_per_page": 0.0122,
+      "total_text_chars": 3264,
+      "elapsed_sec": 4.217,
+      "sec_per_page": 0.6025,
       "error": null
     },
     {
@@ -200,9 +201,9 @@
       "metrics_count": 0,
       "metric_names_sample": [],
       "table_blocks": 0,
-      "text_blocks": 139,
+      "text_blocks": 89,
       "block_counts": {
-        "text": 139,
+        "text": 89,
         "table": 0,
         "image": 0,
         "chart": 0,
@@ -213,14 +214,14 @@
       },
       "toc_entries": 0,
       "quality": {
-        "low_conf_count": 0,
+        "low_conf_count": 6,
         "mermaid_invalid_count": 0,
         "metrics_count": 0,
         "table_sum_warnings": []
       },
-      "total_text_chars": 4815,
-      "elapsed_sec": 0.068,
-      "sec_per_page": 0.017,
+      "total_text_chars": 4102,
+      "elapsed_sec": 1.301,
+      "sec_per_page": 0.3251,
       "error": null
     },
     {
@@ -250,8 +251,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 3726,
-      "elapsed_sec": 1.972,
-      "sec_per_page": 0.493,
+      "elapsed_sec": 2.097,
+      "sec_per_page": 0.5242,
       "error": null
     },
     {
@@ -262,9 +263,9 @@
       "metrics_count": 0,
       "metric_names_sample": [],
       "table_blocks": 0,
-      "text_blocks": 300,
+      "text_blocks": 306,
       "block_counts": {
-        "text": 300,
+        "text": 306,
         "table": 0,
         "image": 0,
         "chart": 0,
@@ -275,14 +276,14 @@
       },
       "toc_entries": 0,
       "quality": {
-        "low_conf_count": 0,
+        "low_conf_count": 5,
         "mermaid_invalid_count": 0,
         "metrics_count": 0,
         "table_sum_warnings": []
       },
-      "total_text_chars": 8737,
-      "elapsed_sec": 0.484,
-      "sec_per_page": 0.0322,
+      "total_text_chars": 7913,
+      "elapsed_sec": 1.841,
+      "sec_per_page": 0.1227,
       "error": null
     },
     {
@@ -312,8 +313,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 4756,
-      "elapsed_sec": 0.196,
-      "sec_per_page": 0.0196,
+      "elapsed_sec": 0.446,
+      "sec_per_page": 0.0446,
       "error": null
     }
   ],
@@ -323,12 +324,12 @@
     "failures": 0,
     "success_rate": 1.0,
     "total_pages": 90,
-    "total_elapsed_sec": 3.427,
-    "mean_sec_per_page": 0.0381,
-    "total_metrics": 25,
-    "total_text_chars": 81984,
+    "total_elapsed_sec": 26.834,
+    "mean_sec_per_page": 0.2982,
+    "total_metrics": 24,
+    "total_text_chars": 64423,
     "total_table_blocks": 0,
-    "total_text_blocks": 2829,
+    "total_text_blocks": 2180,
     "total_toc_entries": 0,
     "failed_files": []
   }
