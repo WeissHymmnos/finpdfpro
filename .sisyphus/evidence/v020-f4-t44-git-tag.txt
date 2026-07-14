@@ -1,0 +1,23 @@
+T4.4 git tag evidence
+date: 2026-07-14T18:50:40+08:00
+tag -l:
+v0.2.0
+--- show ---
+tag v0.2.0
+Tagger: WeissHymmnos <weisshymmnos@proton.me>
+Date:   Tue Jul 14 18:50:40 2026 +0800
+
+FinReportParser v0.2.0 — annual corpus, Paddle tables, multi-backend VLM, release polish
+
+commit abbb8eca7c2967575aa0243c92db4cf434397f8f
+Author: WeissHymmnos <weisshymmnos@proton.me>
+Date:   Tue Jul 14 18:50:40 2026 +0800
+
+    chore(release): bump version to 0.2.0 + final verification (400 tests, ruff clean)
+    
+    Ultraworked with [Sisyphus](https://github.com/code-yeongyu/oh-my-openagent)
+    
+    Co-authored-by: Sisyphus <clio-agent@sisyphuslabs.ai>
+--- evidence count ---
+44
+summary: exists
