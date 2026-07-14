@@ -2,7 +2,7 @@
 
 FinReportParser is a CPU-first local Chinese financial research report PDF batch parser. It runs efficiently on standard laptops like a ThinkPad.
 
-This project is currently in MVP status. The text extraction and OCR pipeline are fully functional. The VLM integration is stubbed, and PaddleOCR is optional.
+**v0.2.0** is an internal milestone: text/OCR pipeline, optional Paddle table structure, multi-backend VLM chart understanding, and annual-report benchmarks. Not a PyPI release.
 
 ## Installation
 
@@ -12,39 +12,50 @@ Use `uv` to manage dependencies and install the package.
 # Install core package
 uv sync
 
-# Install with optional extras
-uv sync --extra vlm --extra mineru --extra openvino
+# Optional extras
+uv sync --extra vlm --extra mineru --extra openvino --extra smolvlm --extra paddle
 ```
 
-### PaddlePaddle CPU Installation Note
+### PaddlePaddle CPU (optional)
 
-To run the OCR and table structure extraction on CPU, install the CPU version of PaddlePaddle from the official Paddle index:
+Paddle is **optional** (lazy import). For OCR and PP-StructureV3 table extraction:
 
 ```bash
 uv pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
+uv sync --extra paddle
 ```
 
-## Doctor Command
+On Paddle 3.2.0 with legacy model files, set:
 
-Verify your environment setup and check for missing dependencies:
+```bash
+export FLAGS_enable_pir_api=0
+```
+
+### SmolVLM (optional)
+
+```bash
+uv sync --extra smolvlm
+```
+
+Downloads `HuggingFaceTB/SmolVLM-256M-Instruct` on first use (lazy).
+
+## Doctor Command
 
 ```bash
 uv run finreportparser doctor
 ```
 
-This command checks Python version, imports, free RAM, model directories, and OpenVINO/ONNX availability.
+Checks Python, PyMuPDF, paddleocr/paddlepaddle, transformers (SmolVLM), `llama-server` on PATH, free RAM, model_dir, OpenVINO/ONNX, and HPI config. Missing optional deps are warnings (exit 0).
 
 ## Model Management
 
-Models are downloaded lazily by default when first used. You can pre-download them using the provided script:
+Models download lazily on first use. Pre-download:
 
 ```bash
 ./scripts/download_models.sh --dry-run
 ```
 
 ## Smoke Testing
-
-You can run a smoke test on a real sample PDF to verify the pipeline:
 
 ```bash
 ./scripts/smoke_real_sample.py
@@ -64,36 +75,91 @@ uv run finreportparser parse path/to/report.pdf --mode balanced --out ./output
 uv run finreportparser batch path/to/dir --mode fast --out ./output
 ```
 
-### Environment Variables
+### VLM backend
 
-You can configure the default directory for sample PDFs using the following environment variable:
+```bash
+uv run finreportparser parse report.pdf --mode max-quality --vlm-backend paddle_vl
+# backends: none | paddle_vl | smolvlm | llamacpp_http
+```
+
+### Environment Variables
 
 ```bash
 export FINREPORTPARSER_SAMPLE_DIR="path/to/samples"
+export FLAGS_enable_pir_api=0   # Paddle 3.2.0 + legacy structure models
 ```
 
 ## Quality Modes
 
-We support three processing modes to balance speed and quality:
+See [docs/quality_modes.md](docs/quality_modes.md). Summary:
 
-*   `--fast`: PyMuPDF text extraction only. Skips OCR and VLM. Best for digital PDFs.
-*   `--balanced`: Hybrid extraction. Uses PyMuPDF text extraction, falls back to PaddleOCR for scanned pages or garbled text, and runs table structure extraction.
-*   `--max-quality`: Full pipeline. Enables advanced table backends like MinerU and VLM processing for charts.
+| Mode | Text | OCR | Tables | VLM |
+| :--- | :--- | :--- | :--- | :--- |
+| `fast` | PyMuPDF | off | text heuristics | off |
+| `balanced` | PyMuPDF + garbled detect | PaddleOCR when needed | PP-StructureV3 (if Paddle installed) | off by default |
+| `max-quality` | same as balanced | same | Paddle and/or MinerU (optional) | chart backends via `--vlm-backend` |
 
-### Local VLM (paddle_vl)
+Use the CLI flag form **`max-quality`** (hyphen), not `max_quality`.
 
-Use `--vlm-backend paddle_vl` to run chart understanding locally via PaddleOCR — no cloud model or llama-server required. It runs OCR on chart image crops and infers chart type (bar/line/pie) from detected text keywords. Requires `paddleocr` installed (see PaddlePaddle CPU note above).
+## VLM backends
+
+| Backend | Role | Requirements |
+| :--- | :--- | :--- |
+| `none` | No chart understanding | — |
+| `paddle_vl` | OCR crops + structured chart description (type, layout-aware text) | paddleocr / Paddle |
+| `smolvlm` | Lazy HF Hub SmolVLM-256M | `uv sync --extra smolvlm` |
+| `llamacpp_http` | HTTP client to local OpenAI-compatible server | external `llama-server` + GGUF (e.g. MiniCPM-V) |
+
+`paddle_vl` needs no cloud API or llama-server. `smolvlm` and `llama-server` degrade gracefully if missing.
+
+## Benchmarks
+
+### Strategy / KB corpus
+
+```bash
+FLAGS_enable_pir_api=0 uv run python scripts/benchmark_kb_real.py --mode fast
+FLAGS_enable_pir_api=0 uv run python scripts/benchmark_kb_real.py --mode balanced
+```
+
+Indicative v0.2.0 numbers: KB **balanced** with Paddle → **table_blocks total 27** across the suite; **fast** success_rate ≥ 0.80.
+
+### Annual-report corpus
+
+Download (cninfo public API; PDFs gitignored under `data/annual/`):
+
+```bash
+uv run python scripts/download_annual_reports.py
+# or --dry-run
+```
+
+Benchmark (ground truth: `data/annual/ground_truth.json`):
+
+```bash
+uv run python scripts/benchmark_annual.py --mode fast
+uv run python scripts/benchmark_annual.py --mode fast --max-pages 5
+FLAGS_enable_pir_api=0 uv run python scripts/benchmark_annual.py --mode balanced --max-pages 10
+```
+
+Honest metrics (Wave 3): annual **name** metric_recall ≈ **0.31** (8/26); value recall much lower due to unit/scale (元 / 百万元 / 亿元). max-quality path needs MinerU (`magic-pdf`) for the full advanced table route; mode naming ValidationError is fixed.
 
 ## Memory Co-residency Matrix
 
-To run safely on a 16GB RAM machine, we enforce strict memory limits. We never load multiple heavy models at the same time.
+To run safely on a 16GB RAM machine, heavy models are not co-resident.
 
 | Page Class | Allowed in RAM | Workers |
 | :--- | :--- | :--- |
 | Text-only / light OCR | PyMuPDF + PP-OCRv6_small | 2 |
 | Table structure | PyMuPDF + PP-StructureV3 | 1 |
-| VLM chart/flow | PyMuPDF + llama-server sidecar | 2 (VLM shared) |
+| VLM chart/flow | PyMuPDF + llama-server sidecar (or paddle_vl / smolvlm) | 2 (VLM shared) |
 | MinerU table | MinerU subprocess | 1 |
+
+## Development
+
+```bash
+FLAGS_enable_pir_api=0 uv run pytest tests/ -q
+uv run ruff check src/finreportparser/
+uv run mypy src/finreportparser/ --ignore-missing-imports   # advisory
+```
 
 ## License
 
