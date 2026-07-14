@@ -1,0 +1,205 @@
+{
+  "mode": "max-quality",
+  "max_pages": 5,
+  "list_file": "/home/wh/Documents/finpdfpro/data/annual/pdf-list.txt",
+  "ground_truth_file": "/home/wh/Documents/finpdfpro/data/annual/ground_truth.json",
+  "out_dir": "/tmp/opencode/annual-bench-out/max-quality",
+  "results": [
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/000001_2023年年度报告.pdf",
+      "name": "000001_2023年年度报告.pdf",
+      "size_kb": 5529.0,
+      "pages": 0,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 0,
+      "block_counts": {},
+      "toc_entries": 0,
+      "quality": null,
+      "total_text_chars": 0,
+      "elapsed_sec": 3.551,
+      "sec_per_page": 0.0,
+      "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.",
+      "max_pages": 5,
+      "error_traceback": "Traceback (most recent call last):\n  File \"/home/wh/Documents/finpdfpro/scripts/benchmark_annual.py\", line 226, in parse_single_pdf\n    doc = parse_pdf(actual_pdf_path, config=config, out_dir=per_pdf_out, resume=False)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/pipeline/orchestrator.py\", line 134, in parse_pdf\n    extractor = MinerUTableExtractor()\n                ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/ocr/mineru_backend.py\", line 17, in __init__\n    raise RuntimeError(\nRuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.\n",
+      "gt_comparison": null
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/600519_贵州茅台2023年年度报告.pdf",
+      "name": "600519_贵州茅台2023年年度报告.pdf",
+      "size_kb": 3480.3,
+      "pages": 0,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 0,
+      "block_counts": {},
+      "toc_entries": 0,
+      "quality": null,
+      "total_text_chars": 0,
+      "elapsed_sec": 0.65,
+      "sec_per_page": 0.0,
+      "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.",
+      "max_pages": 5,
+      "error_traceback": "Traceback (most recent call last):\n  File \"/home/wh/Documents/finpdfpro/scripts/benchmark_annual.py\", line 226, in parse_single_pdf\n    doc = parse_pdf(actual_pdf_path, config=config, out_dir=per_pdf_out, resume=False)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/pipeline/orchestrator.py\", line 134, in parse_pdf\n    extractor = MinerUTableExtractor()\n                ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/ocr/mineru_backend.py\", line 17, in __init__\n    raise RuntimeError(\nRuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.\n",
+      "gt_comparison": null
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/002594_2023年年度报告.pdf",
+      "name": "002594_2023年年度报告.pdf",
+      "size_kb": 9412.2,
+      "pages": 5,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 114,
+      "block_counts": {
+        "text": 114,
+        "table": 0,
+        "image": 0,
+        "chart": 1,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 4330,
+      "elapsed_sec": 1.356,
+      "sec_per_page": 0.2713,
+      "error": null,
+      "max_pages": 5,
+      "gt_comparison": {
+        "gt_count": 5,
+        "found_count": 0,
+        "value_matched_count": 0,
+        "details": [
+          {
+            "gt_name": "营收",
+            "gt_value": 602315354000.0,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "归母净利润",
+            "gt_value": 30040811000.0,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "总资产",
+            "gt_value": 679547670000.0,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "EPS",
+            "gt_value": 10.32,
+            "gt_unit": "元/股",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "ROE",
+            "gt_value": 24.4,
+            "gt_unit": "%",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          }
+        ]
+      }
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/601318_中国平安2023年年度报告.pdf",
+      "name": "601318_中国平安2023年年度报告.pdf",
+      "size_kb": 7056.1,
+      "pages": 0,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 0,
+      "block_counts": {},
+      "toc_entries": 0,
+      "quality": null,
+      "total_text_chars": 0,
+      "elapsed_sec": 5.75,
+      "sec_per_page": 0.0,
+      "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.",
+      "max_pages": 5,
+      "error_traceback": "Traceback (most recent call last):\n  File \"/home/wh/Documents/finpdfpro/scripts/benchmark_annual.py\", line 226, in parse_single_pdf\n    doc = parse_pdf(actual_pdf_path, config=config, out_dir=per_pdf_out, resume=False)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/pipeline/orchestrator.py\", line 134, in parse_pdf\n    extractor = MinerUTableExtractor()\n                ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/ocr/mineru_backend.py\", line 17, in __init__\n    raise RuntimeError(\nRuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.\n",
+      "gt_comparison": null
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/000002_2023年年度报告.pdf",
+      "name": "000002_2023年年度报告.pdf",
+      "size_kb": 10742.1,
+      "pages": 0,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 0,
+      "block_counts": {},
+      "toc_entries": 0,
+      "quality": null,
+      "total_text_chars": 0,
+      "elapsed_sec": 3.893,
+      "sec_per_page": 0.0,
+      "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.",
+      "max_pages": 5,
+      "error_traceback": "Traceback (most recent call last):\n  File \"/home/wh/Documents/finpdfpro/scripts/benchmark_annual.py\", line 226, in parse_single_pdf\n    doc = parse_pdf(actual_pdf_path, config=config, out_dir=per_pdf_out, resume=False)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/pipeline/orchestrator.py\", line 134, in parse_pdf\n    extractor = MinerUTableExtractor()\n                ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wh/Documents/finpdfpro/src/finreportparser/ocr/mineru_backend.py\", line 17, in __init__\n    raise RuntimeError(\nRuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.\n",
+      "gt_comparison": null
+    }
+  ],
+  "aggregate": {
+    "total_pdfs": 5,
+    "successes": 1,
+    "failures": 4,
+    "success_rate": 0.2,
+    "total_pages": 5,
+    "total_elapsed_sec": 1.356,
+    "mean_sec_per_page": 0.2712,
+    "total_metrics": 0,
+    "total_text_chars": 4330,
+    "total_table_blocks": 0,
+    "total_text_blocks": 114,
+    "total_toc_entries": 0,
+    "gt_total_metrics": 5,
+    "gt_found_count": 0,
+    "gt_value_matched_count": 0,
+    "gt_found_rate": 0.0,
+    "gt_value_match_rate": 0.0,
+    "failed_files": [
+      {
+        "name": "000001_2023年年度报告.pdf",
+        "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend."
+      },
+      {
+        "name": "600519_贵州茅台2023年年度报告.pdf",
+        "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend."
+      },
+      {
+        "name": "601318_中国平安2023年年度报告.pdf",
+        "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend."
+      },
+      {
+        "name": "000002_2023年年度报告.pdf",
+        "error": "RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend."
+      }
+    ]
+  }
+}

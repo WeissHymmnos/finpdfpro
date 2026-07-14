@@ -1,0 +1,86 @@
+which: no ccache in (/home/wh/Documents/finpdfpro/.venv/bin:/home/wh/.local/bin:/home/wh/.grok/bin:/home/wh/.local/bin:/home/wh/.local/bin:/home/wh/.local/lib/hyde::/home/wh/.local/bin:/home/wh/.local/bin:/opt/miniconda3/condabin:/home/wh/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/opt/cuda/bin:/usr/lib/jvm/default/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/usr/lib/rustup/bin:/home/wh/.lmstudio/bin)
+[benchmark_kb_real] Loaded 10 PDF paths from /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-pdf-list.txt
+[1/10] Parsing: 2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+    ERROR after 2.395s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[2/10] Parsing: 广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf
+    ERROR after 4.303s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[3/10] Parsing: 03数量化系列研究之三：资产配置的风险溢价思路.pdf
+    ERROR after 3.146s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[4/10] Parsing: 海通证券-风格轮动模型-090727.pdf
+    ERROR after 3.062s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[5/10] Parsing: 安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf
+    ERROR after 1.749s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[6/10] Parsing: 2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf
+    ERROR after 4.129s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[7/10] Parsing: 2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf
+    ERROR after 2.815s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[8/10] Parsing: 2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf
+    ERROR after 2.468s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[9/10] Parsing: 20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf
+    ERROR after 2.706s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+[10/10] Parsing: 【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf
+    ERROR after 0.976s: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+
+[benchmark_kb_real] Wrote JSON report: /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-benchmark-max-quality-report.json
+[benchmark_kb_real] Wrote summary: /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-benchmark-max-quality-summary.txt
+
+========================================================================
+KnowledgeBase Real Broker PDF Benchmark — FinReportParser (max-quality mode)
+========================================================================
+
+PDFs listed : 10
+Successes   : 0
+Failures    : 10
+Success rate: 0.0%
+
+Aggregate extraction:
+  Total pages         : 0
+  Total elapsed       : 0 s
+  Mean sec/page       : 0.0
+  Total text blocks   : 0
+  Total table blocks  : 0
+  Total metrics       : 0
+  Total TOC entries   : 0
+  Total text chars    : 0
+
+------------------------------------------------------------------------
+ #   size_KB  pages      sec    s/pg     txt   tbl   met   toc     chars  name
+------------------------------------------------------------------------
+ 1     203.0    ERR    2.395       -       -     -     -     -         -  2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 2     248.3    ERR    4.303       -       -     -     -     -         -  广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 3     268.2    ERR    3.146       -       -     -     -     -         -  03数量化系列研究之三：资产配置的风险溢价思路.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 4     299.9    ERR    3.062       -       -     -     -     -         -  海通证券-风格轮动模型-090727.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 5     314.2    ERR    1.749       -       -     -     -     -         -  安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 6     339.6    ERR    4.129       -       -     -     -     -         -  2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 7     376.9    ERR    2.815       -       -     -     -     -         -  2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 8     379.7    ERR    2.468       -       -     -     -     -         -  2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+ 9     394.6    ERR    2.706       -       -     -     -     -         -  20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+10     499.3    ERR    0.976       -       -     -     -     -         -  【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf
+     -> RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+------------------------------------------------------------------------
+
+Failures:
+  - 2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 03数量化系列研究之三：资产配置的风险溢价思路.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 海通证券-风格轮动模型-090727.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+  - 【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf: RuntimeError: MinerU (magic-pdf) is not installed or not in PATH. Please install it with `uv pip install magic-pdf` or use the paddle backend.
+
+Threshold: exit 0 if success_rate >= 80%
+Result   : FAIL
+========================================================================
+EXIT:1
