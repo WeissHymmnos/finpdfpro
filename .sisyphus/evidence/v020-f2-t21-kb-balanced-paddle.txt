@@ -1,0 +1,118 @@
+which: no ccache in (/home/wh/Documents/finpdfpro/.venv/bin:/home/wh/.local/bin:/home/wh/.grok/bin:/home/wh/.local/bin:/home/wh/.local/bin:/home/wh/.local/lib/hyde::/home/wh/.local/bin:/home/wh/.local/bin:/opt/miniconda3/condabin:/home/wh/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/opt/cuda/bin:/usr/lib/jvm/default/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/usr/lib/rustup/bin:/home/wh/.lmstudio/bin)
+[benchmark_kb_real] Loaded 10 PDF paths from /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-pdf-list.txt
+[1/10] Parsing: 2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+[2026/07/14 18:40:31] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:40:31] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:40:34] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:40:34] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=7  elapsed=8.563s  sec/pg=1.2233  metrics=0  tables=2  chars=9771
+[2/10] Parsing: 广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf
+[2026/07/14 18:40:41] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:40:41] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:40:44] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:40:44] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:40:47] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:40:47] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:40:50] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:40:50] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:03] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:03] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:09] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:10] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:16] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:16] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:23] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:23] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:25] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:25] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=15  elapsed=48.813s  sec/pg=3.2542  metrics=62  tables=9  chars=24827
+[3/10] Parsing: 03数量化系列研究之三：资产配置的风险溢价思路.pdf
+    OK  pages=7  elapsed=0.406s  sec/pg=0.0579  metrics=0  tables=0  chars=6267
+[4/10] Parsing: 海通证券-风格轮动模型-090727.pdf
+[2026/07/14 18:41:31] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:31] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:33] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:33] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:37] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:37] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:41:40] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:40] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=16  elapsed=17.668s  sec/pg=1.1043  metrics=0  tables=4  chars=18560
+[5/10] Parsing: 安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf
+[2026/07/14 18:41:45] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:45] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=5  elapsed=5.915s  sec/pg=1.1829  metrics=0  tables=1  chars=4976
+[6/10] Parsing: 2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf
+[2026/07/14 18:41:51] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:41:51] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=7  elapsed=14.052s  sec/pg=2.0074  metrics=0  tables=1  chars=7159
+[7/10] Parsing: 2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf
+[2026/07/14 18:42:05] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:05] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:42:10] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:11] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=4  elapsed=9.042s  sec/pg=2.2606  metrics=0  tables=2  chars=8298
+[8/10] Parsing: 2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf
+[2026/07/14 18:42:15] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:15] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:42:19] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:19] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=4  elapsed=8.761s  sec/pg=2.1902  metrics=0  tables=2  chars=6797
+[9/10] Parsing: 20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf
+[2026/07/14 18:42:25] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:25] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:42:27] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:27] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=15  elapsed=6.309s  sec/pg=0.4206  metrics=0  tables=2  chars=10047
+[10/10] Parsing: 【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf
+[2026/07/14 18:42:29] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:30] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:42:31] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:31] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:42:33] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:33] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+[2026/07/14 18:42:35] ppcls WARNING: The current running environment does not support the use of GPU. CPU has been used instead.
+[2026/07/14 18:42:36] ppocr WARNING: When args.layout is false, args.ocr is automatically set to false
+    OK  pages=10  elapsed=7.975s  sec/pg=0.7975  metrics=0  tables=4  chars=7577
+
+[benchmark_kb_real] Wrote JSON report: /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-benchmark-balanced-report.json
+[benchmark_kb_real] Wrote summary: /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-benchmark-balanced-summary.txt
+
+========================================================================
+KnowledgeBase Real Broker PDF Benchmark — FinReportParser (balanced mode)
+========================================================================
+
+PDFs listed : 10
+Successes   : 10
+Failures    : 0
+Success rate: 100.0%
+
+Aggregate extraction:
+  Total pages         : 90
+  Total elapsed       : 127.504 s
+  Mean sec/page       : 1.4167
+  Total text blocks   : 2696
+  Total table blocks  : 27
+  Total metrics       : 62
+  Total TOC entries   : 0
+  Total text chars    : 104279
+
+------------------------------------------------------------------------
+ #   size_KB  pages      sec    s/pg     txt   tbl   met   toc     chars  name
+------------------------------------------------------------------------
+ 1     203.0      7    8.563  1.2233     202     2     0     0      9771  2019-12-25_天风证券_金融工程_海外文献推荐第117期.pdf
+ 2     248.3     15   48.813  3.2542     629     9    62     0     24827  广发多因子系列1 ：风格因子驱动下的行业选择_超配金融地产.pdf
+ 3     268.2      7    0.406  0.0579     138     0     0     0      6267  03数量化系列研究之三：资产配置的风险溢价思路.pdf
+ 4     299.9     16   17.668  1.1043     480     4     0     0     18560  海通证券-风格轮动模型-090727.pdf
+ 5     314.2      5    5.915  1.1829     154     1     0     0      4976  安信证券-机器学习与CTA：商品将受国际局势影响-180505.pdf
+ 6     339.6      7   14.052  2.0074     317     1     0     0      7159  2016-10-18_国信证券_金融工程_单向波动差值择时模型日报.pdf
+ 7     376.9      4    9.042  2.2606     162     2     0     0      8298  2017-09-15_金工动态点评_风险收益一致性模型给出看多信号_华泰证券.pdf
+ 8     379.7      4    8.761  2.1902      92     2     0     0      6797  2016-04-26_招商证券_事件驱动周报2016年第17周：新版调研策略本周表现抗跌.pdf
+ 9     394.6     15    6.309  0.4206     313     2     0     0     10047  20151019-申万宏源-申万大师系列.价值投资篇之十三：罗伯.瑞克超额现金流选股法则.pdf
+10     499.3     10    7.975  0.7975     209     4     0     0      7577  【中信期货金融】沪深300期权规则介绍——专题报告20191113.pdf
+------------------------------------------------------------------------
+
+Threshold: exit 0 if success_rate >= 80%
+Result   : PASS
+========================================================================
+EXIT:0
