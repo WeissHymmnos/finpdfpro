@@ -1,0 +1,76 @@
+T3.1 — Annual-report metric recall analysis
+Date: 2026-07-14
+Sources:
+  - data/annual/ground_truth.json (26 GT metrics across 5 PDFs)
+  - .sisyphus/evidence/v020-annual-benchmark-balanced-max10-report.json (T2.2)
+  - .sisyphus/evidence/v020-annual-benchmark-fast-max10-report.json
+  - .sisyphus/evidence/v020-f12-t22-annual-balanced-report.json (alias of balanced run)
+
+Definitions (from benchmark harness):
+  - name_found (metric_recall proxy): GT metric name matched to an extracted metric
+    (canonicalize) regardless of numeric value.
+  - value_matched: |extracted - gt| / |gt| within 5% tolerance (VALUE_MATCH_TOLERANCE).
+  - metric_precision (value): value_matched / total_extracted_metrics.
+  - Note: max_pages=10; GT pages for several metrics are on page 5–15, so partial
+    page windows can miss some names (especially BYD page 11 summary).
+
+================================================================================
+AGGREGATE (balanced, max_pages=10)
+================================================================================
+  GT metrics total     : 26
+  name_found           : 8
+  value_matched        : 1
+  total extracted      : 31
+  metric_recall (name) : 8/26 = 0.3077  (> 0 — ACCEPTANCE PASS)
+  metric_recall (value): 1/26 = 0.0385
+  metric_precision     : 1/31 = 0.0323  (value-matched / extracted)
+
+  Fast mode (same window): name_found 7/26 = 0.269; value_matched 1/26 = 0.0385
+
+  Conclusion: T1.1 METRIC_NAMES extensions demonstrably fire on real annual PDFs
+  (name recall ~31% balanced). Strict value recall is low primarily due to unit
+  scale mismatches — not missing name patterns alone.
+
+================================================================================
+PER-PDF BREAKDOWN (balanced)
+================================================================================
+PDF                              GT  found  value  extracted  name_recall  notes
+--------------------------------------------------------------------------------
+000001_2023年年度报告.pdf          6      1      0          1       0.167   净利润 found; value 464.55 vs GT 46455 (×100 scale)
+600519_贵州茅台2023年年度报告.pdf   5      3      0         15       0.600   营收/净利润/总资产 found as 147/747/272 vs full 元 figures
+002594_2023年年度报告.pdf          5      0      0          0       0.000   first 10 pages lack summary table metrics (GT on p.11)
+601318_中国平安2023年年度报告.pdf   5      1      0          3       0.200   ROE found ~9.0 vs 9.7; large 百万元 figures missed
+000002_2023年年度报告.pdf          5      3      1         12       0.600   EPS exact match 1.03; 营收/归母净利润 scaled
+
+High recall PDFs: 600519 (0.60), 000002 (0.60)
+Low recall PDFs:  002594 (0.00 under max_pages=10), 000001 (0.17)
+
+================================================================================
+UNIT / SCALE MISMATCH (primary value-recall failure mode)
+================================================================================
+Honest documentation — DO NOT change ground_truth to match output.
+
+Examples (balanced run):
+  000001 净利润:   GT=46455 百万元   ext=464.55     ratio≈0.01   (likely 亿元 vs 百万元)
+  600519 营收:     GT=1.477e11 元    ext=147.0      ratio≈1e-9   (亿元/short form vs 元)
+  600519 净利润:   GT=7.475e10 元    ext=747.34     ratio≈1e-8
+  600519 总资产:   GT=2.727e11 元    ext=272.0      ratio≈1e-9
+  000002 营收:     GT=4.657e11 元    ext=465.0      ratio≈1e-9
+  000002 归母净利润: GT=1.216e10 元  ext=46.39      (wrong sibling / YoY figure)
+  000002 EPS:      GT=1.03 元/股    ext=1.03       MATCH (unit-compatible)
+  601318 ROE:      GT=9.7 %         ext=9.0        near-miss (rounding / alt presentation)
+
+Root causes (analysis only; no code change in T3.1):
+  1. Annual reports use mixed unit systems (元 / 万元 / 百万元 / 亿元) in headers;
+     extractor often captures short display numbers without full unit normalization.
+  2. max_pages=10 truncates before some key summary tables (BYD GT page 11).
+  3. YoY / comparative columns can be preferred over current-year absolute values.
+  4. Name matching works for 营收/净利润/总资产/EPS/ROE aliases from T1.1.
+
+================================================================================
+ACCEPTANCE
+================================================================================
+  [x] metric_recall (name) > 0  → 0.3077
+  [x] per-PDF breakdown included
+  [x] analysis file written (this document)
+  Ground truth NOT modified. metrics.py NOT modified.
