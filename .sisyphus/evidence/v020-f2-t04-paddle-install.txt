@@ -1,0 +1,42 @@
+# v0.2.0-f2-t04-paddle-install
+date: Tue Jul 14 2026
+paddle_installed: true
+paddle_version: 3.2.0
+paddleocr_installed: true
+paddleocr_version: 2.10.0
+
+dependencies:
+  numpy: 1.26.4
+  opencv-python: 4.10.0
+  scipy: 1.13.1
+
+doctor_output: |
+  OK    python: 3.12.13
+  OK    pymupdf: available
+  OK    paddleocr: available
+  OK    free RAM: 24.0 GB
+  OK    model_dir: /home/wh/.cache/finreportparser/models
+  INFO  openvino: not installed (optional, for accelerated inference)
+  INFO  onnxruntime: not installed (optional fallback)
+  INFO  HPI: disabled in config
+
+  OK    0 issues, 0 warning(s)
+
+pytest_not_paddle:
+  command: uv run pytest tests/ -m "not paddle" -q --tb=no
+  output: 347 passed, 2 deselected in 2.99s
+
+pytest_paddle:
+  command: FLAGS_enable_pir_api=0 uv run pytest tests/ -m "paddle" -q --tb=no
+  output: 2 passed, 347 deselected in 1.82s
+
+pytest_all:
+  command: FLAGS_enable_pir_api=0 uv run pytest tests/ -q --tb=no
+  output: 349 passed in 4.29s
+
+notes:
+  - PaddlePaddle 3.2.0 CPU was successfully installed from the official CPU index.
+  - paddleocr 2.10.0 was synced via uv sync --extra paddle.
+  - paddleclas 2.6.0 was installed with --no-deps to avoid downgrading numpy and opencv-python.
+  - prettytable, scikit-learn, six, and faiss-cpu were installed to satisfy paddleclas dependencies.
+  - FLAGS_enable_pir_api=0 environment variable is required to run paddle structure extraction tests successfully, as PaddlePaddle 3.2.0 defaults to PIR mode which expects inference.json files that are not present in the legacy model downloads.
