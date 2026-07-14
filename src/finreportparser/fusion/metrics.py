@@ -1,13 +1,20 @@
 import re
-from typing import List
-from finreportparser.types import MetricItem
-from finreportparser.fusion.terms import canonicalize
+
 from finreportparser.fusion.rules_numbers import parse_numbers
+from finreportparser.fusion.terms import canonicalize
+from finreportparser.types import MetricItem
 
 METRIC_NAMES = [
     r"营业收入", r"营收",
+    r"营业成本",
+    r"毛利润",
+    r"净利润",
     r"归属于母公司股东的净利润", r"归属于上市公司股东的净利润", r"归属于母公司所有者的净利润", r"归母净利润",
     r"扣除非经常性损益后的净利润", r"归属于上市公司股东的扣除非经常性损益的净利润", r"扣非净利润", r"扣非",
+    r"基本每股收益", r"稀释每股收益",
+    r"总资产", r"归母净资产",
+    r"负债合计", r"流动资产合计",
+    r"经营活动现金流净额", r"投资活动现金流净额",
     r"销售毛利率", r"毛利率",
     r"净资产收益率", r"加权平均净资产收益率", r"ROE",
     r"市盈率(?:\(TTM\)|\（TTM\）)?", r"滚动市盈率", r"PE(?:_TTM)?", r"TTM"
@@ -23,7 +30,7 @@ METRIC_PATTERN = re.compile(
     re.IGNORECASE
 )
 
-def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
+def extract_metrics(text: str, page_num: int = None) -> list[MetricItem]:
     metrics = []
     for match in METRIC_PATTERN.finditer(text):
         raw_name = match.group(1)
@@ -102,7 +109,7 @@ def extract_metrics(text: str, page_num: int = None) -> List[MetricItem]:
         ))
     return metrics
 
-def extract_metrics_from_table(markdown: str, page_num: int = None) -> List[MetricItem]:
+def extract_metrics_from_table(markdown: str, page_num: int = None) -> list[MetricItem]:
     metrics = []
     lines = markdown.strip().split('\n')
     for line in lines:
@@ -160,7 +167,7 @@ def extract_metrics_from_table(markdown: str, page_num: int = None) -> List[Metr
 
     return metrics
 
-def metrics_to_markdown_table(metrics: List[MetricItem]) -> str:
+def metrics_to_markdown_table(metrics: list[MetricItem]) -> str:
     if not metrics:
         return ""
 
