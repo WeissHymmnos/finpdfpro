@@ -760,5 +760,393 @@
     ],
     "xfail_until": null,
     "notes": "range_tilde"
+  },
+  {
+    "id": "annual_revenue_comma_yi",
+    "input": "营业收入 1,234.56亿元",
+    "expected_ideal": [
+      {
+        "value": 1234.56,
+        "unit": "亿元",
+        "raw_text": "1,234.56亿元",
+        "start_idx": 5,
+        "end_idx": 15
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1234.56,
+        "unit": "亿元",
+        "raw_text": "1,234.56亿元",
+        "start_idx": 5,
+        "end_idx": 15
+      }
+    ],
+    "xfail_until": null,
+    "notes": "comma thousands with 亿元"
+  },
+  {
+    "id": "annual_net_profit_paren_neg",
+    "input": "净利润（-67.89万元）",
+    "expected_ideal": [
+      {
+        "value": -67.89,
+        "unit": "万元",
+        "raw_text": "-67.89万元",
+        "start_idx": 4,
+        "end_idx": 12
+      }
+    ],
+    "expected_current": [
+      {
+        "value": -67.89,
+        "unit": "万元",
+        "raw_text": "-67.89万元",
+        "start_idx": 4,
+        "end_idx": 12
+      }
+    ],
+    "xfail_until": null,
+    "notes": "parenthetical negative full-width"
+  },
+  {
+    "id": "annual_total_assets_yoy",
+    "input": "总资产 12,345.67亿元 同比+15.2%",
+    "expected_ideal": [
+      {
+        "value": 12345.67,
+        "unit": "亿元",
+        "raw_text": "12,345.67亿元",
+        "start_idx": 4,
+        "end_idx": 15
+      },
+      {
+        "value": 15.2,
+        "unit": "%",
+        "raw_text": "+15.2%",
+        "start_idx": 18,
+        "end_idx": 24
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 12345.67,
+        "unit": "亿元",
+        "raw_text": "12,345.67亿元",
+        "start_idx": 4,
+        "end_idx": 15
+      },
+      {
+        "value": 15.2,
+        "unit": "%",
+        "raw_text": "+15.2%",
+        "start_idx": 18,
+        "end_idx": 24
+      }
+    ],
+    "xfail_until": null,
+    "notes": "YoY percent after assets"
+  },
+  {
+    "id": "annual_basic_eps",
+    "input": "基本每股收益 1.2345元/股",
+    "expected_ideal": [
+      {
+        "value": 1.2345,
+        "unit": "元",
+        "raw_text": "1.2345元",
+        "start_idx": 7,
+        "end_idx": 14
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1.2345,
+        "unit": "元",
+        "raw_text": "1.2345元",
+        "start_idx": 7,
+        "end_idx": 14
+      }
+    ],
+    "xfail_until": null,
+    "notes": "basic EPS with 元/股"
+  },
+  {
+    "id": "annual_ocf_net",
+    "input": "经营活动产生的现金流量净额 5,678.90万元",
+    "expected_ideal": [
+      {
+        "value": 5678.9,
+        "unit": "万元",
+        "raw_text": "5,678.90万元",
+        "start_idx": 14,
+        "end_idx": 24
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 5678.9,
+        "unit": "万元",
+        "raw_text": "5,678.90万元",
+        "start_idx": 14,
+        "end_idx": 24
+      }
+    ],
+    "xfail_until": null,
+    "notes": "operating cash flow net"
+  },
+  {
+    "id": "annual_table_row_revenue",
+    "input": "| 营业收入 | 1,234.56 | 1,100.00 |",
+    "expected_ideal": [
+      {
+        "value": 1234.56,
+        "unit": null,
+        "raw_text": "1,234.56 ",
+        "start_idx": 9,
+        "end_idx": 18
+      },
+      {
+        "value": 1100.0,
+        "unit": null,
+        "raw_text": "1,100.00 ",
+        "start_idx": 20,
+        "end_idx": 29
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1234.56,
+        "unit": null,
+        "raw_text": "1,234.56 ",
+        "start_idx": 9,
+        "end_idx": 18
+      },
+      {
+        "value": 1100.0,
+        "unit": null,
+        "raw_text": "1,100.00 ",
+        "start_idx": 20,
+        "end_idx": 29
+      }
+    ],
+    "xfail_until": null,
+    "notes": "markdown table row numbers"
+  },
+  {
+    "id": "annual_parent_net_profit",
+    "input": "归属于上市公司股东的净利润 98,765.43万元",
+    "expected_ideal": [
+      {
+        "value": 98765.43,
+        "unit": "万元",
+        "raw_text": "98,765.43万元",
+        "start_idx": 14,
+        "end_idx": 25
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 98765.43,
+        "unit": "万元",
+        "raw_text": "98,765.43万元",
+        "start_idx": 14,
+        "end_idx": 25
+      }
+    ],
+    "xfail_until": null,
+    "notes": "attributable net profit"
+  },
+  {
+    "id": "annual_total_assets_long",
+    "input": "资产总计 1,234,567.89亿元",
+    "expected_ideal": [
+      {
+        "value": 1234567.89,
+        "unit": "亿元",
+        "raw_text": "1,234,567.89亿元",
+        "start_idx": 5,
+        "end_idx": 19
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1234567.89,
+        "unit": "亿元",
+        "raw_text": "1,234,567.89亿元",
+        "start_idx": 5,
+        "end_idx": 19
+      }
+    ],
+    "xfail_until": null,
+    "notes": "long comma thousands"
+  },
+  {
+    "id": "annual_total_liabilities",
+    "input": "负债合计 567.89亿元",
+    "expected_ideal": [
+      {
+        "value": 567.89,
+        "unit": "亿元",
+        "raw_text": "567.89亿元",
+        "start_idx": 5,
+        "end_idx": 13
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 567.89,
+        "unit": "亿元",
+        "raw_text": "567.89亿元",
+        "start_idx": 5,
+        "end_idx": 13
+      }
+    ],
+    "xfail_until": null,
+    "notes": "total liabilities"
+  },
+  {
+    "id": "annual_equity_total",
+    "input": "所有者权益合计 666.78亿元",
+    "expected_ideal": [
+      {
+        "value": 666.78,
+        "unit": "亿元",
+        "raw_text": "666.78亿元",
+        "start_idx": 8,
+        "end_idx": 16
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 666.78,
+        "unit": "亿元",
+        "raw_text": "666.78亿元",
+        "start_idx": 8,
+        "end_idx": 16
+      }
+    ],
+    "xfail_until": null,
+    "notes": "total equity"
+  },
+  {
+    "id": "annual_diluted_eps",
+    "input": "稀释每股收益 0.9876元",
+    "expected_ideal": [
+      {
+        "value": 0.9876,
+        "unit": "元",
+        "raw_text": "0.9876元",
+        "start_idx": 7,
+        "end_idx": 14
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 0.9876,
+        "unit": "元",
+        "raw_text": "0.9876元",
+        "start_idx": 7,
+        "end_idx": 14
+      }
+    ],
+    "xfail_until": null,
+    "notes": "diluted EPS"
+  },
+  {
+    "id": "annual_nav_per_share",
+    "input": "每股净资产 45.67元",
+    "expected_ideal": [
+      {
+        "value": 45.67,
+        "unit": "元",
+        "raw_text": "45.67元",
+        "start_idx": 6,
+        "end_idx": 12
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 45.67,
+        "unit": "元",
+        "raw_text": "45.67元",
+        "start_idx": 6,
+        "end_idx": 12
+      }
+    ],
+    "xfail_until": null,
+    "notes": "NAV per share"
+  },
+  {
+    "id": "annual_total_operating_revenue",
+    "input": "营业总收入 2,345.67亿元",
+    "expected_ideal": [
+      {
+        "value": 2345.67,
+        "unit": "亿元",
+        "raw_text": "2,345.67亿元",
+        "start_idx": 6,
+        "end_idx": 16
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 2345.67,
+        "unit": "亿元",
+        "raw_text": "2,345.67亿元",
+        "start_idx": 6,
+        "end_idx": 16
+      }
+    ],
+    "xfail_until": null,
+    "notes": "total operating revenue"
+  },
+  {
+    "id": "annual_operating_cost",
+    "input": "营业成本 1,111.11亿元",
+    "expected_ideal": [
+      {
+        "value": 1111.11,
+        "unit": "亿元",
+        "raw_text": "1,111.11亿元",
+        "start_idx": 5,
+        "end_idx": 15
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 1111.11,
+        "unit": "亿元",
+        "raw_text": "1,111.11亿元",
+        "start_idx": 5,
+        "end_idx": 15
+      }
+    ],
+    "xfail_until": null,
+    "notes": "operating cost"
+  },
+  {
+    "id": "annual_rd_expense",
+    "input": "研发费用 88.88亿元",
+    "expected_ideal": [
+      {
+        "value": 88.88,
+        "unit": "亿元",
+        "raw_text": "88.88亿元",
+        "start_idx": 5,
+        "end_idx": 12
+      }
+    ],
+    "expected_current": [
+      {
+        "value": 88.88,
+        "unit": "亿元",
+        "raw_text": "88.88亿元",
+        "start_idx": 5,
+        "end_idx": 12
+      }
+    ],
+    "xfail_until": null,
+    "notes": "R&D expense"
   }
 ]
