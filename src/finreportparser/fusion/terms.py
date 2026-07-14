@@ -1,6 +1,5 @@
-from typing import Dict
 
-GLOSSARY: Dict[str, str] = {
+GLOSSARY: dict[str, str] = {
     "营业收入": "营收",
     "主营业务收入": "营收",
     "主营业务成本": "营业成本",

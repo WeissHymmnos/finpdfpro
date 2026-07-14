@@ -1,5 +1,7 @@
 import yaml
+
 from finreportparser.types import DocumentMetadata
+
 
 def build_frontmatter(metadata: DocumentMetadata) -> str:
     data = {

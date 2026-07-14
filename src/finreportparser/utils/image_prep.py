@@ -1,10 +1,11 @@
 import io
 from pathlib import Path
-from typing import Union
+
 from PIL import Image
 
+
 def resize_pil(
-    image_input: Union[Image.Image, str, Path, bytes],
+    image_input: Image.Image | str | Path | bytes,
     max_edge: int = 768
 ) -> Image.Image:
     clamped_max_edge = max(512, min(768, max_edge))
@@ -34,7 +35,7 @@ def resize_pil(
     return img
 
 def resize_image_bytes(
-    image_input: Union[Image.Image, str, Path, bytes],
+    image_input: Image.Image | str | Path | bytes,
     max_edge: int = 768,
     format: str = "JPEG"
 ) -> bytes:

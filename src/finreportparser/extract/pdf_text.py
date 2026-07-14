@@ -1,10 +1,11 @@
-import fitz
-from pathlib import Path
-from typing import List, Union
 from contextlib import contextmanager
+from pathlib import Path
 
-from finreportparser.types import PageResult, PageBlock, BlockType, BBox
+import fitz
+
+from finreportparser.types import BBox, BlockType, PageBlock, PageResult
 from finreportparser.utils.text_quality import cjk_ratio, is_garbled_chinese
+
 
 class EncryptedPdfError(Exception):
     """Raised when a PDF is encrypted and cannot be read."""
@@ -15,7 +16,7 @@ class CorruptPdfError(Exception):
     pass
 
 @contextmanager
-def open_pdf(path: Union[str, Path]) -> fitz.Document:
+def open_pdf(path: str | Path) -> fitz.Document:
     """Open a PDF document safely, ensuring it is closed after use."""
     try:
         doc = fitz.open(str(path))
@@ -79,7 +80,7 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
         height=page.rect.height
     )
 
-def extract_document_text(path: Union[str, Path]) -> List[PageResult]:
+def extract_document_text(path: str | Path) -> list[PageResult]:
     """Extract text from all pages of a PDF document."""
     results = []
     with open_pdf(path) as doc:

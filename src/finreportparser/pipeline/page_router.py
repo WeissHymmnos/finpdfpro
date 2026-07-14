@@ -1,8 +1,8 @@
 import re
 from dataclasses import dataclass
-from typing import List, Optional, Union
 
-from finreportparser.types import PageResult, PageClass, QualityMode, ImageRegion, BlockType
+from finreportparser.types import BlockType, ImageRegion, PageClass, PageResult, QualityMode
+
 
 @dataclass
 class RouteDecision:
@@ -11,7 +11,7 @@ class RouteDecision:
     run_vlm: bool
     page_class: PageClass
 
-def classify_page(page: PageResult, images: Optional[List[ImageRegion]] = None) -> PageClass:
+def classify_page(page: PageResult, images: list[ImageRegion] | None = None) -> PageClass:
     if images is None:
         images = []
 
@@ -51,8 +51,8 @@ def classify_page(page: PageResult, images: Optional[List[ImageRegion]] = None) 
 
 def route_page(
     page: PageResult,
-    mode: Union[QualityMode, str],
-    images: Optional[List[ImageRegion]] = None,
+    mode: QualityMode | str,
+    images: list[ImageRegion] | None = None,
 ) -> RouteDecision:
     if isinstance(mode, str):
         mode = QualityMode(mode)

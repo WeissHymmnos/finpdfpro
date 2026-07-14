@@ -4,12 +4,11 @@ Merges text/OCR/table/image placeholders by y/x reading order.
 Sorting key: (round(y0/10)*10, x0) for multi-column basic support.
 """
 
-from typing import List, Optional
 
 from finreportparser.types import PageBlock, PageResult
 
 
-def sort_blocks_reading_order(blocks: List[PageBlock]) -> List[PageBlock]:
+def sort_blocks_reading_order(blocks: list[PageBlock]) -> list[PageBlock]:
     """Sort blocks by (rounded_y_band, x0) reading order.
 
     Blocks without a bbox are placed at the end, preserving their
@@ -26,12 +25,12 @@ def sort_blocks_reading_order(blocks: List[PageBlock]) -> List[PageBlock]:
 
 
 def merge_page_content(
-    text_blocks: List[PageBlock],
-    ocr_blocks: Optional[List[PageBlock]] = None,
-    table_blocks: Optional[List[PageBlock]] = None,
-    image_placeholders: Optional[List[PageBlock]] = None,
+    text_blocks: list[PageBlock],
+    ocr_blocks: list[PageBlock] | None = None,
+    table_blocks: list[PageBlock] | None = None,
+    image_placeholders: list[PageBlock] | None = None,
     needs_ocr: bool = False,
-) -> List[PageBlock]:
+) -> list[PageBlock]:
     """Merge text/OCR/table/image blocks into a single reading-order list.
 
     Policy:
@@ -51,12 +50,12 @@ def merge_page_content(
     return sort_blocks_reading_order(merged)
 
 
-def reconstruct_document_pages(pages: List[PageResult]) -> List[PageResult]:
+def reconstruct_document_pages(pages: list[PageResult]) -> list[PageResult]:
     """Re-sort blocks within each page by reading order.
 
     Returns new PageResult objects with sorted blocks; does not mutate input.
     """
-    result: List[PageResult] = []
+    result: list[PageResult] = []
     for page in pages:
         sorted_blocks = sort_blocks_reading_order(page.blocks)
         result.append(

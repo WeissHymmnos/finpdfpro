@@ -1,7 +1,9 @@
 from pathlib import Path
-from finreportparser.types import DocumentResult
-from finreportparser.output.markdown import render_markdown
+
 from finreportparser.output.json_writer import render_json
+from finreportparser.output.markdown import render_markdown
+from finreportparser.types import DocumentResult
+
 
 def write_document(
     doc: DocumentResult,

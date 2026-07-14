@@ -69,6 +69,7 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["F401", "E501", "W291", "W293", "F841", "E711", "E712", "I", "B", "UP"]
+ignore = ["UP042"]  # str+Enum -> StrEnum is unsafe (changes __str__ behavior)
 
 [tool.mypy]
 python_version = "3.11"

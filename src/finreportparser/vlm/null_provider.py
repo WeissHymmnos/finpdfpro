@@ -1,9 +1,10 @@
-from typing import Optional, List
-from finreportparser.vlm.base import BaseVLMProvider
+
 from finreportparser.types import ChartMeta
+from finreportparser.vlm.base import BaseVLMProvider
+
 
 class NullVLM(BaseVLMProvider):
-    def describe_chart(self, image_bytes: bytes) -> Optional[ChartMeta]:
+    def describe_chart(self, image_bytes: bytes) -> ChartMeta | None:
         return ChartMeta(
             chart_type="unknown",
             title="Unknown Chart",
@@ -11,7 +12,7 @@ class NullVLM(BaseVLMProvider):
             data_points=[]
         )
 
-    def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> List[str]:
+    def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> list[str]:
         return []
 
     def unload(self) -> None:

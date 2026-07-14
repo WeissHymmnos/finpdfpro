@@ -1,9 +1,9 @@
 from .pdf_text import (
-    extract_page_text,
-    extract_document_text,
-    open_pdf,
-    EncryptedPdfError,
     CorruptPdfError,
+    EncryptedPdfError,
+    extract_document_text,
+    extract_page_text,
+    open_pdf,
 )
 
 __all__ = [

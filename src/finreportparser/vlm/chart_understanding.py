@@ -1,12 +1,11 @@
 import logging
-from typing import Optional
 
 from finreportparser.types import ChartMeta
 from finreportparser.vlm.base import BaseVLMProvider
 
 logger = logging.getLogger(__name__)
 
-def understand_chart(image_bytes: bytes, provider: Optional[BaseVLMProvider]) -> ChartMeta:
+def understand_chart(image_bytes: bytes, provider: BaseVLMProvider | None) -> ChartMeta:
     """
     Understand a chart image using the provided VLM provider.
     Returns a default/empty ChartMeta if the provider is unavailable or fails.

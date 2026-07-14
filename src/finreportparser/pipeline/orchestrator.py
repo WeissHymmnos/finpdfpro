@@ -1,19 +1,18 @@
 import logging
 from pathlib import Path
-from typing import Optional, Union, Tuple
 
+from finreportparser.batch.cache import PageCacheStore, canonical_mode_flags, compute_pdf_content_hash, page_cache_key
 from finreportparser.config import Config, load_config
-from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageBlock, BlockType, BBox, PageClass
-from finreportparser.extract.pdf_text import open_pdf, extract_page_text, CorruptPdfError
-from finreportparser.extract.toc import extract_toc
 from finreportparser.extract.pdf_images import extract_page_images, render_full_page
-from finreportparser.pipeline.page_router import route_page
-from finreportparser.pipeline.reconstruct import merge_page_content, reconstruct_document_pages
-from finreportparser.fusion.tables_cross_page import merge_continued_tables
+from finreportparser.extract.pdf_text import CorruptPdfError, extract_page_text, open_pdf
+from finreportparser.extract.toc import extract_toc
 from finreportparser.fusion.metrics import extract_metrics, extract_metrics_from_table
 from finreportparser.fusion.quality import run_quality_checks
-from finreportparser.batch.cache import PageCacheStore, compute_pdf_content_hash, canonical_mode_flags, page_cache_key
+from finreportparser.fusion.tables_cross_page import merge_continued_tables
 from finreportparser.output import write_document
+from finreportparser.pipeline.page_router import route_page
+from finreportparser.pipeline.reconstruct import merge_page_content, reconstruct_document_pages
+from finreportparser.types import BBox, BlockType, DocumentMetadata, DocumentResult, PageBlock, PageClass, QualityMode
 from finreportparser.utils.memory import release_page_resources
 
 logger = logging.getLogger(__name__)
@@ -30,11 +29,11 @@ def ocr_lines_to_blocks(lines: list) -> list[PageBlock]:
     return blocks
 
 def parse_pdf(
-    pdf_path: Union[Path, str],
-    config: Optional[Config] = None,
+    pdf_path: Path | str,
+    config: Config | None = None,
     *,
-    out_dir: Optional[Union[Path, str]] = None,
-    resume: Optional[bool] = None,
+    out_dir: Path | str | None = None,
+    resume: bool | None = None,
 ) -> DocumentResult:
     """Parse a PDF document end-to-end."""
     if config is None:
@@ -107,10 +106,10 @@ def parse_pdf(
                 continue
 
             rendered_page_bytes = None
-            def get_rendered_page():
+            def get_rendered_page(_page=page):
                 nonlocal rendered_page_bytes
                 if rendered_page_bytes is None:
-                    rendered_page_bytes = render_full_page(page, max_edge=config.image_max_edge)
+                    rendered_page_bytes = render_full_page(_page, max_edge=config.image_max_edge)
                 return rendered_page_bytes
 
             if decision.run_ocr:
@@ -230,12 +229,12 @@ def parse_pdf(
     return doc
 
 def parse_pdf_to_files(
-    pdf_path: Union[Path, str],
-    config: Optional[Config] = None,
+    pdf_path: Path | str,
+    config: Config | None = None,
     *,
-    out_dir: Optional[Union[Path, str]] = None,
-    resume: Optional[bool] = None,
-) -> Tuple[Path, Path]:
+    out_dir: Path | str | None = None,
+    resume: bool | None = None,
+) -> tuple[Path, Path]:
     """Parse a PDF document and write the results to markdown and JSON files."""
     if config is None:
         config = load_config()

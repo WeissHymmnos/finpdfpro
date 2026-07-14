@@ -1,13 +1,14 @@
-import json
-import re
 import base64
+import json
 import logging
-from typing import Optional, List, Dict, Any
+import re
+from typing import Any
+
 import httpx
 from pydantic import ValidationError
 
-from finreportparser.vlm.base import BaseVLMProvider
 from finreportparser.types import ChartMeta
+from finreportparser.vlm.base import BaseVLMProvider
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,7 @@ class LlamaCppHttpProvider(BaseVLMProvider):
         self.base_url = base_url
         self.client = httpx.Client(timeout=60.0)
 
-    def _call_api(self, image_bytes: bytes, prompt: str, schema: Optional[Dict[str, Any]] = None) -> str:
+    def _call_api(self, image_bytes: bytes, prompt: str, schema: dict[str, Any] | None = None) -> str:
         b64_img = base64.b64encode(image_bytes).decode('utf-8')
 
         payload = {
@@ -64,7 +65,7 @@ class LlamaCppHttpProvider(BaseVLMProvider):
                     raise
             raise
 
-    def describe_chart(self, image_bytes: bytes) -> Optional[ChartMeta]:
+    def describe_chart(self, image_bytes: bytes) -> ChartMeta | None:
         schema = {
             "type": "object",
             "properties": {
@@ -95,7 +96,7 @@ class LlamaCppHttpProvider(BaseVLMProvider):
             logger.error(f"Failed to describe chart: {e}")
             return None
 
-    def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> List[str]:
+    def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> list[str]:
         prompt = "Convert this diagram into Mermaid flowchart syntax. Return ONLY the Mermaid code block."
         try:
             result_str = self._call_api(image_bytes, prompt)

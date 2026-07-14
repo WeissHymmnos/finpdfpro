@@ -1,5 +1,6 @@
-from finreportparser.types import DocumentResult
 from finreportparser.output.frontmatter import build_frontmatter
+from finreportparser.types import DocumentResult
+
 
 def render_markdown(doc: DocumentResult) -> str:
     parts = []

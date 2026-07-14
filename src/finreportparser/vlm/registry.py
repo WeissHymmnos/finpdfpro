@@ -1,6 +1,7 @@
 from finreportparser.vlm.base import BaseVLMProvider
 from finreportparser.vlm.null_provider import NullVLM
 
+
 def get_vlm(backend: str) -> BaseVLMProvider:
     if backend == "none":
         return NullVLM()

@@ -7,11 +7,12 @@ import io
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Union
-from PIL import Image
+
 import numpy as np
+from PIL import Image
 
 from finreportparser.ocr.base import BaseTableExtractor
+
 
 class _TableParser(HTMLParser):
     def __init__(self):
@@ -102,7 +103,7 @@ class PaddleStructureExtractor(BaseTableExtractor):
             layout=False,
         )
 
-    def extract_table(self, image: Union[bytes, Path, Image.Image]) -> str:
+    def extract_table(self, image: bytes | Path | Image.Image) -> str:
         self._ensure_engine()
 
         img_input = image

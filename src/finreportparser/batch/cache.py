@@ -13,7 +13,7 @@ import hashlib
 import json
 import logging
 from pathlib import Path
-from typing import Any, List, Optional, Union
+from typing import Any
 
 from finreportparser.types import PageResult
 
@@ -87,7 +87,7 @@ class PageCacheStore:
     :meth:`load_all_page_results` at the end.
     """
 
-    def __init__(self, cache_dir: Union[str, Path]) -> None:
+    def __init__(self, cache_dir: str | Path) -> None:
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
@@ -98,7 +98,7 @@ class PageCacheStore:
         """Yield every ``*.json`` file in *cache_dir*."""
         yield from sorted(self.cache_dir.glob("*.json"))
 
-    def is_cached(self, key_or_page_num: Union[str, int]) -> bool:
+    def is_cached(self, key_or_page_num: str | int) -> bool:
         """Return *True* if a cache entry exists for *key_or_page_num*.
 
         Accepts either a cache key (``str``) or a page number (``int``).
@@ -109,7 +109,7 @@ class PageCacheStore:
             return self._find_key_for_page(key_or_page_num) is not None
         return self._path_for_key(key_or_page_num).is_file()
 
-    def _find_key_for_page(self, page_num: int) -> Optional[str]:
+    def _find_key_for_page(self, page_num: int) -> str | None:
         """Return the cache key whose stored ``page_num`` == *page_num*."""
         for f in self._iter_cache_files():
             try:
@@ -128,7 +128,7 @@ class PageCacheStore:
         logger.debug("Cached page %d -> %s", page_result.page_num, path)
         return path
 
-    def read_page(self, key_or_page_num: Union[str, int]) -> Optional[PageResult]:
+    def read_page(self, key_or_page_num: str | int) -> PageResult | None:
         """Read and return a :class:`PageResult` from cache.
 
         Returns ``None`` if no cache entry exists.
@@ -149,7 +149,7 @@ class PageCacheStore:
             logger.warning("Corrupt cache file skipped: %s", path)
             return None
 
-    def list_cached_pages(self) -> List[int]:
+    def list_cached_pages(self) -> list[int]:
         """Return a sorted list of page numbers present in the cache."""
         pages: list[int] = []
         for f in self._iter_cache_files():
@@ -162,7 +162,7 @@ class PageCacheStore:
                 continue
         return sorted(pages)
 
-    def load_all_page_results(self) -> List[PageResult]:
+    def load_all_page_results(self) -> list[PageResult]:
         """Load and return every cached :class:`PageResult`, sorted by page."""
         results: list[PageResult] = []
         for f in self._iter_cache_files():

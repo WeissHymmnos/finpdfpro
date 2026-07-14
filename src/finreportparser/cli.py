@@ -11,7 +11,6 @@ import importlib.util
 import logging
 import sys
 from pathlib import Path
-from typing import Optional
 
 import typer
 
@@ -32,7 +31,7 @@ def parse(
         "--mode",
         help="Quality mode: fast | balanced | max-quality",
     ),
-    out: Optional[str] = typer.Option(
+    out: str | None = typer.Option(
         None,
         "--out",
         help="Output directory (default: ./output or config out_dir).",
@@ -47,22 +46,22 @@ def parse(
         "--resume/--no-resume",
         help="Resume from cache if available.",
     ),
-    workers: Optional[int] = typer.Option(
+    workers: int | None = typer.Option(
         None,
         "--workers",
         help="Number of worker processes (default: config value).",
     ),
-    table_backend: Optional[str] = typer.Option(
+    table_backend: str | None = typer.Option(
         None,
         "--table-backend",
         help="Table extraction backend: paddle | mineru",
     ),
-    vlm_backend: Optional[str] = typer.Option(
+    vlm_backend: str | None = typer.Option(
         None,
         "--vlm-backend",
         help="VLM backend: none | paddle_vl | smolvlm | llamacpp_http",
     ),
-    image_max_edge: Optional[int] = typer.Option(
+    image_max_edge: int | None = typer.Option(
         None,
         "--image-max-edge",
         help="Maximum edge length for rendered page images (512–768).",
@@ -70,8 +69,8 @@ def parse(
 ) -> None:
     """Parse a single PDF file into markdown and JSON."""
     from finreportparser.config import load_config
+    from finreportparser.extract.pdf_text import CorruptPdfError, EncryptedPdfError
     from finreportparser.pipeline.orchestrator import parse_pdf_to_files
-    from finreportparser.extract.pdf_text import EncryptedPdfError, CorruptPdfError
 
     pdf_path = Path(input_pdf)
     if not pdf_path.is_file():
@@ -97,10 +96,10 @@ def parse(
         config = load_config(overrides=overrides)
     except FileNotFoundError as e:
         typer.echo(f"Error: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from None
     except Exception as e:
         typer.echo(f"Error: invalid configuration: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from None
 
     try:
         md_path, json_path = parse_pdf_to_files(
@@ -111,13 +110,13 @@ def parse(
         )
     except EncryptedPdfError as e:
         typer.echo(f"Error: encrypted PDF — {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from None
     except CorruptPdfError as e:
         typer.echo(f"Error: corrupt or unreadable PDF — {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from None
     except Exception as e:
         typer.echo(f"Error: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from None
 
     typer.echo(f"markdown: {md_path}")
     typer.echo(f"json:     {json_path}")
@@ -128,7 +127,7 @@ def parse(
 def batch(
     directory: str = typer.Argument(..., help="Directory containing PDF files."),
     mode: str = typer.Option("balanced", "--mode", help="Quality mode."),
-    out: Optional[str] = typer.Option(None, "--out", help="Output directory."),
+    out: str | None = typer.Option(None, "--out", help="Output directory."),
     resume: bool = typer.Option(True, "--resume/--no-resume", help="Resume from cache."),
 ) -> None:
     """Parse all PDFs in a directory."""
@@ -137,8 +136,8 @@ def batch(
         typer.echo(f"Error: directory not found: {dir_path}", err=True)
         raise typer.Exit(code=1)
 
-    from finreportparser.config import load_config
     from finreportparser.batch.runner import run_batch
+    from finreportparser.config import load_config
 
     overrides: dict = {"mode": mode, "resume": resume}
     if out is not None:
@@ -148,7 +147,7 @@ def batch(
         config = load_config(overrides=overrides)
     except Exception as e:
         typer.echo(f"Error: invalid configuration: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from None
 
     success, failed = run_batch(dir_path, config, out_dir=out, resume=resume)
 
@@ -163,11 +162,7 @@ def doctor() -> None:
     warnings = 0
 
     py_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
-    if sys.version_info < (3, 11):
-        typer.echo(f"FAIL  python: {py_version} (requires >=3.11)")
-        issues += 1
-    else:
-        typer.echo(f"OK    python: {py_version}")
+    typer.echo(f"OK    python: {py_version}")
 
     if importlib.util.find_spec("fitz"):
         typer.echo("OK    pymupdf: available")
@@ -181,7 +176,7 @@ def doctor() -> None:
         typer.echo("WARN  paddleocr: not installed (OCR will be skipped)")
         warnings += 1
 
-    ram_gb: Optional[float] = None
+    ram_gb: float | None = None
     try:
         import psutil
         mem = psutil.virtual_memory()

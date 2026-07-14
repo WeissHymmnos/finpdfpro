@@ -11,15 +11,15 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass, field, asdict
-from typing import Any, Dict, List, TYPE_CHECKING
+from dataclasses import asdict, dataclass, field
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from finreportparser.types import PageBlock
 
 logger = logging.getLogger(__name__)
 
-_INCOME_KEYWORDS: List[str] = [
+_INCOME_KEYWORDS: list[str] = [
     "营业收入", "营业总收入", "主营业务收入", "营收",
     "营业成本", "主营业务成本", "营业总成本",
     "毛利", "毛利率", "销售毛利率",
@@ -30,7 +30,7 @@ _INCOME_KEYWORDS: List[str] = [
     "EBIT", "EBITDA",
 ]
 
-_BALANCE_SHEET_KEYWORDS: List[str] = [
+_BALANCE_SHEET_KEYWORDS: list[str] = [
     "资产总计", "资产总额", "总资产",
     "负债总计", "负债总额", "总负债",
     "所有者权益合计", "股东权益合计", "净资产", "归母净资产",
@@ -41,7 +41,7 @@ _BALANCE_SHEET_KEYWORDS: List[str] = [
     "资产负债率", "流动比率", "速动比率", "产权比率",
 ]
 
-_CASH_FLOW_KEYWORDS: List[str] = [
+_CASH_FLOW_KEYWORDS: list[str] = [
     "经营活动现金流", "经营活动产生的现金流量净额", "经营活动现金流量净额",
     "投资活动现金流", "投资活动产生的现金流量净额", "投资活动现金流量净额",
     "筹资活动现金流", "筹资活动产生的现金流量净额", "筹资活动现金流量净额",
@@ -52,7 +52,7 @@ _CASH_FLOW_KEYWORDS: List[str] = [
 ]
 
 # Duplicated from quality.py to avoid circular import.
-_TOTAL_KEYWORDS: List[str] = [
+_TOTAL_KEYWORDS: list[str] = [
     "合计", "总计", "总额", "小计",
     "total", "sum", "subtotal",
 ]
@@ -66,21 +66,21 @@ class TableSemantics:
     """Semantic labels for a single table."""
 
     statement_type: str = "unknown"
-    header_row_indices: List[int] = field(default_factory=list)
-    total_row_indices: List[int] = field(default_factory=list)
+    header_row_indices: list[int] = field(default_factory=list)
+    total_row_indices: list[int] = field(default_factory=list)
     confidence: float = 0.0
-    matched_keywords: List[str] = field(default_factory=list)
+    matched_keywords: list[str] = field(default_factory=list)
     row_count: int = 0
     col_count: int = 0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
-def _parse_markdown_rows(markdown: str) -> List[List[str]]:
+def _parse_markdown_rows(markdown: str) -> list[list[str]]:
     if not markdown:
         return []
-    rows: List[List[str]] = []
+    rows: list[list[str]] = []
     for line in markdown.strip().split("\n"):
         stripped = line.strip()
         if not stripped or "|" not in stripped:
@@ -101,7 +101,7 @@ def _is_separator_line(line: str) -> bool:
     return bool(_SEPARATOR_RE.match(line.strip()))
 
 
-def _is_total_row(cells: List[str]) -> bool:
+def _is_total_row(cells: list[str]) -> bool:
     for cell in cells:
         cell_lower = cell.lower()
         for kw in _TOTAL_KEYWORDS:
@@ -112,7 +112,7 @@ def _is_total_row(cells: List[str]) -> bool:
 
 _YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 
-def _detect_header_row(rows: List[List[str]]) -> List[int]:
+def _detect_header_row(rows: list[list[str]]) -> list[int]:
     if not rows:
         return []
 
@@ -146,11 +146,11 @@ def _detect_header_row(rows: List[List[str]]) -> List[int]:
 
 
 def _score_statement_type(
-    rows: List[List[str]],
-) -> tuple[str, float, List[str]]:
+    rows: list[list[str]],
+) -> tuple[str, float, list[str]]:
     all_text = " ".join(cell for row in rows for cell in row)
 
-    scores: Dict[str, tuple[int, List[str]]] = {
+    scores: dict[str, tuple[int, list[str]]] = {
         "income_statement": (0, []),
         "balance_sheet": (0, []),
         "cash_flow": (0, []),
@@ -214,7 +214,7 @@ def classify_table(markdown: str) -> TableSemantics:
 
     header_row_indices = _detect_header_row(rows)
 
-    total_row_indices: List[int] = []
+    total_row_indices: list[int] = []
     for i, row_cells in enumerate(rows):
         if _is_total_row(row_cells):
             total_row_indices.append(i)
@@ -232,7 +232,7 @@ def classify_table(markdown: str) -> TableSemantics:
     )
 
 
-def annotate_block(block: "PageBlock") -> "PageBlock":
+def annotate_block(block: PageBlock) -> PageBlock:
     """Soft-attach table semantics to a PageBlock's metadata.
 
     Writes ``block.metadata["table_semantics"]`` with the classification
@@ -258,7 +258,7 @@ def annotate_block(block: "PageBlock") -> "PageBlock":
     return block
 
 
-def annotate_pages(pages: List[Any]) -> List[Any]:
+def annotate_pages(pages: list[Any]) -> list[Any]:
     """Annotate all TABLE blocks across a list of PageResult objects."""
     from finreportparser.types import BlockType
 

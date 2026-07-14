@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
-from typing import Literal, Optional
-from pydantic import BaseModel, Field, field_validator
+from typing import Literal
+
 import yaml
+from pydantic import BaseModel, Field, field_validator
+
 
 class Config(BaseModel):
     mode: Literal["fast", "balanced", "max-quality"]
@@ -13,7 +15,7 @@ class Config(BaseModel):
     resume: bool = True
     out_dir: str = "./output"
     sidecar: bool = False
-    cache_dir: Optional[str] = None
+    cache_dir: str | None = None
     model_dir: str = "~/.cache/finreportparser/models"
     cpu_threads: int = 4
     enable_hpi: bool = False
@@ -25,7 +27,7 @@ class Config(BaseModel):
 
     @field_validator("cache_dir")
     @classmethod
-    def expand_cache_dir(cls, v: Optional[str]) -> Optional[str]:
+    def expand_cache_dir(cls, v: str | None) -> str | None:
         if v is not None:
             return os.path.expanduser(v)
         return v
@@ -48,7 +50,7 @@ def find_configs_dir() -> Path:
 
     return current_file_dir.parent.parent / "configs"
 
-def load_config(path: Optional[str] = None, overrides: Optional[dict] = None) -> Config:
+def load_config(path: str | None = None, overrides: dict | None = None) -> Config:
     configs_dir = find_configs_dir()
 
     if path is not None:
@@ -72,7 +74,7 @@ def load_config(path: Optional[str] = None, overrides: Optional[dict] = None) ->
     if not config_path.exists():
         raise FileNotFoundError(f"Config file not found: {config_path}")
 
-    with open(config_path, "r", encoding="utf-8") as f:
+    with open(config_path, encoding="utf-8") as f:
         config_data = yaml.safe_load(f) or {}
 
     if overrides:

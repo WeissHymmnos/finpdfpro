@@ -1,7 +1,9 @@
 import logging
-from typing import Dict, Any, Callable, Optional, List
-from finreportparser.types import DocumentResult, BlockType
-from finreportparser.fusion.rules_numbers import parse_numbers, check_table_sum_consistency
+from collections.abc import Callable
+from typing import Any
+
+from finreportparser.fusion.rules_numbers import check_table_sum_consistency, parse_numbers
+from finreportparser.types import BlockType, DocumentResult
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +14,7 @@ def is_total_cell(text: str) -> bool:
             return True
     return False
 
-def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, Any]]:
+def check_table_consistency_in_markdown(markdown_text: str) -> list[dict[str, Any]]:
     warnings = []
     if not markdown_text:
         return warnings
@@ -96,7 +98,7 @@ def check_table_consistency_in_markdown(markdown_text: str) -> List[Dict[str, An
                 })
     return warnings
 
-def reprocess_low_conf(doc: DocumentResult, ocr_fn: Optional[Callable[[str], str]] = None) -> DocumentResult:
+def reprocess_low_conf(doc: DocumentResult, ocr_fn: Callable[[str], str] | None = None) -> DocumentResult:
     if ocr_fn is None:
         import importlib.util
         import sys
@@ -131,7 +133,7 @@ def reprocess_low_conf(doc: DocumentResult, ocr_fn: Optional[Callable[[str], str
 
     return doc
 
-def run_quality_checks(doc: DocumentResult) -> Dict[str, Any]:
+def run_quality_checks(doc: DocumentResult) -> dict[str, Any]:
     low_conf_count = 0
     for page in doc.pages:
         for block in page.blocks:

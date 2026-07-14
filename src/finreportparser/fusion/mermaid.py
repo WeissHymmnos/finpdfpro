@@ -1,4 +1,4 @@
-from typing import Optional, Tuple
+
 
 def validate_mermaid(code: str) -> bool:
     code = code.strip()
@@ -18,7 +18,7 @@ def validate_mermaid(code: str) -> bool:
 
     return False
 
-def mermaid_or_fallback(code: str, fallback_text: str) -> Tuple[Optional[str], Optional[str]]:
+def mermaid_or_fallback(code: str, fallback_text: str) -> tuple[str | None, str | None]:
     if validate_mermaid(code):
         return code, None
     return None, fallback_text

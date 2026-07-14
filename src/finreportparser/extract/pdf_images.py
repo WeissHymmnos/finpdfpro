@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional, Union
 
 import fitz
 
@@ -19,15 +18,15 @@ from finreportparser.utils.image_prep import resize_image_bytes
 
 logger = logging.getLogger(__name__)
 
-PathLike = Union[str, Path]
+PathLike = str | Path
 
 
-def _rect_to_bbox(rect: "fitz.Rect") -> BBox:
+def _rect_to_bbox(rect: fitz.Rect) -> BBox:
     return BBox(x0=rect.x0, y0=rect.y0, x1=rect.x1, y1=rect.y1)
 
 
 def _pixmap_to_resized_bytes(
-    pix: "fitz.Pixmap",
+    pix: fitz.Pixmap,
     max_edge: int,
     fmt: str = "PNG",
 ) -> bytes:
@@ -38,11 +37,11 @@ def _pixmap_to_resized_bytes(
 
 
 def extract_page_images(
-    page: "fitz.Page",
+    page: fitz.Page,
     page_num: int,
     max_edge: int = 768,
     dpi: int = 150,
-) -> List[ImageRegion]:
+) -> list[ImageRegion]:
     """List images / figure candidates from a single PDF page.
 
     Uses PyMuPDF's ``get_image_info`` (with ``xrefs=True``) to obtain
@@ -59,10 +58,10 @@ def extract_page_images(
     Returns:
         List of ImageRegion with bbox and resized image_bytes.
     """
-    regions: List[ImageRegion] = []
+    regions: list[ImageRegion] = []
 
     # --- Strategy 1: get_image_info (PyMuPDF >= 1.18.x) ---
-    image_infos: List[dict] = []
+    image_infos: list[dict] = []
     try:
         image_infos = page.get_image_info(xrefs=True)
     except Exception:
@@ -82,7 +81,7 @@ def extract_page_images(
                 continue
             bbox = _rect_to_bbox(rect)
 
-            image_bytes: Optional[bytes] = None
+            image_bytes: bytes | None = None
             xref = info.get("xref", 0)
             if xref:
                 try:
@@ -115,7 +114,7 @@ def extract_page_images(
                 continue
             bbox = _rect_to_bbox(rect)
 
-            image_bytes: Optional[bytes] = None
+            image_bytes: bytes | None = None
             try:
                 doc = page.parent
                 pix = fitz.Pixmap(doc, xref)
@@ -133,7 +132,7 @@ def extract_page_images(
 
 
 def render_page_region(
-    page: "fitz.Page",
+    page: fitz.Page,
     bbox: BBox,
     max_edge: int = 768,
     dpi: int = 150,
@@ -157,7 +156,7 @@ def render_page_region(
 
 
 def render_full_page(
-    page: "fitz.Page",
+    page: fitz.Page,
     max_edge: int = 768,
     dpi: int = 150,
 ) -> bytes:
@@ -181,7 +180,7 @@ def extract_document_images(
     path: PathLike,
     max_edge: int = 768,
     dpi: int = 150,
-) -> Dict[int, List[ImageRegion]]:
+) -> dict[int, list[ImageRegion]]:
     """Extract images from all pages of a PDF document.
 
     Args:
@@ -192,7 +191,7 @@ def extract_document_images(
     Returns:
         Dict mapping 0-based page number to list of ImageRegion.
     """
-    result: Dict[int, List[ImageRegion]] = {}
+    result: dict[int, list[ImageRegion]] = {}
     doc = fitz.open(str(path))
     try:
         for page_num in range(len(doc)):

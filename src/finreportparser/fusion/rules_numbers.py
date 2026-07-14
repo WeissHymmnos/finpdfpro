@@ -1,5 +1,5 @@
 import re
-from typing import List
+
 from finreportparser.types import NumberSpan
 
 # Regex to match numbers with optional signs, decimals, and units
@@ -9,7 +9,7 @@ NUMBER_PATTERN = re.compile(
     re.IGNORECASE
 )
 
-def parse_numbers(text: str) -> List[NumberSpan]:
+def parse_numbers(text: str) -> list[NumberSpan]:
     spans = []
     for match in NUMBER_PATTERN.finditer(text):
         val_str = match.group(1)
@@ -52,5 +52,5 @@ def parse_numbers(text: str) -> List[NumberSpan]:
         ))
     return spans
 
-def check_table_sum_consistency(numbers: List[float], total: float, tolerance: float = 0.01) -> bool:
+def check_table_sum_consistency(numbers: list[float], total: float, tolerance: float = 0.01) -> bool:
     return abs(sum(numbers) - total) <= tolerance

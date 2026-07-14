@@ -1,9 +1,8 @@
+import logging
 import subprocess
 import time
-import logging
-import urllib.request
 import urllib.error
-from typing import Optional
+import urllib.request
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +11,7 @@ class LlamaServerManager:
         self.model_path = model_path
         self.port = port
         self.host = host
-        self.process: Optional[subprocess.Popen] = None
+        self.process: subprocess.Popen | None = None
 
     def start(self) -> None:
         if self.process is not None:

@@ -1,4 +1,4 @@
-from finreportparser.ocr.base import OcrEngine, OcrLine, BaseTableExtractor
+from finreportparser.ocr.base import BaseTableExtractor, OcrEngine, OcrLine
 from finreportparser.ocr.paddle_ocr import PaddleOcrEngine
 from finreportparser.ocr.structure import PaddleStructureExtractor
 

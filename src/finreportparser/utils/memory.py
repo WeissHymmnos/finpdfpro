@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import gc
 import logging
-from typing import Union
 
 from finreportparser.types import PageClass
 
@@ -42,7 +41,7 @@ _WORKERS_MINERU: dict[PageClass, int] = {
 
 
 def recommended_workers(
-    page_class: Union[PageClass, str],
+    page_class: PageClass | str,
     max_workers: int = 2,
     *,
     table_backend: str = "paddle",
@@ -72,7 +71,7 @@ def recommended_workers(
 
 
 def enforce_memory_matrix(
-    page_class: Union[PageClass, str],
+    page_class: PageClass | str,
     max_workers: int = 2,
     *,
     table_backend: str = "paddle",

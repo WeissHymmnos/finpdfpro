@@ -3,10 +3,11 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Union
+
 from PIL import Image
 
 from finreportparser.ocr.base import BaseTableExtractor
+
 
 class MinerUTableExtractor(BaseTableExtractor):
     estimated_ram_gb: float = 4.0
@@ -18,7 +19,7 @@ class MinerUTableExtractor(BaseTableExtractor):
                 "Please install it with `uv pip install magic-pdf` or use the paddle backend."
             )
 
-    def extract_table(self, image: Union[bytes, Path, Image.Image]) -> str:
+    def extract_table(self, image: bytes | Path | Image.Image) -> str:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_dir_path = Path(temp_dir)
 
@@ -58,7 +59,7 @@ class MinerUTableExtractor(BaseTableExtractor):
                     env={"MAGIC_PDF_CONFIG": str(config_path)}
                 )
             except subprocess.CalledProcessError as e:
-                raise RuntimeError(f"MinerU failed: {e.stderr}")
+                raise RuntimeError(f"MinerU failed: {e.stderr}") from e
 
             md_files = list(out_dir.rglob("*.md"))
             if not md_files:

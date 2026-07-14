@@ -1,7 +1,7 @@
 import logging
 import re
-from typing import List
-from finreportparser.types import PageResult, BlockType
+
+from finreportparser.types import BlockType, PageResult
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,7 @@ def _merge_markdown_tables(table1: str, table2: str) -> str:
 
     return '\n'.join(lines1 + lines2)
 
-def merge_continued_tables(pages: List[PageResult]) -> List[PageResult]:
+def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
     if not pages:
         return pages
 

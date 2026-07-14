@@ -1,10 +1,11 @@
 import gc
 from pathlib import Path
-from typing import Union
-from PIL import Image
+
 import numpy as np
+from PIL import Image
 
 from finreportparser.ocr.base import OcrEngine, OcrLine
+
 
 class PaddleOcrEngine(OcrEngine):
     def __init__(self, lang: str = "ch", cpu_threads: int = 4, enable_hpi: bool = False):
@@ -47,7 +48,7 @@ class PaddleOcrEngine(OcrEngine):
             else:
                 raise
 
-    def predict(self, image: Union[bytes, Path, Image.Image]) -> list[OcrLine]:
+    def predict(self, image: bytes | Path | Image.Image) -> list[OcrLine]:
         self._ensure_engine()
 
         img_input = image
