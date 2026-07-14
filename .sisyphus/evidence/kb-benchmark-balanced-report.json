@@ -30,8 +30,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 7964,
-      "elapsed_sec": 0.177,
-      "sec_per_page": 0.0253,
+      "elapsed_sec": 0.198,
+      "sec_per_page": 0.0282,
       "error": null
     },
     {
@@ -64,8 +64,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 15746,
-      "elapsed_sec": 0.217,
-      "sec_per_page": 0.0145,
+      "elapsed_sec": 0.319,
+      "sec_per_page": 0.0213,
       "error": null
     },
     {
@@ -95,8 +95,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 6267,
-      "elapsed_sec": 0.185,
-      "sec_per_page": 0.0264,
+      "elapsed_sec": 0.238,
+      "sec_per_page": 0.034,
       "error": null
     },
     {
@@ -126,8 +126,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 15947,
-      "elapsed_sec": 0.277,
-      "sec_per_page": 0.0173,
+      "elapsed_sec": 0.375,
+      "sec_per_page": 0.0234,
       "error": null
     },
     {
@@ -157,8 +157,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 3850,
-      "elapsed_sec": 0.105,
-      "sec_per_page": 0.0211,
+      "elapsed_sec": 0.128,
+      "sec_per_page": 0.0256,
       "error": null
     },
     {
@@ -188,8 +188,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 10774,
-      "elapsed_sec": 0.15,
-      "sec_per_page": 0.0215,
+      "elapsed_sec": 0.191,
+      "sec_per_page": 0.0272,
       "error": null
     },
     {
@@ -219,8 +219,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 4815,
-      "elapsed_sec": 0.105,
-      "sec_per_page": 0.0264,
+      "elapsed_sec": 0.147,
+      "sec_per_page": 0.0367,
       "error": null
     },
     {
@@ -250,8 +250,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 3726,
-      "elapsed_sec": 2.395,
-      "sec_per_page": 0.5988,
+      "elapsed_sec": 2.946,
+      "sec_per_page": 0.7364,
       "error": null
     },
     {
@@ -281,8 +281,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 9611,
-      "elapsed_sec": 0.731,
-      "sec_per_page": 0.0487,
+      "elapsed_sec": 0.908,
+      "sec_per_page": 0.0605,
       "error": null
     },
     {
@@ -312,8 +312,8 @@
         "table_sum_warnings": []
       },
       "total_text_chars": 4894,
-      "elapsed_sec": 0.28,
-      "sec_per_page": 0.028,
+      "elapsed_sec": 0.369,
+      "sec_per_page": 0.0369,
       "error": null
     }
   ],
@@ -323,8 +323,8 @@
     "failures": 0,
     "success_rate": 1.0,
     "total_pages": 90,
-    "total_elapsed_sec": 4.622,
-    "mean_sec_per_page": 0.0514,
+    "total_elapsed_sec": 5.819,
+    "mean_sec_per_page": 0.0647,
     "total_metrics": 25,
     "total_text_chars": 83594,
     "total_table_blocks": 0,
