@@ -158,6 +158,7 @@ cython_debug/
 !/data/annual/
 /data/annual/*
 !/data/annual/pdf-list.txt
+!/data/annual/ground_truth.json
 *.pdf
 !tests/fixtures/sample_digital.pdf
 !tests/fixtures/*.pdf

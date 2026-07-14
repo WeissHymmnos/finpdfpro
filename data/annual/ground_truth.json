@@ -1,0 +1,83 @@
+{
+  "description": "Ground-truth financial metrics extracted from 5 Chinese A-share annual reports (2023). Values verified via PyMuPDF text extraction from the first ~30 pages of each PDF.",
+  "source": "PyMuPDF text extraction, cross-referenced with summary financial tables in each annual report",
+  "created": "2025-07-14",
+  "pdfs": [
+    {
+      "filename": "000001_2023年年度报告.pdf",
+      "company": "平安银行",
+      "stock_code": "000001",
+      "report_year": 2023,
+      "total_pages": 294,
+      "unit_system": "百万元",
+      "metrics": [
+        {"name": "营收", "raw_name": "营业收入", "value": 164699, "unit": "百万元", "page": 15, "source_context": "营业收入  164,699  179,895  (8.4%)"},
+        {"name": "净利润", "raw_name": "净利润", "value": 46455, "unit": "百万元", "page": 15, "source_context": "归属于本行股东的净利润  46,455  45,516  2.1%"},
+        {"name": "利润总额", "raw_name": "利润总额", "value": 57718, "unit": "百万元", "page": 15, "source_context": "利润总额  57,718  57,253  45,879  0.8%"},
+        {"name": "营业利润", "raw_name": "营业利润", "value": 117022, "unit": "百万元", "page": 15, "source_context": "营业利润  117,022  128,781  119,802  (9.1%)"},
+        {"name": "总资产", "raw_name": "资产总额", "value": 5587116, "unit": "百万元", "page": 15, "source_context": "资产总额  5,587,116  5,321,514  4,921,380  5.0%"},
+        {"name": "ROE", "raw_name": "加权平均净资产收益率", "value": 11.38, "unit": "%", "page": 15, "source_context": "加权平均净资产收益率  11.38%  12.36%  -0.98 个百分点"}
+      ]
+    },
+    {
+      "filename": "600519_贵州茅台2023年年度报告.pdf",
+      "company": "贵州茅台",
+      "stock_code": "600519",
+      "report_year": 2023,
+      "total_pages": 143,
+      "unit_system": "元",
+      "metrics": [
+        {"name": "营收", "raw_name": "营业收入", "value": 147693604994.14, "unit": "元", "page": 5, "source_context": "营业收入  147,693,604,994.14  124,099,843,771.99"},
+        {"name": "净利润", "raw_name": "净利润", "value": 74752564425.52, "unit": "元", "page": 5, "source_context": "净利润  74,752,564,425.52  62,792,896,829.57"},
+        {"name": "总资产", "raw_name": "总资产", "value": 272699660092.25, "unit": "元", "page": 5, "source_context": "总资产  272,699,660,092.25  254,500,826,096.02"},
+        {"name": "EPS", "raw_name": "基本每股收益", "value": 59.49, "unit": "元/股", "page": 5, "source_context": "基本每股收益（元／股）  59.49  49.93  49.93  19.16"},
+        {"name": "ROE", "raw_name": "加权平均净资产收益率", "value": 34.19, "unit": "%", "page": 5, "source_context": "加权平均净资产收益率（%）  34.19  30.26  30.26 增加3.93个 百分点"}
+      ]
+    },
+    {
+      "filename": "002594_2023年年度报告.pdf",
+      "company": "比亚迪",
+      "stock_code": "002594",
+      "report_year": 2023,
+      "total_pages": 266,
+      "unit_system": "元",
+      "metrics": [
+        {"name": "营收", "raw_name": "营业收入", "value": 602315354000.00, "unit": "元", "page": 11, "source_context": "营业收入（元）  602,315,354,000.00  424,060,635,000.00  42.04%"},
+        {"name": "归母净利润", "raw_name": "归属于上市公司股东的净利润", "value": 30040811000.00, "unit": "元", "page": 11, "source_context": "归属于上市公司股东的净利润（元）  30,040,811,000.00  16,622,448,000.00  80.72%"},
+        {"name": "总资产", "raw_name": "总资产", "value": 679547670000.00, "unit": "元", "page": 11, "source_context": "总资产（元）  679,547,670,000.00  493,860,646,000.00  37.60%"},
+        {"name": "EPS", "raw_name": "基本每股收益", "value": 10.32, "unit": "元/股", "page": 11, "source_context": "基本每股收益（元/股）  10.32  5.71  80.74%  1.06"},
+        {"name": "ROE", "raw_name": "加权平均净资产收益率", "value": 24.40, "unit": "%", "page": 11, "source_context": "加权平均净资产收益率  24.40%  16.14%  8.26%  3.73%"}
+      ]
+    },
+    {
+      "filename": "601318_中国平安2023年年度报告.pdf",
+      "company": "中国平安",
+      "stock_code": "601318",
+      "report_year": 2023,
+      "total_pages": 334,
+      "unit_system": "百万元",
+      "metrics": [
+        {"name": "营收", "raw_name": "营业收入", "value": 913789, "unit": "百万元", "page": 11, "source_context": "营业收入 913,789 1,110,568 880,355 3.8 1,180,444"},
+        {"name": "归母净利润", "raw_name": "归属于母公司股东的净利润", "value": 85665, "unit": "百万元", "page": 11, "source_context": "归属于母公司股东的净利润 85,665 83,774 111,008 (22.8) 101,618"},
+        {"name": "总资产", "raw_name": "总资产", "value": 11583417, "unit": "百万元", "page": 11, "source_context": "总资产 11,583,417 11,137,168 11,009,940 5.2 10,142,026"},
+        {"name": "EPS", "raw_name": "基本每股收益", "value": 4.84, "unit": "元/股", "page": 11, "source_context": "基本每股收益 4.84 4.80 6.36 (23.9) 5.77"},
+        {"name": "ROE", "raw_name": "加权平均净资产收益率", "value": 9.7, "unit": "%", "page": 11, "source_context": "加权平均净资产收益率(%) 9.7 10.1 13.2 下降3.5个 百分点 13.0"}
+      ]
+    },
+    {
+      "filename": "000002_2023年年度报告.pdf",
+      "company": "万科A",
+      "stock_code": "000002",
+      "report_year": 2023,
+      "total_pages": 324,
+      "unit_system": "元",
+      "metrics": [
+        {"name": "营收", "raw_name": "营业收入", "value": 465739076702.23, "unit": "元", "page": 10, "source_context": "营业收入  465,739,076,702.23  503,838,367,358.76  -7.56%"},
+        {"name": "归母净利润", "raw_name": "归属于上市公司股东的净利润", "value": 12162684368.86, "unit": "元", "page": 10, "source_context": "归属于上市公司股东的净利润  12,162,684,368.86  22,617,778,516.45  -46.39%"},
+        {"name": "利润总额", "raw_name": "利润总额", "value": 29805428126.44, "unit": "元", "page": 10, "source_context": "利润总额  29,805,428,126.44  52,386,185,416.63  -43.13%"},
+        {"name": "营业利润", "raw_name": "营业利润", "value": 29251702064.41, "unit": "元", "page": 10, "source_context": "营业利润  29,251,702,064.41  52,006,935,659.54  -43.78%"},
+        {"name": "EPS", "raw_name": "基本每股收益", "value": 1.03, "unit": "元/股", "page": 10, "source_context": "基本每股收益  1.03  1.95  1.96  -47.25%"}
+      ]
+    }
+  ]
+}
