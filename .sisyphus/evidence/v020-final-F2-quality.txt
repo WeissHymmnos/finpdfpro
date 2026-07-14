@@ -1,0 +1,53 @@
+=== F2 Code Quality Review — v0.2.0 final ===
+Date: 2026-07-14
+Working dir: /home/wh/Documents/finpdfpro
+Scope: report-only (no code changes)
+
+--- 1. pytest ---
+Command: FLAGS_enable_pir_api=0 uv run pytest tests/ -q --tb=no
+Result: 400 passed, 1 skipped in 4.40s
+Exit: 0
+
+--- 2. ruff ---
+Command: uv run ruff check src/finreportparser/
+Result: All checks passed!
+Exit: 0
+
+--- 3. mypy (advisory) ---
+Command: uv run mypy src/finreportparser/ --ignore-missing-imports
+Result: Found 33 errors in 12 files (checked 48 source files)
+Exit: 1 (expected; advisory)
+Match vs T1.5 baseline (v020-f4-t15-mypy-baseline.txt): IDENTICAL (33/12)
+Match vs T4.3 final verification: IDENTICAL
+No regression.
+
+Top categories (unchanged baseline):
+- Optional/None attr on lazy-loaded models (smolvlm, paddle_ocr, structure)
+- implicit Optional page_num (metrics.py)
+- Image vs ImageFile (image_prep.py)
+- extractor type union (orchestrator.py)
+- minor: reconstruct BBox | None, quality warnings untyped, llamacpp_http index, memory objs=None
+
+--- 4. Static quality scan (src/finreportparser/) ---
+print():           0 hits
+TODO/FIXME/XXX/HACK: 0 hits
+AI-slop markers:   0 hits
+bare except:       0 hits
+except ImportError + pass: 2 (intentional optional-dep GPU cleanup)
+  - utils/memory.py:119-120  paddle.device.cuda.empty_cache
+  - vlm/smolvlm.py:200-201   torch.cuda.empty_cache
+except Exception: handlers present (log / re-raise / user-facing echo); no silent pass
+  Known compatibility shims (logged or return empty): pdf_images, toc, cache corrupt skip
+Prod tree dirty vs HEAD: no (src/ tests/ pyproject clean)
+
+Files reviewed: 48 .py under src/finreportparser/
+Files with blocking issues: 0
+Files with intentional optional-import pass: 2 (non-blocking)
+
+--- Verdict line ---
+Build [PASS] | Lint [PASS] | Mypy [ADVISORY 33/12 baseline] | Tests [400 pass / 0 fail / 1 skip] | Files [48 clean / 0 issues] | VERDICT: APPROVE
+
+Notes:
+- Build inferred PASS via full test suite + importable package under uv (no separate sdist build step required by task).
+- mypy remains advisory per plan; do not gate release on typing cleanup.
+- No code changes applied (report-only).

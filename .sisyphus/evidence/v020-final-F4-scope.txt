@@ -1,0 +1,103 @@
+F4 Scope Fidelity Check — FinReportParser v0.2.0
+Plan: .sisyphus/plans/v0.2.0-all-fronts.md
+Date: 2026-07-14
+HEAD: a5a2cf9 (tag v0.2.0)
+Scope: T0–T4 Must-NOT guardrails + sample of key deliverables
+
+================================================================================
+SUMMARY LINE
+================================================================================
+Tasks [7/7 compliant] | Contamination [CLEAN/0 issues] | Unaccounted [CLEAN/0 product files] | VERDICT: APPROVE
+
+Note: “7/7” groups T0–T4 waves as seven scope units:
+  T0 prereqs | T1 metrics | T1 VLM | T2 benches | T3 verify | T4 release | DoD/tag
+All map to committed work; no Must-NOT violations found.
+
+================================================================================
+MUST NOT (guardrails)
+================================================================================
+1) NO PyPI publish scripts
+   - No scripts/*publish*, *pypi*, twine, or upload-to-PyPI automation
+   - README/CHANGELOG explicitly: internal milestone, not a PyPI release
+   → CLEAN
+
+2) NO torch/transformers as core deps (smolvlm extra only)
+   - project.dependencies: pymupdf, pydantic, typer, pyyaml, tqdm, numpy, pillow, httpx
+   - torch/transformers/huggingface_hub only under [project.optional-dependencies].smolvlm
+   → CLEAN
+
+3) METRIC_NAMES expansion reasonable (≤15 new entries)
+   - Pre T1.1: 19 patterns
+   - Post T1.1 (a306f58): 30 patterns (+11): 营业成本, 毛利润, 净利润, 基本/稀释每股收益,
+     总资产, 归母净资产, 负债合计, 流动资产合计, 经营/投资活动现金流净额
+   - Cap: ≤15 new → OK (11 ≤ 15)
+   → CLEAN
+
+4) Ruff: only I/B/UP among new categories
+   - Pre: F401 E501 W291 W293 F841 E711 E712
+   - Post (6789e7e): same + I, B, UP; ignore UP042 only
+   - mypy: strict=false, ignore_missing_imports=true
+   → CLEAN
+
+5) NO configs/*.yaml vlm_backend default flips without cause
+   - git log b330908..HEAD -- configs/: empty (no config commits in v0.2.0)
+   - Current: default/fast vlm_backend=none; max_quality.yaml vlm_backend=paddle_vl (pre-existing)
+   → CLEAN
+
+6) QualityMode still uses max-quality hyphen
+   - types.QualityMode.MAX_QUALITY = "max-quality"
+   - Config.mode Literal includes "max-quality"
+   - scripts/benchmark_kb_real.py & benchmark_annual.py choices=["fast","balanced","max-quality"]
+   - rg max_quality (underscore) in those scripts: 0 matches (DoD)
+   - filename configs/max_quality.yaml is path-only (config.py maps mode→filename)
+   → CLEAN
+
+7) Annual-report PDFs not committed
+   - git ls-files data/annual: ground_truth.json, pdf-list.txt only
+   - .gitignore: /data/annual/* with exceptions for those two
+   - Local PDFs exist untracked under data/annual/*.pdf (expected)
+   → CLEAN
+
+================================================================================
+RELATED MUST-NOT (spot-check, not user-listed but plan-critical)
+================================================================================
+- compute_teds_proxy: only in tests/integration/test_benchmark.py; no formula rewrite in product code
+- QualityMode enum values unchanged (hyphen form retained)
+- types.py: UP typing modernization only (Optional→| None, List→list); no new required fields
+- llama-server not a pip dependency; paddle stays optional extra + lazy import pattern
+- print() in src/finreportparser: none found
+
+================================================================================
+T0–T4 DELIVERABLE PRESENCE (sample)
+================================================================================
+T0: pyproject 0.2.0 + ruff I/B/UP + smolvlm extra + slow marker; max-quality naming fix;
+    download_annual_reports.py; paddle install evidence; baseline evidence
+T1: METRIC_NAMES extend; paddle_vl structured; smolvlm lazy HF; sidecar tests; ruff/mypy;
+    annual harness + ground_truth
+T2: KB balanced table_blocks=27 evidence; annual balanced/max-quality evidence;
+    multi-backend tests; golden_numbers expansion; doctor sync
+T3: recall/table/VLM spot-check evidence; test_benchmark real assertions; perf check
+T4: README sync; CHANGELOG; version 0.2.0; annotated tag v0.2.0; release summary
+
+Key commits (abbrev): 6789e7e T0.3 | 0a08ed4 corpus | a306f58 metrics | ba74732 paddle_vl |
+  8b7c064 smolvlm | cda497a annual bench | 45a0f89 KB paddle | 58b6d1b README |
+  3632191 CHANGELOG | abbb8ec 0.2.0 bump | 2188aff tag
+
+================================================================================
+CONTAMINATION / UNACCOUNTED
+================================================================================
+Working tree noise (non-product, out of release scope):
+  M  .sisyphus/plans/v0.2.0-all-fronts.md  (orchestrator plan tracking only; agents must not edit)
+  ?? .sisyphus/drafts/
+  ?? .sisyphus/notepads/continued-opt/
+  ?? .sisyphus/evidence/final-qa-v020/ (empty dir at check time)
+
+No unaccounted product source, configs, or committed annual PDFs.
+No PyPI publish tooling introduced.
+→ Contamination CLEAN | Unaccounted CLEAN (product tree)
+
+================================================================================
+VERDICT
+================================================================================
+APPROVE — T0–T4 implementations stay inside plan Must-NOT scope; deliverables present;
+tag v0.2.0 annotated; no scope contamination in product tree.
