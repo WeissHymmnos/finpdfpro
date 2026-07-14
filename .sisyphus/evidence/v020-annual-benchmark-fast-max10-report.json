@@ -1,0 +1,448 @@
+{
+  "mode": "fast",
+  "max_pages": 10,
+  "list_file": "/home/wh/Documents/finpdfpro/data/annual/pdf-list.txt",
+  "ground_truth_file": "/home/wh/Documents/finpdfpro/data/annual/ground_truth.json",
+  "out_dir": "/tmp/opencode/annual-bench-out/fast",
+  "results": [
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/000001_2023年年度报告.pdf",
+      "name": "000001_2023年年度报告.pdf",
+      "size_kb": 5529.0,
+      "pages": 10,
+      "metrics_count": 1,
+      "metric_names_sample": [
+        "净利润"
+      ],
+      "table_blocks": 0,
+      "text_blocks": 261,
+      "block_counts": {
+        "text": 261,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 6,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 1,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 6245,
+      "elapsed_sec": 2.08,
+      "sec_per_page": 0.208,
+      "error": null,
+      "max_pages": 10,
+      "gt_comparison": {
+        "gt_count": 6,
+        "found_count": 1,
+        "value_matched_count": 0,
+        "details": [
+          {
+            "gt_name": "营收",
+            "gt_value": 164699,
+            "gt_unit": "百万元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "净利润",
+            "gt_value": 46455,
+            "gt_unit": "百万元",
+            "found": true,
+            "value_matched": false,
+            "extracted_value": 464.55
+          },
+          {
+            "gt_name": "利润总额",
+            "gt_value": 57718,
+            "gt_unit": "百万元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "营业利润",
+            "gt_value": 117022,
+            "gt_unit": "百万元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "总资产",
+            "gt_value": 5587116,
+            "gt_unit": "百万元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "ROE",
+            "gt_value": 11.38,
+            "gt_unit": "%",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          }
+        ]
+      }
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/600519_贵州茅台2023年年度报告.pdf",
+      "name": "600519_贵州茅台2023年年度报告.pdf",
+      "size_kb": 3480.3,
+      "pages": 10,
+      "metrics_count": 10,
+      "metric_names_sample": [
+        "营收",
+        "归母净利润",
+        "扣非净利润",
+        "总资产",
+        "净利润",
+        "营业成本"
+      ],
+      "table_blocks": 0,
+      "text_blocks": 365,
+      "block_counts": {
+        "text": 365,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 5,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 10,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 9410,
+      "elapsed_sec": 1.456,
+      "sec_per_page": 0.1456,
+      "error": null,
+      "max_pages": 10,
+      "gt_comparison": {
+        "gt_count": 5,
+        "found_count": 3,
+        "value_matched_count": 0,
+        "details": [
+          {
+            "gt_name": "营收",
+            "gt_value": 147693604994.14,
+            "gt_unit": "元",
+            "found": true,
+            "value_matched": false,
+            "extracted_value": 147.0
+          },
+          {
+            "gt_name": "净利润",
+            "gt_value": 74752564425.52,
+            "gt_unit": "元",
+            "found": true,
+            "value_matched": false,
+            "extracted_value": 747.34
+          },
+          {
+            "gt_name": "总资产",
+            "gt_value": 272699660092.25,
+            "gt_unit": "元",
+            "found": true,
+            "value_matched": false,
+            "extracted_value": 272.0
+          },
+          {
+            "gt_name": "EPS",
+            "gt_value": 59.49,
+            "gt_unit": "元/股",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "ROE",
+            "gt_value": 34.19,
+            "gt_unit": "%",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          }
+        ]
+      }
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/002594_2023年年度报告.pdf",
+      "name": "002594_2023年年度报告.pdf",
+      "size_kb": 9412.2,
+      "pages": 10,
+      "metrics_count": 0,
+      "metric_names_sample": [],
+      "table_blocks": 0,
+      "text_blocks": 193,
+      "block_counts": {
+        "text": 193,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 1,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 0,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 7001,
+      "elapsed_sec": 1.155,
+      "sec_per_page": 0.1155,
+      "error": null,
+      "max_pages": 10,
+      "gt_comparison": {
+        "gt_count": 5,
+        "found_count": 0,
+        "value_matched_count": 0,
+        "details": [
+          {
+            "gt_name": "营收",
+            "gt_value": 602315354000.0,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "归母净利润",
+            "gt_value": 30040811000.0,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "总资产",
+            "gt_value": 679547670000.0,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "EPS",
+            "gt_value": 10.32,
+            "gt_unit": "元/股",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "ROE",
+            "gt_value": 24.4,
+            "gt_unit": "%",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          }
+        ]
+      }
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/601318_中国平安2023年年度报告.pdf",
+      "name": "601318_中国平安2023年年度报告.pdf",
+      "size_kb": 7056.1,
+      "pages": 10,
+      "metrics_count": 2,
+      "metric_names_sample": [
+        "净利润"
+      ],
+      "table_blocks": 0,
+      "text_blocks": 381,
+      "block_counts": {
+        "text": 381,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 2,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 10381,
+      "elapsed_sec": 0.964,
+      "sec_per_page": 0.0964,
+      "error": null,
+      "max_pages": 10,
+      "gt_comparison": {
+        "gt_count": 5,
+        "found_count": 0,
+        "value_matched_count": 0,
+        "details": [
+          {
+            "gt_name": "营收",
+            "gt_value": 913789,
+            "gt_unit": "百万元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "归母净利润",
+            "gt_value": 85665,
+            "gt_unit": "百万元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "总资产",
+            "gt_value": 11583417,
+            "gt_unit": "百万元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "EPS",
+            "gt_value": 4.84,
+            "gt_unit": "元/股",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "ROE",
+            "gt_value": 9.7,
+            "gt_unit": "%",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          }
+        ]
+      }
+    },
+    {
+      "path": "/home/wh/Documents/finpdfpro/data/annual/000002_2023年年度报告.pdf",
+      "name": "000002_2023年年度报告.pdf",
+      "size_kb": 10742.1,
+      "pages": 10,
+      "metrics_count": 5,
+      "metric_names_sample": [
+        "营收",
+        "归母净利润",
+        "净利润",
+        "EPS"
+      ],
+      "table_blocks": 0,
+      "text_blocks": 239,
+      "block_counts": {
+        "text": 239,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0
+      },
+      "toc_entries": 0,
+      "quality": {
+        "low_conf_count": 0,
+        "mermaid_invalid_count": 0,
+        "metrics_count": 5,
+        "table_sum_warnings": []
+      },
+      "total_text_chars": 6492,
+      "elapsed_sec": 1.174,
+      "sec_per_page": 0.1174,
+      "error": null,
+      "max_pages": 10,
+      "gt_comparison": {
+        "gt_count": 5,
+        "found_count": 3,
+        "value_matched_count": 1,
+        "details": [
+          {
+            "gt_name": "营收",
+            "gt_value": 465739076702.23,
+            "gt_unit": "元",
+            "found": true,
+            "value_matched": false,
+            "extracted_value": 465.0
+          },
+          {
+            "gt_name": "归母净利润",
+            "gt_value": 12162684368.86,
+            "gt_unit": "元",
+            "found": true,
+            "value_matched": false,
+            "extracted_value": 12.0
+          },
+          {
+            "gt_name": "利润总额",
+            "gt_value": 29805428126.44,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "营业利润",
+            "gt_value": 29251702064.41,
+            "gt_unit": "元",
+            "found": false,
+            "value_matched": false,
+            "extracted_value": null
+          },
+          {
+            "gt_name": "EPS",
+            "gt_value": 1.03,
+            "gt_unit": "元/股",
+            "found": true,
+            "value_matched": true,
+            "extracted_value": 1.03
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "total_pdfs": 5,
+    "successes": 5,
+    "failures": 0,
+    "success_rate": 1.0,
+    "total_pages": 50,
+    "total_elapsed_sec": 6.829,
+    "mean_sec_per_page": 0.1366,
+    "total_metrics": 18,
+    "total_text_chars": 39529,
+    "total_table_blocks": 0,
+    "total_text_blocks": 1439,
+    "total_toc_entries": 0,
+    "gt_total_metrics": 26,
+    "gt_found_count": 7,
+    "gt_value_matched_count": 1,
+    "gt_found_rate": 0.2692,
+    "gt_value_match_rate": 0.0385,
+    "failed_files": []
+  }
+}

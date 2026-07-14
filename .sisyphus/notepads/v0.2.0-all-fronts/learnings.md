@@ -16,3 +16,14 @@
 - **PaddlePaddle 3.2.0 CPU Installation**: Successfully installed paddlepaddle 3.2.0 CPU from the official CPU index.
 - **PaddleClas Dependency Resolution**: paddleocr's structure extraction requires `paddleclas` when `image_orientation=True`. However, `paddleclas` has strict dependencies on older numpy and opencv-python versions that conflict with the project's constraints. Installing `paddleclas` with `--no-deps` and manually installing its required dependencies (`prettytable`, `scikit-learn`, `six`, `faiss-cpu`) resolves the conflict while keeping numpy and opencv-python at their pinned versions.
 - **PIR Mode Compatibility**: PaddlePaddle 3.2.0 defaults to PIR mode, which expects `inference.json` files for models. Since legacy model downloads only contain `.pdmodel` and `.pdiparams`, running structure extraction tests will fail with a `RuntimeError`. Setting the environment variable `FLAGS_enable_pir_api=0` disables PIR mode and allows the legacy models to load successfully.
+
+## Wave 1 salvage (2026-07-14)
+- ruff clean after wrapping E501 in paddle_vl._build_structured_description and smolvlm prompt string
+- pytest: 362 passed, 1 skipped with FLAGS_enable_pir_api=0
+- mypy advisory baseline: 33 errors / 12 files (not a gate); evidence v020-f4-t15-mypy-baseline.txt
+- T1.6 markers already present: paddle on real OCR/structure tests; slow on real llama-server test
+- ground_truth.json was gitignored by /data/annual/*; fixed with !/data/annual/ground_truth.json
+- deleted stray root test_heuristic.py (not under tests/)
+- annual fast --max-pages 10: success_rate PASS threshold; metric value scale mismatches remain (unit/million)
+- do not commit data/annual/*.pdf
+
