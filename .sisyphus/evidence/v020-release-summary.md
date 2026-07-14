@@ -10,11 +10,14 @@
 
 ## Wave 4 commits
 
-| SHA | Message |
-|-----|---------|
-| 58b6d1b | docs: sync README with v0.2.0 reality |
-| 3632191 | docs: add CHANGELOG.md for v0.2.0 |
-| (T4.3) | chore(release): bump version to 0.2.0 + final verification |
+```
+fba6f6d docs(evidence): finalize v0.2.0 tag evidence file
+7c39f89 docs(evidence): Wave 4 notepad learnings (T4.1–T4.4 release)
+2188aff chore(release): git tag v0.2.0 (annotated) + release summary
+abbb8ec chore(release): bump version to 0.2.0 + final verification (400 tests, ruff clean)
+3632191 docs: add CHANGELOG.md (Keep a Changelog format) for v0.2.0
+58b6d1b docs: sync README with v0.2.0 reality (VLM backends, annual corpus, quality modes)
+```
 
 ## Verification (T4.3)
 
