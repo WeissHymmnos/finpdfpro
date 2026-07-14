@@ -20,7 +20,7 @@ def sanitize_text(text: str) -> str:
 class LlamaCppHttpProvider(BaseVLMProvider):
     def __init__(self, base_url: str = "http://127.0.0.1:8080"):
         self.base_url = base_url
-        self.client = httpx.Client(timeout=60.0)
+        self.client = httpx.Client(timeout=60.0, trust_env=False)
 
     def _call_api(self, image_bytes: bytes, prompt: str, schema: dict[str, Any] | None = None) -> str:
         b64_img = base64.b64encode(image_bytes).decode('utf-8')
