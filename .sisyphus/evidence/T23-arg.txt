@@ -1,0 +1,15 @@
+usage: benchmark_kb_real.py [-h] [--mode {fast,balanced,max_quality}]
+                            [--list-file LIST_FILE] [--out-dir OUT_DIR]
+
+Real KnowledgeBase broker PDF benchmark for FinReportParser.
+
+options:
+  -h, --help            show this help message and exit
+  --mode {fast,balanced,max_quality}
+                        Processing mode (default: fast)
+  --list-file LIST_FILE
+                        Path to the PDF list file (default:
+                        /home/wh/Documents/finpdfpro/.sisyphus/evidence/kb-
+                        pdf-list.txt)
+  --out-dir OUT_DIR     Base output directory (default: /tmp/opencode/kb-
+                        bench-out)
