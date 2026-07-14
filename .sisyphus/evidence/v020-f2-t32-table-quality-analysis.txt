@@ -1,0 +1,62 @@
+T3.2 — Table extraction quality verification (Paddle / tEDS proxy)
+Date: 2026-07-14
+FLAGS_enable_pir_api=0
+Formula: tests/integration/test_benchmark.py compute_teds_proxy — NOT modified.
+
+Sources:
+  - tests/fixtures/broker/broker_0{1..5}.pdf + matching .json ground truth
+  - Live parse_pdf fast vs balanced (Paddle structure path)
+  - Raw scores: .sisyphus/evidence/v020-f2-t32-broker-teds.json
+  - KB corpus context: .sisyphus/evidence/v020-f2-t21-kb-balanced-paddle-summary.txt
+    (table_blocks total 27 on 10 KB PDFs)
+
+================================================================================
+BROKER FIXTURE tEDS (fast vs balanced)
+================================================================================
+Mode      mean tEDS   total table_blocks   mean metric_recall
+fast      0.5000      0                   0.6629
+balanced  0.3971      5                   0.6629
+
+Per-PDF:
+  pdf            fast_tbl  fast_teds  bal_tbl  bal_teds
+  broker_01.pdf  0         0.5000     1        0.3333
+  broker_02.pdf  0         0.5000     1        0.4750
+  broker_03.pdf  0         0.5000     1        0.2083
+  broker_04.pdf  0         0.5000     0        0.5000
+  broker_05.pdf  0         0.5000     2        0.4688
+
+================================================================================
+INTERPRETATION
+================================================================================
+1) table_blocks > 0 with Paddle: YES on broker fixtures (5 table blocks total on
+   4/5 PDFs in balanced). ACCEPTANCE PASS for extraction presence.
+
+2) tEDS comparison (with vs without Paddle):
+   - Without Paddle (fast): no TABLE blocks; compute_teds_proxy falls back to
+     header-string presence in page text → mean tEDS 0.50 (partial credit).
+   - With Paddle (balanced): TABLE blocks present; scoring uses GFM parse of
+     extracted markdown (header Jaccard + row/col dim similarity). Mean tEDS
+     0.40 is slightly lower than the text-fallback baseline on these synthetic
+     broker fixtures.
+
+3) Why tEDS did not increase despite more tables:
+   - Proxy rewards header token overlap + dimension similarity against GT
+     headers (e.g. 指标/2024年/2025年). PP-Structure GFM often emits different
+     cell segmentation / extra blank columns / missing exact header strings.
+   - Fast mode never produces TABLE blocks but still finds header tokens in
+     plain text → 0.5 * header_sim + 0.5 * 0.0 = up to 0.5.
+   - When a TABLE block exists but headers parse poorly, best_table_score can
+     be < text-fallback score (see broker_01 0.33, broker_03 0.21).
+
+4) KB real PDFs (T2.1): table_blocks=27 proves Paddle structure works on real
+   broker research reports (max 9 tables on one PDF). No GT tables for tEDS on
+   KB corpus — broker fixtures used for proxy only.
+
+5) Formula not changed. No PP-Structure parameter tuning in this task.
+
+================================================================================
+ACCEPTANCE
+================================================================================
+  [x] analysis file exists
+  [x] table_blocks > 0 documented (broker balanced total 5; KB balanced 27)
+  [x] tEDS comparison included (fast 0.50 vs balanced 0.40; honest quality note)
