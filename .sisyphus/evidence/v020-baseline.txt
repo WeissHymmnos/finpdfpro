@@ -1,0 +1,14 @@
+# v0.2.0 Fresh Baseline
+date: Tue Jul 14 2026
+tests_collected: 349
+tests_passed: 347
+tests_skipped: 2
+paddleocr_installed: false
+paddle_installed: false
+kb_fast:
+  success_rate: 100.0%
+  metric_count: 25
+  mean_sec_per_page: 0.0383
+  table_blocks: 0
+  total_pages: 90
+source: pytest + benchmark_kb_real
