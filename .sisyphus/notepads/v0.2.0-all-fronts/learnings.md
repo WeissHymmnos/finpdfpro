@@ -27,3 +27,12 @@
 - annual fast --max-pages 10: success_rate PASS threshold; metric value scale mismatches remain (unit/million)
 - do not commit data/annual/*.pdf
 
+
+## Wave 2 (2026-07-14)
+- T2.1 KB balanced + Paddle: table_blocks total 27 (max 9 on one PDF), success_rate 1.0, mean_sec_per_page 1.42. FLAGS_enable_pir_api=0 required.
+- T2.2 annual balanced --max-pages 10: success_rate 1.0, total_metrics 31, table_blocks 15, metrics>0 on 4/5 PDFs (002594 had 0 metrics on first 10 pages).
+- T2.3 max-quality: no ValidationError (naming fixed). Failures are missing optional MinerU magic-pdf — not mode bug. chart_blocks not demonstrated due to hard MinerU dependency in max-quality path.
+- T2.4 multi-backend tests: LlamaCppHttpProvider must use httpx.Client(trust_env=False) because env SOCKS proxy breaks without socksio.
+- T2.5 golden_numbers expanded 29→44 (+15 annual patterns); rules_numbers/fusion green.
+- T2.6 doctor: paddlepaddle OK, transformers WARN, llama-server WARN; exit 0.
+- pytest Wave 2 end: 400 passed, 1 skipped with FLAGS_enable_pir_api=0.
