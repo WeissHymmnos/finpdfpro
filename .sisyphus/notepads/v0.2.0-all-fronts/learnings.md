@@ -53,3 +53,13 @@
 - Final: 400 passed, 1 skipped; ruff clean; mypy advisory 33/12; KB fast 100%; annual fast --max-pages 5 PASS.
 - Annotated tag v0.2.0 local only (not pushed).
 - Do not modify plan checkboxes; orchestrator owns plan file.
+
+## F2 quality (2026-07-14)
+- pytest 400p/1s, ruff clean, mypy 33/12 identical to T1.5 baseline
+- no print/TODO/slop; 2 intentional except ImportError: pass for optional GPU cleanup
+- VERDICT APPROVE; evidence: .sisyphus/evidence/v020-final-F2-quality.txt
+
+## F4 scope fidelity (2026-07-14T18:52:14+08:00)
+- VERDICT APPROVE: Must-NOT all clean (no PyPI publish, torch/transformers only smolvlm extra, +11 METRIC_NAMES ≤15, ruff I/B/UP only new, configs untouched, QualityMode max-quality hyphen, annual PDFs gitignored).
+- types.py only UP modernization; no QualityMode/value changes.
+- Evidence: .sisyphus/evidence/v020-final-F4-scope.txt
