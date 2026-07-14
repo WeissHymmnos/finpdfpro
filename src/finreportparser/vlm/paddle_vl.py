@@ -1,9 +1,9 @@
-import logging
-from typing import Optional, List, Any
-from finreportparser.vlm.base import BaseVLMProvider
-from finreportparser.types import ChartMeta
-
 import importlib.util
+import logging
+from typing import Any
+
+from finreportparser.types import ChartMeta
+from finreportparser.vlm.base import BaseVLMProvider
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ _PIE_KEYWORDS = ("饼", "pie", "占比", "结构", "donut")
 _FLOW_KEYWORDS = ("流程", "步骤", "→", "->", "flowchart", "flow")
 
 
-def _heuristic_chart_type(texts: List[str]) -> str:
+def _heuristic_chart_type(texts: list[str]) -> str:
     joined = " ".join(texts).lower()
     if any(kw in joined for kw in _PIE_KEYWORDS):
         return "pie"
@@ -26,13 +26,103 @@ def _heuristic_chart_type(texts: List[str]) -> str:
     return "unknown"
 
 
-def _has_flow_keywords(texts: List[str]) -> bool:
+def _has_flow_keywords(texts: list[str]) -> bool:
     joined = " ".join(texts).lower()
     return any(kw in joined for kw in _FLOW_KEYWORDS)
 
 
+def _build_structured_description(lines: list[Any], chart_type: str, title: str) -> str:
+    valid_lines = [
+        ln
+        for ln in lines
+        if getattr(ln, "bbox", None)
+        and len(ln.bbox) == 4
+        and ln.text
+        and ln.text.strip()
+    ]
+    if not valid_lines:
+        texts = [ln.text for ln in lines if ln.text and ln.text.strip()]
+        return " | ".join(texts)
+
+    items = []
+    min_x = float('inf')
+    max_x = float('-inf')
+    min_y = float('inf')
+    max_y = float('-inf')
+
+    for ln in valid_lines:
+        text = ln.text.strip()
+        bbox = ln.bbox
+        xs = [p[0] for p in bbox]
+        ys = [p[1] for p in bbox]
+        cx = sum(xs) / 4.0
+        cy = sum(ys) / 4.0
+        x0, x1 = min(xs), max(xs)
+        y0, y1 = min(ys), max(ys)
+
+        min_x = min(min_x, x0)
+        max_x = max(max_x, x1)
+        min_y = min(min_y, y0)
+        max_y = max(max_y, y1)
+
+        items.append({
+            'text': text,
+            'cx': cx,
+            'cy': cy,
+            'x0': x0,
+            'y0': y0,
+            'x1': x1,
+            'y1': y1
+        })
+
+    width = max_x - min_x
+    height = max_y - min_y
+
+    if width <= 0 or height <= 0:
+        return " | ".join(item['text'] for item in items)
+
+    x_axis = []
+    y_axis = []
+    data = []
+
+    for item in items:
+        if item['text'] == title:
+            continue
+
+        is_bottom = item['cy'] > min_y + height * 0.85
+        is_left = item['cx'] < min_x + width * 0.15
+
+        if is_bottom:
+            x_axis.append(item)
+        elif is_left:
+            y_axis.append(item)
+        else:
+            data.append(item)
+
+    x_axis.sort(key=lambda x: x['cx'])
+    y_axis.sort(key=lambda x: x['cy'])
+    data.sort(key=lambda x: (round(x['cy'] / 15.0), x['cx']))
+
+    chart_type_zh = {
+        "bar": "柱状图",
+        "line": "折线图",
+        "pie": "饼图",
+        "unknown": "图表"
+    }.get(chart_type, "图表")
+
+    desc_parts = [chart_type_zh]
+    if x_axis:
+        desc_parts.append("X轴：" + ", ".join(item['text'] for item in x_axis))
+    if y_axis:
+        desc_parts.append("Y轴：" + ", ".join(item['text'] for item in y_axis))
+    if data:
+        desc_parts.append("数据：" + ", ".join(item['text'] for item in data))
+
+    return "，".join(desc_parts)
+
+
 class PaddleVLProvider(BaseVLMProvider):
-    def __init__(self, model_client: Optional[Any] = None):
+    def __init__(self, model_client: Any | None = None):
         self.has_paddle = HAS_PADDLE
         self.model_client = model_client
         self._ocr_engine = None
@@ -55,7 +145,7 @@ class PaddleVLProvider(BaseVLMProvider):
             logger.warning(f"PaddleVL OCR failed: {e}")
             return []
 
-    def describe_chart(self, image_bytes: bytes) -> Optional[ChartMeta]:
+    def describe_chart(self, image_bytes: bytes) -> ChartMeta | None:
         if not self.has_paddle and self.model_client is None:
             return ChartMeta(
                 chart_type="unknown",
@@ -80,7 +170,7 @@ class PaddleVLProvider(BaseVLMProvider):
 
         chart_type = _heuristic_chart_type(texts)
         title = texts[0].strip()[:120] if texts[0].strip() else "Chart"
-        description = " | ".join(texts)
+        description = _build_structured_description(lines, chart_type, title)
         data_points = [
             {"text": ln.text, "confidence": round(ln.confidence, 4)}
             for ln in lines
@@ -94,7 +184,7 @@ class PaddleVLProvider(BaseVLMProvider):
             data_points=data_points
         )
 
-    def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> List[str]:
+    def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> list[str]:
         if not self.has_paddle and self.model_client is None:
             return []
 
