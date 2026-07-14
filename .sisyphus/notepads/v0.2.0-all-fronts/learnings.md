@@ -45,3 +45,11 @@
 - T3.4 test_benchmark.py placeholder removed; 8 passed.
 - T3.5 annual fast --max-pages 10: mean_sec_per_page=0.1366 (all <0.21 s/pg).
 - compute_teds_proxy and ground_truth unchanged.
+
+## Wave 4 (2026-07-14)
+- README: removed MVP/stubbed; documented paddle_vl structured, smolvlm extra, llama-server, annual scripts, FLAGS_enable_pir_api=0, honest metrics (table_blocks 27, name recall ~0.31).
+- CHANGELOG Keep a Changelog [0.2.0] - 2026-07-14.
+- Version bump: pyproject + __init__ to 0.2.0; bare `uv sync` drops optional extras (dev/paddle) — reinstall with `--extra dev --extra paddle` + paddlepaddle CPU + paddleclas --no-deps for full 400-test suite.
+- Final: 400 passed, 1 skipped; ruff clean; mypy advisory 33/12; KB fast 100%; annual fast --max-pages 5 PASS.
+- Annotated tag v0.2.0 local only (not pushed).
+- Do not modify plan checkboxes; orchestrator owns plan file.
