@@ -1,0 +1,85 @@
+=== pyproject.toml and scripts/benchmark_kb_real.py Consolidation Evidence ===
+
+1. Git Diff of pyproject.toml:
+```diff
+diff --git a/pyproject.toml b/pyproject.toml
+index d68a105..6b4f650 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
+ 
+ [project]
+ name = "finreportparser"
+-version = "0.1.0"
++version = "0.2.0.dev0"
+ description = "Local Chinese financial report PDF parser"
+ requires-python = ">=3.11,<3.13"
+ license = { text = "Apache-2.0" }
+@@ -40,6 +40,11 @@ paddle = [
+     "scipy>=1.11,<1.14",
+     "setuptools>=69",
+ ]
++smolvlm = [
++    "transformers>=4.40",
++    "torch>=2.0",
++    "huggingface_hub>=0.20",
++]
+ dev = [
+     "pytest>=7.0.0",
+     "pytest-cov>=4.0.0",
+@@ -55,6 +60,7 @@ packages = ["src/finreportparser"]
+ markers = [
+     "paddle: tests requiring paddleocr",
+     "broker: end-to-end broker pipeline integration tests",
++    "slow: tests requiring external models/binaries",
+ ]
+ testpaths = ["tests"]
+ 
+@@ -62,4 +68,10 @@ testpaths = ["tests"]
+ line-length = 120
+ 
+ [tool.ruff.lint]
+-select = ["F401", "E501", "W291", "W293", "F841", "E711", "E712"]
++select = ["F401", "E501", "W291", "W293", "F841", "E711", "E712", "I", "B", "UP"]
++
++[tool.mypy]
++python_version = "3.11"
++strict = false
++ignore_missing_imports = true
++warn_unused_ignores = true
+```
+
+2. Git Diff of scripts/benchmark_kb_real.py:
+```diff
+diff --git a/scripts/benchmark_kb_real.py b/scripts/benchmark_kb_real.py
+index 65ea199..4371a71 100644
+--- a/scripts/benchmark_kb_real.py
++++ b/scripts/benchmark_kb_real.py
+@@ -237,7 +237,7 @@ def main() -> int:
+     parser = argparse.ArgumentParser(description="Real KnowledgeBase broker PDF benchmark for FinReportParser.")
+     parser.add_argument(
+         "--mode",
+-        choices=["fast", "balanced", "max_quality"],
++        choices=["fast", "balanced", "max-quality"],
+         default="fast",
+         help="Processing mode (default: fast)",
+     )
+```
+
+3. Verification of max_quality in scripts/benchmark_kb_real.py:
+Command: grep -c max_quality scripts/benchmark_kb_real.py
+Output: 0
+
+4. Doctor Command Output:
+```
+OK    python: 3.12.13
+OK    pymupdf: available
+WARN  paddleocr: not installed (OCR will be skipped)
+OK    free RAM: 22.0 GB
+OK    model_dir: /home/wh/.cache/finreportparser/models
+INFO  openvino: not installed (optional, for accelerated inference)
+INFO  onnxruntime: not installed (optional fallback)
+INFO  HPI: disabled in config
+
+OK    0 issues, 1 warning(s)
+```

@@ -237,7 +237,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Real KnowledgeBase broker PDF benchmark for FinReportParser.")
     parser.add_argument(
         "--mode",
-        choices=["fast", "balanced", "max_quality"],
+        choices=["fast", "balanced", "max-quality"],
         default="fast",
         help="Processing mode (default: fast)",
     )

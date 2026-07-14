@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "finreportparser"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "Local Chinese financial report PDF parser"
 requires-python = ">=3.11,<3.13"
 license = { text = "Apache-2.0" }
@@ -40,6 +40,11 @@ paddle = [
     "scipy>=1.11,<1.14",
     "setuptools>=69",
 ]
+smolvlm = [
+    "transformers>=4.40",
+    "torch>=2.0",
+    "huggingface_hub>=0.20",
+]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
@@ -55,6 +60,7 @@ packages = ["src/finreportparser"]
 markers = [
     "paddle: tests requiring paddleocr",
     "broker: end-to-end broker pipeline integration tests",
+    "slow: tests requiring external models/binaries",
 ]
 testpaths = ["tests"]
 
@@ -62,4 +68,10 @@ testpaths = ["tests"]
 line-length = 120
 
 [tool.ruff.lint]
-select = ["F401", "E501", "W291", "W293", "F841", "E711", "E712"]
+select = ["F401", "E501", "W291", "W293", "F841", "E711", "E712", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+ignore_missing_imports = true
+warn_unused_ignores = true
