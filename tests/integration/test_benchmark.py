@@ -1,7 +1,8 @@
-"""Benchmark test stub for broker fixture corpus.
+"""Broker fixture corpus checks and integration benchmark scoring.
 
-This is a collectable placeholder for T1. The full benchmark harness is T2.
-Tests are intentionally empty — they verify the fixture corpus exists and is loadable.
+Runs parse_pdf (fast) on tests/fixtures/broker, scores tEDS proxy + metric
+recall against per-PDF ground-truth JSON, and writes
+.sisyphus/evidence/benchmark-report.json.
 """
 import json
 import re
