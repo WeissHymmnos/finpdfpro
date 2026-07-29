@@ -1,16 +1,21 @@
 import logging
 
 from finreportparser.models.unlimited_ocr_core import global_unlimited_ocr_manager
-from finreportparser.types import ChartMeta
+from finreportparser.types import ChartClassification, ChartMeta, ChartType
 from finreportparser.vlm.base import BaseVLMProvider
 
 logger = logging.getLogger(__name__)
 
+
 class UnlimitedOcrProvider(BaseVLMProvider):
+    def classify_chart(self, image_bytes: bytes) -> ChartClassification | None:
+        """Unlimited-OCR does not expose a dedicated classifier."""
+        return None
+
     def describe_chart(self, image_bytes: bytes) -> ChartMeta | None:
         try:
             description = global_unlimited_ocr_manager.predict(image_bytes, task="chart")
-            
+
             chart_type = "unknown"
             desc_lower = description.lower()
             if "bar" in desc_lower:
@@ -24,21 +29,21 @@ class UnlimitedOcrProvider(BaseVLMProvider):
                 chart_type=chart_type,
                 title="Unlimited-OCR Chart",
                 description=description.strip(),
-                data_points=[]
+                data_points=[],
             )
         except Exception as e:
-            logger.error(f"Error describing chart with Unlimited-OCR: {e}")
+            logger.error("Error describing chart with Unlimited-OCR: %s", e)
             return ChartMeta(
-                chart_type="unknown",
+                chart_type=ChartType.UNKNOWN.value,
                 title="Error",
                 description=f"Failed to describe chart: {e}",
-                data_points=[]
+                data_points=[],
             )
 
     def diagram_to_mermaid_candidates(self, image_bytes: bytes) -> list[str]:
         try:
             description = global_unlimited_ocr_manager.predict(image_bytes, task="mermaid")
-            
+
             if "```mermaid" in description:
                 parts = description.split("```mermaid")
                 if len(parts) > 1:
@@ -53,7 +58,7 @@ class UnlimitedOcrProvider(BaseVLMProvider):
 
             return [description.strip()]
         except Exception as e:
-            logger.error(f"Error converting diagram to mermaid with Unlimited-OCR: {e}")
+            logger.error("Error converting diagram to mermaid with Unlimited-OCR: %s", e)
             return []
 
     def unload(self) -> None:

@@ -7,6 +7,7 @@ All tests are offline — no network, no GPU, no external services.
 Mark with ``@pytest.mark.broker`` so they can be deselected via
 ``-m "not broker"`` when running a quick smoke suite.
 """
+
 from __future__ import annotations
 
 import json
@@ -26,6 +27,7 @@ TIMEOUT_PER_PAGE_S = 30  # soft limit: < 30 s / page in fast mode
 
 
 # ── helpers ──────────────────────────────────────────────────────────
+
 
 def _broker_pdfs() -> list[Path]:
     if not BROKER_DIR.exists():
@@ -58,6 +60,7 @@ def _clean(s: str) -> str:
 
 # ── fixtures ──────────────────────────────────────────────────────────
 
+
 @pytest.fixture(scope="module")
 def broker_pdfs() -> list[Path]:
     pdfs = _broker_pdfs()
@@ -83,12 +86,14 @@ def parsed_docs(broker_pdfs, fast_out_dir) -> dict[str, Any]:
         truth = _load_truth(pdf_path)
         n_pages = _page_count(pdf_path)
 
-        config = load_config(overrides={
-            "mode": "fast",
-            "cache_dir": None,
-            "out_dir": str(fast_out_dir),
-            "resume": False,
-        })
+        config = load_config(
+            overrides={
+                "mode": "fast",
+                "cache_dir": None,
+                "out_dir": str(fast_out_dir),
+                "resume": False,
+            }
+        )
 
         t0 = time.monotonic()
         doc = parse_pdf(pdf_path, config=config)
@@ -106,6 +111,7 @@ def parsed_docs(broker_pdfs, fast_out_dir) -> dict[str, Any]:
 
 # ── tests ─────────────────────────────────────────────────────────────
 
+
 @pytest.mark.broker
 class TestBrokerPipelineSmoke:
     """Basic sanity: every fixture parses without error."""
@@ -122,9 +128,7 @@ class TestBrokerPipelineSmoke:
         for stem, info in parsed_docs.items():
             expected = info["n_pages"]
             actual = len(info["doc"].pages)
-            assert actual == expected, (
-                f"{stem}: page count mismatch (pdf={expected}, doc={actual})"
-            )
+            assert actual == expected, f"{stem}: page count mismatch (pdf={expected}, doc={actual})"
 
 
 @pytest.mark.broker
@@ -135,9 +139,7 @@ class TestBrokerMetrics:
         """Every digital fixture should yield >= 1 metric in fast mode."""
         for stem, info in parsed_docs.items():
             metrics = info["doc"].metrics
-            assert len(metrics) >= 1, (
-                f"{stem}: expected >=1 metric, got {len(metrics)}"
-            )
+            assert len(metrics) >= 1, f"{stem}: expected >=1 metric, got {len(metrics)}"
 
     def test_metric_names_non_empty(self, parsed_docs):
         for stem, info in parsed_docs.items():
@@ -160,9 +162,7 @@ class TestBrokerMetrics:
             ext_names = {canonicalize(m.name) for m in info["doc"].metrics}
             matched = len(gt_names & ext_names)
             recall = matched / len(gt_names) if gt_names else 1.0
-            assert recall >= 0.25, (
-                f"{stem}: metric recall {recall:.2f} below soft floor 0.25"
-            )
+            assert recall >= 0.25, f"{stem}: metric recall {recall:.2f} below soft floor 0.25"
 
 
 @pytest.mark.broker
@@ -176,10 +176,7 @@ class TestBrokerToc:
             if not gt_toc:
                 continue
             toc = info["doc"].toc
-            assert len(toc) > 0, (
-                f"{stem}: ground truth has {len(gt_toc)} TOC entries "
-                f"but extracted TOC is empty"
-            )
+            assert len(toc) > 0, f"{stem}: ground truth has {len(gt_toc)} TOC entries but extracted TOC is empty"
 
     def test_broker_01_toc_non_empty(self, parsed_docs):
         """broker_01 is known to have a TOC — assert it."""
@@ -222,10 +219,7 @@ class TestBrokerTables:
                     continue
                 # Soft: page should have at least one block with text
                 text_blocks = [b for b in page.blocks if b.text]
-                assert len(text_blocks) > 0, (
-                    f"{stem}: page {page_num} has table ground truth "
-                    f"but no text blocks"
-                )
+                assert len(text_blocks) > 0, f"{stem}: page {page_num} has table ground truth but no text blocks"
 
     def test_table_block_text_contains_header_keywords(self, parsed_docs):
         """If TABLE blocks exist, their text should contain header keywords."""
@@ -242,10 +236,7 @@ class TestBrokerTables:
                 )
                 if page is None:
                     continue
-                table_blocks = [
-                    b for b in page.blocks
-                    if b.type == BlockType.TABLE and b.text
-                ]
+                table_blocks = [b for b in page.blocks if b.type == BlockType.TABLE and b.text]
                 if not table_blocks:
                     continue  # soft: no TABLE blocks in fast mode is OK
                 # If we do have TABLE blocks, at least one header keyword
@@ -255,8 +246,7 @@ class TestBrokerTables:
                 if gt_keywords:
                     found = any(kw in all_table_text for kw in gt_keywords)
                     assert found, (
-                        f"{stem}: TABLE block on page {page_num} "
-                        f"does not contain any header keyword {gt_keywords}"
+                        f"{stem}: TABLE block on page {page_num} does not contain any header keyword {gt_keywords}"
                     )
 
 
@@ -278,9 +268,7 @@ class TestBrokerTiming:
     def test_total_time_reasonable(self, parsed_docs):
         """Total parse time across all fixtures should be < 120 s."""
         total = sum(info["elapsed_s"] for info in parsed_docs.values())
-        assert total < 120, (
-            f"Total parse time {total:.1f}s exceeds 120s budget"
-        )
+        assert total < 120, f"Total parse time {total:.1f}s exceeds 120s budget"
 
 
 @pytest.mark.broker
@@ -301,12 +289,14 @@ class TestBrokerCacheResume:
         cache_dir = tmp_path / "resume_cache"
         out_dir = tmp_path / "resume_out"
 
-        config_first = load_config(overrides={
-            "mode": "fast",
-            "cache_dir": str(cache_dir),
-            "out_dir": str(out_dir),
-            "resume": False,
-        })
+        config_first = load_config(
+            overrides={
+                "mode": "fast",
+                "cache_dir": str(cache_dir),
+                "out_dir": str(out_dir),
+                "resume": False,
+            }
+        )
 
         # First parse — populates cache
         t0 = time.monotonic()
@@ -314,12 +304,14 @@ class TestBrokerCacheResume:
         first_elapsed = time.monotonic() - t0
 
         # Second parse — should resume from cache
-        config_resume = load_config(overrides={
-            "mode": "fast",
-            "cache_dir": str(cache_dir),
-            "out_dir": str(out_dir),
-            "resume": True,
-        })
+        config_resume = load_config(
+            overrides={
+                "mode": "fast",
+                "cache_dir": str(cache_dir),
+                "out_dir": str(out_dir),
+                "resume": True,
+            }
+        )
 
         t1 = time.monotonic()
         doc2 = parse_pdf(pdf_path, config=config_resume)
@@ -327,20 +319,17 @@ class TestBrokerCacheResume:
 
         # Same page count
         assert len(doc1.pages) == len(doc2.pages), (
-            f"Page count changed on resume: "
-            f"{len(doc1.pages)} -> {len(doc2.pages)}"
+            f"Page count changed on resume: {len(doc1.pages)} -> {len(doc2.pages)}"
         )
 
         # Resume should be faster (or at least not significantly slower)
         # We use a generous ratio to avoid flakiness on very fast fixtures.
         if first_elapsed > 0.5:
             assert resume_elapsed <= first_elapsed * 2, (
-                f"Resume ({resume_elapsed:.2f}s) not faster than "
-                f"first parse ({first_elapsed:.2f}s)"
+                f"Resume ({resume_elapsed:.2f}s) not faster than first parse ({first_elapsed:.2f}s)"
             )
 
         # Metrics should be consistent
         assert len(doc1.metrics) == len(doc2.metrics), (
-            f"Metric count changed on resume: "
-            f"{len(doc1.metrics)} -> {len(doc2.metrics)}"
+            f"Metric count changed on resume: {len(doc1.metrics)} -> {len(doc2.metrics)}"
         )

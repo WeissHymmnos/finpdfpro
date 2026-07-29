@@ -1,7 +1,10 @@
+import logging
 from pathlib import Path
 
 from finreportparser.extract.pdf_text import open_pdf
 from finreportparser.types import TocEntry
+
+logger = logging.getLogger(__name__)
 
 
 def extract_toc(pdf_path: str | Path) -> list[TocEntry]:
@@ -18,11 +21,8 @@ def extract_toc(pdf_path: str | Path) -> list[TocEntry]:
                 # level is 1-based, page is 1-based
                 if len(item) >= 3:
                     level, title, page = item[0], item[1], item[2]
-                    entries.append(TocEntry(
-                        level=int(level),
-                        title=str(title),
-                        page=int(page)
-                    ))
+                    entries.append(TocEntry(level=int(level), title=str(title), page=int(page)))
             return entries
-    except Exception:
+    except Exception as e:
+        logger.debug("Failed to extract TOC from %s: %s", pdf_path, e)
         return []

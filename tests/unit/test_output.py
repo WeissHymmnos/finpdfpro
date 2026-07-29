@@ -1,8 +1,10 @@
 import json
 import tempfile
 from pathlib import Path
-from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageResult, PageBlock, BlockType
+
 from finreportparser.output import write_document
+from finreportparser.types import BlockType, DocumentMetadata, DocumentResult, PageBlock, PageResult, QualityMode
+
 
 def test_write_document_default():
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -14,16 +16,11 @@ def test_write_document_default():
                     page_num=1,
                     blocks=[
                         PageBlock(type=BlockType.TEXT, text="第一页内容"),
-                        PageBlock(type=BlockType.TABLE, text="| col1 | col2 |\n|---|---|\n| val1 | val2 |")
-                    ]
+                        PageBlock(type=BlockType.TABLE, text="| col1 | col2 |\n|---|---|\n| val1 | val2 |"),
+                    ],
                 ),
-                PageResult(
-                    page_num=2,
-                    blocks=[
-                        PageBlock(type=BlockType.TEXT, text="第二页内容")
-                    ]
-                )
-            ]
+                PageResult(page_num=2, blocks=[PageBlock(type=BlockType.TEXT, text="第二页内容")]),
+            ],
         )
 
         md_path, json_path = write_document(doc, out_dir, stem="test_doc")
@@ -50,6 +47,7 @@ def test_write_document_default():
         assert len(json_data["pages"]) == 2
         assert json_data["pages"][0]["blocks"][0]["text"] == "第一页内容"
 
+
 def test_write_document_sidecar():
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_path = Path(tmpdir)
@@ -58,12 +56,7 @@ def test_write_document_sidecar():
 
         doc = DocumentResult(
             metadata=DocumentMetadata(title="Sidecar Test", source="some_report.pdf", mode=QualityMode.BALANCED),
-            pages=[
-                PageResult(
-                    page_num=1,
-                    blocks=[PageBlock(type=BlockType.TEXT, text="Sidecar content")]
-                )
-            ]
+            pages=[PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TEXT, text="Sidecar content")])],
         )
 
         md_path, json_path = write_document(doc, out_dir=tmp_path, sidecar=True, pdf_path=pdf_path)

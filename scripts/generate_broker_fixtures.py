@@ -7,6 +7,7 @@ All content is synthetic — no real broker data is used.
 Usage:
     uv run python scripts/generate_broker_fixtures.py
 """
+
 from __future__ import annotations
 
 import json
@@ -15,10 +16,10 @@ from typing import Any
 
 import fitz  # PyMuPDF
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _cjk_font() -> fitz.Font:
     """Return a reusable CJK font buffer."""
@@ -121,6 +122,7 @@ def _save(doc: fitz.Document, path: Path) -> None:
 # Broker report definitions
 # ---------------------------------------------------------------------------
 
+
 def _broker_01(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
     """Basic single-page report with TOC, one table, basic metrics."""
     doc = fitz.open()
@@ -133,7 +135,8 @@ def _broker_01(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
 
     # Body text
     _insert_paragraph(
-        page, font,
+        page,
+        font,
         "投资要点：公司2025年实现营业收入100.0亿元，同比增长15.2%；归母净利润12.3亿元，"
         "同比增长18.5%。ROE为14.5%，当前PE为22倍，维持「买入」评级。",
         fitz.Rect(50, 80, 550, 140),
@@ -141,8 +144,10 @@ def _broker_01(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
 
     # Table
     _draw_table(
-        page, font,
-        x=50, y=160,
+        page,
+        font,
+        x=50,
+        y=160,
         col_widths=[120, 80, 80],
         row_height=22,
         header=["指标", "2024年", "2025年"],
@@ -153,10 +158,13 @@ def _broker_01(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
         ],
     )
 
-    _set_toc(doc, [
-        (1, "投资要点", 1),
-        (1, "财务概览", 1),
-    ])
+    _set_toc(
+        doc,
+        [
+            (1, "投资要点", 1),
+            (1, "财务概览", 1),
+        ],
+    )
 
     pdf_name = "broker_01.pdf"
     _save(doc, out_dir / pdf_name)
@@ -190,7 +198,8 @@ def _broker_02(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
     p1.insert_font(fontname="cjk", fontbuffer=font.buffer)
     p1.insert_text((50, 40), "某新能源公司首次覆盖报告", fontname="cjk", fontsize=14)
     _insert_paragraph(
-        p1, font,
+        p1,
+        font,
         "投资要点：公司深耕新能源领域，2025年营收达到250.0亿元，同比增长30.0%。"
         "归母净利润30.0亿元，同比增长25.0%。ROE为16.0%，PE为18倍，给予「增持」评级。\n\n"
         "风险提示：原材料价格波动风险；下游需求不及预期。",
@@ -210,8 +219,10 @@ def _broker_02(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
         ["2027E", "350.0亿元", "45.0亿元", "20.0%"],
     ]
     _draw_table(
-        p2, font,
-        x=50, y=70,
+        p2,
+        font,
+        x=50,
+        y=70,
         col_widths=[80, 100, 100, 80],
         row_height=22,
         header=["年度", "营业收入", "归母净利润", "ROE"],
@@ -229,18 +240,23 @@ def _broker_02(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
         ["2030E", "500.0亿元", "65.0亿元", "25.0%"],
     ]
     _draw_table(
-        p3, font,
-        x=50, y=70,
+        p3,
+        font,
+        x=50,
+        y=70,
         col_widths=[80, 100, 100, 80],
         row_height=22,
         header=["年度", "营业收入", "归母净利润", "ROE"],
         rows=table_rows_p3,
     )
 
-    _set_toc(doc, [
-        (1, "投资要点", 1),
-        (1, "财务数据预测", 2),
-    ])
+    _set_toc(
+        doc,
+        [
+            (1, "投资要点", 1),
+            (1, "财务数据预测", 2),
+        ],
+    )
 
     pdf_name = "broker_02.pdf"
     _save(doc, out_dir / pdf_name)
@@ -281,7 +297,8 @@ def _broker_03(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
 
     page.insert_text((50, 40), "某医药公司业绩点评", fontname="cjk", fontsize=14)
     _insert_paragraph(
-        page, font,
+        page,
+        font,
         "公司发布2025年三季报，实现营业收入50.0亿元，同比增长10.0%；归母净利润8.0亿元，"
         "同比增长12.0%。毛利率65.0%，净利率16.0%，ROE为11.0%，当前PE为35倍。",
         fitz.Rect(50, 65, 550, 120),
@@ -289,8 +306,10 @@ def _broker_03(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
 
     # Table 1: Quarterly metrics
     _draw_table(
-        page, font,
-        x=50, y=140,
+        page,
+        font,
+        x=50,
+        y=140,
         col_widths=[80, 80, 80, 80],
         row_height=20,
         header=["季度", "营收", "净利润", "毛利率"],
@@ -304,8 +323,10 @@ def _broker_03(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
 
     # Table 2: Valuation metrics
     _draw_table(
-        page, font,
-        x=50, y=260,
+        page,
+        font,
+        x=50,
+        y=260,
         col_widths=[100, 80, 80],
         row_height=20,
         header=["估值指标", "2024", "2025"],
@@ -349,7 +370,8 @@ def _broker_04(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
     p1.insert_font(fontname="cjk", fontbuffer=font.buffer)
     p1.insert_text((50, 40), "某消费公司盈利预测与估值报告", fontname="cjk", fontsize=14)
     _insert_paragraph(
-        p1, font,
+        p1,
+        font,
         "核心观点：公司作为消费品龙头，盈利能力持续提升。2025年营收120.0亿元，同比增长8.5%；"
         "归母净利润20.0亿元，同比增长12.0%。ROE达18.0%，PE为25倍，PB为3.5倍。"
         "维持「买入」评级，目标价35.0元。",
@@ -357,8 +379,10 @@ def _broker_04(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
     )
 
     _draw_table(
-        p1, font,
-        x=50, y=170,
+        p1,
+        font,
+        x=50,
+        y=170,
         col_widths=[100, 80, 80, 80],
         row_height=20,
         header=["年度", "营收(亿元)", "净利润(亿元)", "ROE"],
@@ -373,15 +397,18 @@ def _broker_04(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
     p2.insert_font(fontname="cjk", fontbuffer=font.buffer)
     p2.insert_text((50, 40), "估值对比与敏感性分析", fontname="cjk", fontsize=12)
     _insert_paragraph(
-        p2, font,
+        p2,
+        font,
         "估值分析：采用DCF和相对估值法，公司合理估值区间为30.0-38.0元。"
         "当前股价28.0元，仍有较大上涨空间。PE-band显示当前估值处于历史中枢以下。",
         fitz.Rect(50, 65, 550, 130),
     )
 
     _draw_table(
-        p2, font,
-        x=50, y=150,
+        p2,
+        font,
+        x=50,
+        y=150,
         col_widths=[100, 80, 80],
         row_height=20,
         header=["估值方法", "目标价", "上行空间"],
@@ -392,11 +419,14 @@ def _broker_04(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
         ],
     )
 
-    _set_toc(doc, [
-        (1, "核心观点", 1),
-        (1, "盈利预测", 1),
-        (1, "估值分析", 2),
-    ])
+    _set_toc(
+        doc,
+        [
+            (1, "核心观点", 1),
+            (1, "盈利预测", 1),
+            (1, "估值分析", 2),
+        ],
+    )
 
     pdf_name = "broker_04.pdf"
     _save(doc, out_dir / pdf_name)
@@ -434,7 +464,8 @@ def _broker_05(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
     p1.insert_text((50, 40), "某半导体公司深度分析报告", fontname="cjk", fontsize=14)
     p1.insert_text((50, 58), "——国产替代加速，成长空间广阔", fontname="cjk", fontsize=10)
     _insert_paragraph(
-        p1, font,
+        p1,
+        font,
         "投资要点：\n"
         "1. 国产替代逻辑明确：公司在模拟芯片领域持续突破，2025年营收80.0亿元，同比增长40.0%。\n"
         "2. 盈利能力提升：归母净利润15.0亿元，同比增长50.0%。ROE为20.0%，PE为30倍。\n"
@@ -457,8 +488,10 @@ def _broker_05(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
         ["2025", "80.0亿元", "15.0亿元", "20.0%", "30倍"],
     ]
     _draw_table(
-        p2, font,
-        x=50, y=70,
+        p2,
+        font,
+        x=50,
+        y=70,
         col_widths=[60, 90, 90, 70, 70],
         row_height=20,
         header=["年度", "营业收入", "归母净利润", "ROE", "PE"],
@@ -477,8 +510,10 @@ def _broker_05(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
         ["2029E", "160.0亿元", "38.0亿元", "26.0%", "18倍"],
     ]
     _draw_table(
-        p3, font,
-        x=50, y=70,
+        p3,
+        font,
+        x=50,
+        y=70,
         col_widths=[60, 90, 90, 70, 70],
         row_height=20,
         header=["年度", "营业收入", "归母净利润", "ROE", "PE"],
@@ -490,7 +525,8 @@ def _broker_05(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
     p4.insert_font(fontname="cjk", fontbuffer=font.buffer)
     p4.insert_text((50, 40), "风险提示与总结", fontname="cjk", fontsize=12)
     _insert_paragraph(
-        p4, font,
+        p4,
+        font,
         "风险提示：\n"
         "1. 下游需求波动风险：消费电子需求复苏不及预期可能影响公司业绩。\n"
         "2. 竞争加剧风险：国内竞争对手增加可能导致价格战。\n"
@@ -499,11 +535,14 @@ def _broker_05(out_dir: Path, font: fitz.Font) -> tuple[str, dict[str, Any]]:
         fitz.Rect(50, 70, 550, 200),
     )
 
-    _set_toc(doc, [
-        (1, "投资要点", 1),
-        (1, "历年财务数据", 2),
-        (1, "风险提示与总结", 4),
-    ])
+    _set_toc(
+        doc,
+        [
+            (1, "投资要点", 1),
+            (1, "历年财务数据", 2),
+            (1, "风险提示与总结", 4),
+        ],
+    )
 
     pdf_name = "broker_05.pdf"
     _save(doc, out_dir / pdf_name)
@@ -551,9 +590,7 @@ BROKERS = [
 
 
 def generate_broker_fixtures() -> None:
-    fixtures_dir = (
-        Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "broker"
-    )
+    fixtures_dir = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "broker"
     fixtures_dir.mkdir(parents=True, exist_ok=True)
 
     font = _cjk_font()

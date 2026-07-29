@@ -5,13 +5,13 @@ tests use ``unittest.mock`` to exercise the lifecycle without a real process.
 If the binary becomes available, a real end-to-end test (marked ``slow``)
 can be added — see the bottom of this file.
 """
+
 import subprocess
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from finreportparser.vlm.sidecar import LlamaServerManager
-
 
 # ── start / stop happy path ─────────────────────────────────────────
 
@@ -96,9 +96,7 @@ def test_start_raises_on_premature_exit(mock_popen):
 @patch("time.time")
 @patch("subprocess.Popen")
 @patch("urllib.request.urlopen")
-def test_start_raises_on_health_timeout(
-    mock_urlopen, mock_popen, mock_time, mock_sleep
-):
+def test_start_raises_on_health_timeout(mock_urlopen, mock_popen, mock_time, mock_sleep):
     mock_process = MagicMock()
     mock_process.poll.return_value = None
     mock_popen.return_value = mock_process
@@ -153,9 +151,7 @@ def test_custom_host_and_port(mock_urlopen, mock_popen):
     mock_process.poll.return_value = None
     mock_popen.return_value = mock_process
 
-    manager = LlamaServerManager(
-        model_path="model.gguf", port=9999, host="0.0.0.0"
-    )
+    manager = LlamaServerManager(model_path="model.gguf", port=9999, host="0.0.0.0")
     manager.start()
 
     cmd = mock_popen.call_args[0][0]

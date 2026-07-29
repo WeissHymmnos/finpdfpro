@@ -15,14 +15,17 @@ class BlockType(StrEnum):
     HEADING = "heading"
     FORMULA = "formula"
 
+
 class QualityMode(StrEnum):
     FAST = "fast"
     BALANCED = "balanced"
     MAX_QUALITY = "max-quality"
 
+
 class TableBackend(StrEnum):
     PADDLE = "paddle"
     MINERU = "mineru"
+
 
 class VlmBackend(StrEnum):
     NONE = "none"
@@ -31,6 +34,7 @@ class VlmBackend(StrEnum):
     LLAMACPP_HTTP = "llamacpp_http"
     # Edge hybrid: small VLM classify + Paddle OCR describe
     EDGE = "edge"
+
 
 class PageClass(StrEnum):
     BLANK = "blank"
@@ -70,6 +74,7 @@ class ChartClassification(BaseModel):
     labels_considered: list[str] = Field(default_factory=list)
     rationale: str | None = None
 
+
 class BBox(BaseModel):
     x0: float
     y0: float
@@ -79,10 +84,12 @@ class BBox(BaseModel):
     def to_tuple(self) -> tuple[float, float, float, float]:
         return (self.x0, self.y0, self.x1, self.y1)
 
+
 class TableExtract(BaseModel):
     gfm: str
     bbox: BBox | None = None
     html: str | None = None
+
 
 class PageBlock(BaseModel):
     type: BlockType
@@ -90,6 +97,7 @@ class PageBlock(BaseModel):
     text: str | None = None
     confidence: float | None = None
     metadata: dict[str, Any] | None = None
+
 
 class TableBlock(BaseModel):
     bbox: BBox | None = None
@@ -99,11 +107,13 @@ class TableBlock(BaseModel):
     rows: int | None = None
     cols: int | None = None
 
+
 class ImageRegion(BaseModel):
     bbox: BBox
     image_path: str | None = None
     image_bytes: bytes | None = None
     caption: str | None = None
+
 
 class ChartMeta(BaseModel):
     bbox: BBox | None = None
@@ -114,10 +124,12 @@ class ChartMeta(BaseModel):
     # Optional classify-first metadata (serialized into block.metadata)
     classification: ChartClassification | None = None
 
+
 class MermaidBlock(BaseModel):
     bbox: BBox | None = None
     code: str
     fallback_text: str | None = None
+
 
 class FormulaMeta(BaseModel):
     latex: str
@@ -125,6 +137,7 @@ class FormulaMeta(BaseModel):
     display: bool = True
     confidence: float | None = None
     eq_number: str | None = None
+
 
 class MetricItem(BaseModel):
     name: str
@@ -136,7 +149,9 @@ class MetricItem(BaseModel):
     qoq: float | None = None
     page_num: int | None = None
 
+
 Metrics = MetricItem
+
 
 class NumberSpan(BaseModel):
     value: float
@@ -144,6 +159,7 @@ class NumberSpan(BaseModel):
     raw_text: str
     start_idx: int
     end_idx: int
+
 
 class PageResult(BaseModel):
     page_num: int
@@ -153,16 +169,19 @@ class PageResult(BaseModel):
     width: float | None = None
     height: float | None = None
 
+
 class DocumentMetadata(BaseModel):
     title: str | None = None
     source: str
     mode: QualityMode
     created_at: str | None = None
 
+
 class TocEntry(BaseModel):
     level: int
     title: str
     page: int
+
 
 class DocumentResult(BaseModel):
     metadata: DocumentMetadata

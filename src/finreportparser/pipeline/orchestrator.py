@@ -31,6 +31,7 @@ from finreportparser.utils.memory import release_page_resources
 
 logger = logging.getLogger(__name__)
 
+
 def ocr_lines_to_blocks(lines: list) -> list[PageBlock]:
     blocks = []
     for line in lines:
@@ -41,6 +42,7 @@ def ocr_lines_to_blocks(lines: list) -> list[PageBlock]:
             bbox = BBox(x0=min(xs), y0=min(ys), x1=max(xs), y1=max(ys))
         blocks.append(PageBlock(type=BlockType.TEXT, text=line.text, confidence=line.confidence, bbox=bbox))
     return blocks
+
 
 def parse_pdf(
     pdf_path: Path | str,
@@ -138,7 +140,7 @@ def parse_pdf(
                 key = page_cache_key(pdf_hash, page_num, mode_flags)
 
                 if resume and cache_store.is_cached(key):
-                    logger.debug(f"Skipping cached page {page_num}")
+                    logger.debug("Skipping cached page %d", page_num)
                     continue
 
                 logger.info("Parsing page %d/%d", page_num, len(doc))
@@ -147,14 +149,8 @@ def parse_pdf(
                 # Fast path: route with text only first; skip image decode on
                 # pure-text / table pages (big speed win for long research PDFs).
                 pre = route_page(page_result, config.mode, images=None)
-                text_join = "\n".join(
-                    b.text or "" for b in page_result.blocks if b.text
-                )
-                chart_kw = (
-                    "图表" in text_join
-                    or "Figure" in text_join
-                    or "figure" in text_join.lower()
-                )
+                text_join = "\n".join(b.text or "" for b in page_result.blocks if b.text)
+                chart_kw = "图表" in text_join or "Figure" in text_join or "figure" in text_join.lower()
                 need_images = (
                     page_result.needs_ocr
                     or pre.page_class
@@ -171,16 +167,10 @@ def parse_pdf(
                     if not page_result.blocks:
                         raw_imgs = page.get_images(full=True)
                         images = (
-                            []
-                            if not raw_imgs
-                            else extract_page_images(
-                                page, page_num, max_edge=config.image_max_edge
-                            )
+                            [] if not raw_imgs else extract_page_images(page, page_num, max_edge=config.image_max_edge)
                         )
                     else:
-                        images = extract_page_images(
-                            page, page_num, max_edge=config.image_max_edge
-                        )
+                        images = extract_page_images(page, page_num, max_edge=config.image_max_edge)
                     decision = route_page(page_result, config.mode, images)
                 else:
                     images = []
@@ -203,9 +193,7 @@ def parse_pdf(
                 )
                 from finreportparser.fusion.table_repair import repair_table_gfm
 
-                def _accept_tables(
-                    extracts: list, *, source: str
-                ) -> list[PageBlock]:
+                def _accept_tables(extracts: list, *, source: str) -> list[PageBlock]:
                     accepted: list[PageBlock] = []
                     for extract in extracts:
                         gfm_raw = extract if isinstance(extract, str) else extract.gfm
@@ -213,10 +201,8 @@ def parse_pdf(
                             continue
                         if isinstance(extract, str):
                             bbox = None
-                            html = None
                         else:
                             bbox = extract.bbox
-                            html = extract.html
                         repair = repair_table_gfm(str(gfm_raw))
                         gfm = repair.gfm
                         if is_acceptable_table(gfm):
@@ -246,13 +232,8 @@ def parse_pdf(
                         if text_extracts:
                             table_blocks = _accept_tables(text_extracts, source="text_layer")
                             if table_blocks:
-                                scores = [
-                                    (b.metadata or {}).get("table_score", 0.0)
-                                    for b in table_blocks
-                                ]
-                                min_score = float(
-                                    getattr(config, "text_table_min_score", 0.45)
-                                )
+                                scores = [(b.metadata or {}).get("table_score", 0.0) for b in table_blocks]
+                                min_score = float(getattr(config, "text_table_min_score", 0.45))
                                 text_table_ok = max(scores) >= min_score
                                 logger.debug(
                                     "Page %d text-layer tables=%d max_score=%.2f ok=%s",
@@ -269,15 +250,10 @@ def parse_pdf(
                 def get_rendered_page(_page=page):
                     nonlocal rendered_page_bytes
                     if rendered_page_bytes is None:
-                        rendered_page_bytes = render_full_page(
-                            _page, max_edge=config.image_max_edge
-                        )
+                        rendered_page_bytes = render_full_page(_page, max_edge=config.image_max_edge)
                     return rendered_page_bytes
 
-                run_ocr = (
-                    decision.run_ocr
-                    and getattr(config, "allow_ocr", True)
-                )
+                run_ocr = decision.run_ocr and getattr(config, "allow_ocr", True)
                 if run_ocr:
                     try:
                         engine = _get_ocr_engine()
@@ -292,16 +268,11 @@ def parse_pdf(
                         logger.warning("OCR failed on page %d: %s", page_num, e)
 
                 # Structure only when allowed AND (text tables weak OR forced quality)
-                need_structure = (
-                    decision.run_structure
-                    and getattr(config, "allow_structure", True)
-                )
+                need_structure = decision.run_structure and getattr(config, "allow_structure", True)
                 if need_structure and getattr(config, "structure_only_if_text_weak", True):
                     if text_table_ok:
                         need_structure = False
-                        logger.debug(
-                            "Page %d skip structure (text tables sufficient)", page_num
-                        )
+                        logger.debug("Page %d skip structure (text tables sufficient)", page_num)
 
                 if need_structure:
                     try:
@@ -328,30 +299,18 @@ def parse_pdf(
                                 table_blocks = struct_blocks
                             else:
                                 # Keep both if non-overlapping; else take higher-scoring set
-                                t_score = max(
-                                    (b.metadata or {}).get("table_score", 0) for b in table_blocks
-                                )
-                                s_score = max(
-                                    (b.metadata or {}).get("table_score", 0) for b in struct_blocks
-                                )
+                                t_score = max((b.metadata or {}).get("table_score", 0) for b in table_blocks)
+                                s_score = max((b.metadata or {}).get("table_score", 0) for b in struct_blocks)
                                 if s_score >= t_score:
                                     table_blocks = struct_blocks
                     except ImportError as e:
                         if "not installed" not in str(e):
                             raise
-                        logger.warning(
-                            f"{config.table_backend} not available, skipping structure extraction"
-                        )
+                        logger.warning("%s not available, skipping structure extraction", config.table_backend)
                     except Exception as e:
-                        logger.warning(
-                            "Structure extraction failed on page %d: %s", page_num, e
-                        )
+                        logger.warning("Structure extraction failed on page %d: %s", page_num, e)
 
-                run_vlm = (
-                    decision.run_vlm
-                    and getattr(config, "allow_vlm", False)
-                    and config.vlm_backend != "none"
-                )
+                run_vlm = decision.run_vlm and getattr(config, "allow_vlm", False) and config.vlm_backend != "none"
                 if run_vlm:
                     from finreportparser.vlm.chart_understanding import understand_chart
 
@@ -376,6 +335,8 @@ def parse_pdf(
 
                         for _area, img in candidates:
                             img_bytes = img.image_bytes
+                            if not img_bytes:
+                                continue
                             chart_meta = understand_chart(img_bytes, vlm)
                             if not chart_meta:
                                 continue
@@ -398,9 +359,7 @@ def parse_pdf(
                                             img_bytes, chart_type=ctype
                                         )
                                     except TypeError:
-                                        mermaid_candidates = vlm.diagram_to_mermaid_candidates(
-                                            img_bytes
-                                        )
+                                        mermaid_candidates = vlm.diagram_to_mermaid_candidates(img_bytes)
                                 else:
                                     mermaid_candidates = []
                                 for code in mermaid_candidates or []:
@@ -443,8 +402,8 @@ def parse_pdf(
             if eng is not None and hasattr(eng, "unload"):
                 try:
                     eng.unload()
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.debug("Engine unload failed: %s", e)
 
     pages = cache_store.load_all_page_results()
 
@@ -470,12 +429,14 @@ def parse_pdf(
     recognizer = None
     if config.formula_backend in ("pix2text", "auto"):
         from finreportparser.ocr.formula_backend import get_formula_backend
+
         recognizer = get_formula_backend("pix2text")
 
     def crop_callback(page_num: int, bbox: BBox) -> bytes:
         with open_pdf(pdf_path) as doc:
             page = doc[page_num - 1]
             from finreportparser.extract.pdf_images import render_page_region
+
             return render_page_region(page, bbox, max_edge=config.image_max_edge)
 
     pages = reconstruct_document_pages(
@@ -483,11 +444,7 @@ def parse_pdf(
     )
     pages = merge_continued_tables(pages)
 
-    metadata = DocumentMetadata(
-        source=str(pdf_path),
-        mode=QualityMode(config.mode),
-        title=stem
-    )
+    metadata = DocumentMetadata(source=str(pdf_path), mode=QualityMode(config.mode), title=stem)
 
     toc_entries = extract_toc(pdf_path)
     doc = DocumentResult(metadata=metadata, pages=pages, toc=toc_entries)
@@ -505,6 +462,7 @@ def parse_pdf(
     run_quality_checks(doc)
 
     return doc
+
 
 def parse_pdf_to_files(
     pdf_path: Path | str,

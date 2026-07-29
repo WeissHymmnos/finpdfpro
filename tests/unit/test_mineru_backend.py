@@ -1,10 +1,12 @@
-import pytest
-from unittest.mock import patch, MagicMock
-from pathlib import Path
-from PIL import Image
 import subprocess
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
+from PIL import Image
 
 from finreportparser.ocr.mineru_backend import MinerUTableExtractor
+
 
 @pytest.fixture
 def mock_shutil_which():
@@ -12,10 +14,12 @@ def mock_shutil_which():
         mock_which.return_value = "/usr/bin/magic-pdf"
         yield mock_which
 
+
 def test_mineru_init_missing_binary():
     with patch("finreportparser.ocr.mineru_backend.shutil.which", return_value=None):
         with pytest.raises(RuntimeError, match="MinerU \\(magic-pdf\\) is not installed"):
             MinerUTableExtractor()
+
 
 def test_mineru_extract_table_success(mock_shutil_which, tmp_path):
     extractor = MinerUTableExtractor()
@@ -34,6 +38,7 @@ def test_mineru_extract_table_success(mock_shutil_which, tmp_path):
 
     assert "| Col1 | Col2 |" in result
     assert "| Val1 | Val2 |" in result
+
 
 def test_mineru_extract_table_failure(mock_shutil_which):
     extractor = MinerUTableExtractor()

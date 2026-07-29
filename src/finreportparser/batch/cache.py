@@ -167,9 +167,7 @@ class PageCacheStore:
         results: list[PageResult] = []
         for f in self._iter_cache_files():
             try:
-                results.append(
-                    PageResult.model_validate_json(f.read_text(encoding="utf-8"))
-                )
+                results.append(PageResult.model_validate_json(f.read_text(encoding="utf-8")))
             except Exception:
                 logger.warning("Corrupt cache file skipped: %s", f)
                 continue

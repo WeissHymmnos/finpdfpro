@@ -1,6 +1,8 @@
 import logging
-from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageResult, PageBlock, BlockType
+
 from finreportparser.fusion.quality import reprocess_low_conf, run_quality_checks
+from finreportparser.types import BlockType, DocumentMetadata, DocumentResult, PageBlock, PageResult, QualityMode
+
 
 def create_dummy_doc(blocks_data):
     pages = []
@@ -10,16 +12,11 @@ def create_dummy_doc(blocks_data):
             blocks.append(PageBlock(type=BlockType.TEXT, text=text, confidence=conf))
         pages.append(PageResult(page_num=page_idx + 1, blocks=blocks))
 
-    return DocumentResult(
-        metadata=DocumentMetadata(source="test", mode=QualityMode.FAST),
-        pages=pages
-    )
+    return DocumentResult(metadata=DocumentMetadata(source="test", mode=QualityMode.FAST), pages=pages)
+
 
 def test_reprocess_low_conf_with_ocr_fn():
-    doc = create_dummy_doc([
-        [("high conf", 0.9), ("low conf 1", 0.7)],
-        [("low conf 2", 0.5), ("high conf 2", 0.95)]
-    ])
+    doc = create_dummy_doc([[("high conf", 0.9), ("low conf 1", 0.7)], [("low conf 2", 0.5), ("high conf 2", 0.95)]])
 
     def mock_ocr(text):
         return text + " fixed"
@@ -37,12 +34,12 @@ def test_reprocess_low_conf_with_ocr_fn():
 
     assert blocks[3].text == "high conf 2"
 
+
 def test_reprocess_low_conf_max_one_iteration():
-    doc = create_dummy_doc([
-        [("low conf", 0.6)]
-    ])
+    doc = create_dummy_doc([[("low conf", 0.6)]])
 
     call_count = 0
+
     def mock_ocr(text):
         nonlocal call_count
         call_count += 1
@@ -56,6 +53,7 @@ def test_reprocess_low_conf_max_one_iteration():
     doc = reprocess_low_conf(doc, ocr_fn=mock_ocr)
     assert call_count == 1
 
+
 def test_reprocess_low_conf_no_paddleocr(monkeypatch, caplog):
     # Mock importlib.util.find_spec to return None for paddleocr,
     # and ensure paddleocr is not in sys.modules for the duration of the test.
@@ -65,18 +63,16 @@ def test_reprocess_low_conf_no_paddleocr(monkeypatch, caplog):
     real_find_spec = importlib.util.find_spec
 
     def mock_find_spec(name, *args, **kwargs):
-        if name == 'paddleocr':
+        if name == "paddleocr":
             return None
         return real_find_spec(name, *args, **kwargs)
 
-    monkeypatch.setattr(importlib.util, 'find_spec', mock_find_spec)
+    monkeypatch.setattr(importlib.util, "find_spec", mock_find_spec)
 
     # Ensure paddleocr is not in sys.modules (pop and restore if present)
-    saved_paddleocr = sys.modules.pop('paddleocr', None)
+    saved_paddleocr = sys.modules.pop("paddleocr", None)
     try:
-        doc = create_dummy_doc([
-            [("low conf", 0.6)]
-        ])
+        doc = create_dummy_doc([[("low conf", 0.6)]])
 
         with caplog.at_level(logging.WARNING):
             doc = reprocess_low_conf(doc)
@@ -86,7 +82,8 @@ def test_reprocess_low_conf_no_paddleocr(monkeypatch, caplog):
         assert doc.pages[0].blocks[0].metadata is None
     finally:
         if saved_paddleocr is not None:
-            sys.modules['paddleocr'] = saved_paddleocr
+            sys.modules["paddleocr"] = saved_paddleocr
+
 
 def test_run_quality_checks_triggers_reprocess():
     # Create doc with 11 low conf blocks
@@ -99,7 +96,8 @@ def test_run_quality_checks_triggers_reprocess():
 
     import sys
     from unittest.mock import MagicMock
-    sys.modules['paddleocr'] = MagicMock()
+
+    sys.modules["paddleocr"] = MagicMock()
 
     quality_dict = run_quality_checks(doc)
 
@@ -110,7 +108,8 @@ def test_run_quality_checks_triggers_reprocess():
             assert not b.text.startswith("  ")
             assert b.metadata["reprocessed"] is True
 
-    del sys.modules['paddleocr']
+    del sys.modules["paddleocr"]
+
 
 def test_run_quality_checks_no_reprocess_if_under_threshold():
     # Create doc with 10 low conf blocks (threshold is > 10)

@@ -137,9 +137,7 @@ def extract_tables_from_page(
     """Extract table candidates purely from the text layer of *page*."""
     raw = page.get_text("words") or []
     words = [
-        _Word(float(w[0]), float(w[1]), float(w[2]), float(w[3]), str(w[4]))
-        for w in raw
-        if w[4] and str(w[4]).strip()
+        _Word(float(w[0]), float(w[1]), float(w[2]), float(w[3]), str(w[4])) for w in raw if w[4] and str(w[4]).strip()
     ]
     if len(words) < 6:
         return []

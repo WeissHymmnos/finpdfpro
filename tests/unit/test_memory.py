@@ -2,10 +2,10 @@ import logging
 
 from finreportparser.types import PageClass
 from finreportparser.utils.memory import (
-    force_gc,
-    release_page_resources,
-    recommended_workers,
     enforce_memory_matrix,
+    force_gc,
+    recommended_workers,
+    release_page_resources,
 )
 
 
@@ -42,9 +42,7 @@ class TestRecommendedWorkers:
             assert recommended_workers(pc, 4, table_backend="mineru") == 1
 
     def test_mineru_string_backend(self):
-        assert recommended_workers(
-            PageClass.TEXT_RICH, 4, table_backend="mineru"
-        ) == 1
+        assert recommended_workers(PageClass.TEXT_RICH, 4, table_backend="mineru") == 1
 
 
 class TestEnforceMemoryMatrix:
@@ -53,26 +51,19 @@ class TestEnforceMemoryMatrix:
             assert enforce_memory_matrix(pc, 4) == recommended_workers(pc, 4)
 
     def test_mineru_backend(self):
-        assert enforce_memory_matrix(
-            PageClass.TEXT_RICH, 4, table_backend="mineru"
-        ) == 1
+        assert enforce_memory_matrix(PageClass.TEXT_RICH, 4, table_backend="mineru") == 1
 
     def test_logs_debug_message(self, caplog):
         with caplog.at_level(logging.DEBUG, logger="finreportparser.utils.memory"):
             enforce_memory_matrix(PageClass.TABLE_CANDIDATE, 4)
-        assert any(
-            "memory_matrix" in r.message and "table_candidate" in r.message
-            for r in caplog.records
-        )
+        assert any("memory_matrix" in r.message and "table_candidate" in r.message for r in caplog.records)
 
     def test_accepts_string_page_class(self):
         assert enforce_memory_matrix("table_candidate", 4) == 1
 
     def test_vlm_resident_logged(self, caplog):
         with caplog.at_level(logging.DEBUG, logger="finreportparser.utils.memory"):
-            enforce_memory_matrix(
-                PageClass.CHART_CANDIDATE, 4, vlm_backend="llamacpp_http"
-            )
+            enforce_memory_matrix(PageClass.CHART_CANDIDATE, 4, vlm_backend="llamacpp_http")
         assert any("sidecar" in r.message for r in caplog.records)
 
 

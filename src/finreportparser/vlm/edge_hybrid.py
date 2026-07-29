@@ -49,8 +49,10 @@ class EdgeHybridVLM:
         self._last_ocr_key: int | None = None
 
     def _ocr_lines(self, image_bytes: bytes) -> list:
-        key = id(image_bytes) if not isinstance(image_bytes, (bytes, bytearray)) else hash(
-            image_bytes[:64] + image_bytes[-64:] + len(image_bytes).to_bytes(4, "little")
+        key = (
+            id(image_bytes)
+            if not isinstance(image_bytes, (bytes, bytearray))
+            else hash(image_bytes[:64] + image_bytes[-64:] + len(image_bytes).to_bytes(4, "little"))
         )
         if self._last_ocr_key == key and self._last_ocr_lines is not None:
             return self._last_ocr_lines
@@ -76,11 +78,7 @@ class EdgeHybridVLM:
             ocr_type, ocr_c, _ = ocr_prior_from_lines(lines)
 
         # --- Edge VLM only when OCR is weak/unknown ---
-        need_vlm = (
-            ocr_type is None
-            or ocr_type == ChartType.UNKNOWN
-            or (ocr_c or 0.0) < self._ocr_skip_vlm_threshold
-        )
+        need_vlm = ocr_type is None or ocr_type == ChartType.UNKNOWN or (ocr_c or 0.0) < self._ocr_skip_vlm_threshold
         if need_vlm:
             try:
                 if hasattr(self._classifier, "classify_chart"):
@@ -139,9 +137,7 @@ class EdgeHybridVLM:
 
         zh = CHART_TYPE_ZH.get(chart_type, chart_type.value)
         banner = (
-            f"【分类】{zh}（{chart_type.value}）"
-            f" conf={classification.confidence:.2f}"
-            f" source={classification.source}"
+            f"【分类】{zh}（{chart_type.value}） conf={classification.confidence:.2f} source={classification.source}"
         )
         if classification.rationale:
             banner += f" ({classification.rationale})"
@@ -155,16 +151,10 @@ class EdgeHybridVLM:
             meta.description = f"{banner}\n{desc}"
         return meta
 
-    def diagram_to_mermaid_candidates(
-        self, image_bytes: bytes, chart_type: str | ChartType | None = None
-    ) -> list[str]:
+    def diagram_to_mermaid_candidates(self, image_bytes: bytes, chart_type: str | ChartType | None = None) -> list[str]:
         """Generate mermaid only for structure diagrams. Pass chart_type to skip re-classify."""
         if chart_type is not None:
-            ctype = (
-                chart_type
-                if isinstance(chart_type, ChartType)
-                else ChartType(str(chart_type))
-            )
+            ctype = chart_type if isinstance(chart_type, ChartType) else ChartType(str(chart_type))
         else:
             ctype = self.classify_chart(image_bytes).chart_type
 

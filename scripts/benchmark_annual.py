@@ -12,6 +12,7 @@ Usage::
     uv run python scripts/benchmark_annual.py --mode fast --max-pages 15
     uv run python scripts/benchmark_annual.py --mode balanced
 """
+
 from __future__ import annotations
 
 import argparse
@@ -66,8 +67,14 @@ def file_size_kb(path: Path) -> float:
 
 def count_block_types(pages: list) -> dict[str, int]:
     counts: dict[str, int] = {
-        "text": 0, "table": 0, "image": 0, "chart": 0,
-        "mermaid": 0, "heading": 0, "header": 0, "footer": 0,
+        "text": 0,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0,
     }
     for page in pages:
         for block in page.blocks:
@@ -210,6 +217,7 @@ def parse_single_pdf(
     temp_pdf: Path | None = None
     if max_pages is not None:
         import pymupdf
+
         src_doc = pymupdf.open(pdf_path)
         if len(src_doc) > max_pages:
             temp_dir = Path(tempfile.mkdtemp(prefix="annual_bench_"))
@@ -269,9 +277,12 @@ def build_aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
 
     mean_sec_per_page = total_elapsed / max(1, total_pages)
 
-    gt_total = sum(r.get("gt_comparison", {}).get("gt_count", 0) for r in successes if r.get("gt_comparison"))
-    gt_found = sum(r.get("gt_comparison", {}).get("found_count", 0) for r in successes if r.get("gt_comparison"))
-    gt_value_matched = sum(r.get("gt_comparison", {}).get("value_matched_count", 0) for r in successes if r.get("gt_comparison"))
+    def _gt_sum(key: str) -> int:
+        return sum(r.get("gt_comparison", {}).get(key, 0) for r in successes if r.get("gt_comparison"))
+
+    gt_total = _gt_sum("gt_count")
+    gt_found = _gt_sum("found_count")
+    gt_value_matched = _gt_sum("value_matched_count")
 
     return {
         "total_pdfs": total,
@@ -310,7 +321,7 @@ def render_summary(
     lines.append(f"PDFs listed : {agg['total_pdfs']}")
     lines.append(f"Successes   : {agg['successes']}")
     lines.append(f"Failures    : {agg['failures']}")
-    lines.append(f"Success rate: {agg['success_rate']*100:.1f}%")
+    lines.append(f"Success rate: {agg['success_rate'] * 100:.1f}%")
     lines.append("")
     lines.append("Aggregate extraction:")
     lines.append(f"  Total pages         : {agg['total_pages']}")
@@ -326,8 +337,8 @@ def render_summary(
     lines.append(f"  GT metrics total    : {agg['gt_total_metrics']}")
     lines.append(f"  GT found count      : {agg['gt_found_count']}")
     lines.append(f"  GT value matched    : {agg['gt_value_matched_count']}")
-    lines.append(f"  GT found rate       : {agg['gt_found_rate']*100:.1f}%")
-    lines.append(f"  GT value match rate : {agg['gt_value_match_rate']*100:.1f}%")
+    lines.append(f"  GT found rate       : {agg['gt_found_rate'] * 100:.1f}%")
+    lines.append(f"  GT value match rate : {agg['gt_value_match_rate'] * 100:.1f}%")
     lines.append("")
 
     lines.append("-" * 80)
@@ -376,16 +387,14 @@ def render_summary(
             lines.append(f"  - {f['name']}: {f['error']}")
         lines.append("")
 
-    lines.append(f"Threshold: exit 0 if success_rate >= {SUCCESS_THRESHOLD*100:.0f}%")
+    lines.append(f"Threshold: exit 0 if success_rate >= {SUCCESS_THRESHOLD * 100:.0f}%")
     lines.append(f"Result   : {'PASS' if agg['success_rate'] >= SUCCESS_THRESHOLD else 'FAIL'}")
     lines.append("=" * 80)
     return "\n".join(lines)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Annual-report benchmark harness for FinReportParser."
-    )
+    parser = argparse.ArgumentParser(description="Annual-report benchmark harness for FinReportParser.")
     parser.add_argument(
         "--mode",
         choices=["fast", "balanced", "max-quality"],
@@ -414,8 +423,7 @@ def main() -> int:
         "--max-pages",
         type=int,
         default=None,
-        help="Max pages to parse per PDF (default: all pages). "
-        "Use for CI smoke tests on large annual reports.",
+        help="Max pages to parse per PDF (default: all pages). Use for CI smoke tests on large annual reports.",
     )
     args = parser.parse_args()
 

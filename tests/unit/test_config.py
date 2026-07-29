@@ -1,6 +1,8 @@
 import pytest
 from pydantic import ValidationError
+
 from finreportparser.config import load_config
+
 
 def test_load_config_default():
     config = load_config()
@@ -11,11 +13,13 @@ def test_load_config_default():
     assert config.image_max_edge == 640
     assert config.prefer_text_tables is True
 
+
 def test_load_config_fast():
     config = load_config(overrides={"mode": "fast"})
     assert config.mode == "fast"
     assert config.image_max_edge == 512
     assert config.allow_structure is False
+
 
 def test_load_config_max_quality():
     config = load_config(overrides={"mode": "max-quality"})
@@ -24,13 +28,16 @@ def test_load_config_max_quality():
     assert config.vlm_backend == "edge"
     assert config.allow_vlm is True
 
+
 def test_load_config_invalid_mode():
     with pytest.raises(ValidationError):
         load_config(overrides={"mode": "turbo"})
 
+
 def test_load_config_invalid_workers():
     with pytest.raises(ValidationError):
         load_config(overrides={"workers": 0})
+
 
 def test_load_config_invalid_image_max_edge():
     with pytest.raises(ValidationError):

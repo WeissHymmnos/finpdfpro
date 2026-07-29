@@ -1,7 +1,8 @@
 from unittest.mock import MagicMock, patch
-from finreportparser.vlm.paddle_vl import PaddleVLProvider
-from finreportparser.types import ChartMeta
+
 from finreportparser.ocr.base import OcrLine
+from finreportparser.types import ChartMeta
+from finreportparser.vlm.paddle_vl import PaddleVLProvider
 
 
 def _make_ocr_lines(*pairs):
@@ -29,10 +30,7 @@ def test_paddle_vl_provider_no_backend():
 def test_paddle_vl_provider_with_mock_backend():
     mock_client = MagicMock()
     mock_client.describe_chart.return_value = ChartMeta(
-        chart_type="bar",
-        title="Mock Chart",
-        description="Mock description",
-        data_points=[]
+        chart_type="bar", title="Mock Chart", description="Mock description", data_points=[]
     )
     mock_client.diagram_to_mermaid_candidates.return_value = ["graph TD;\n    A-->B;"]
 

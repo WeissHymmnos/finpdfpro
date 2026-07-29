@@ -61,7 +61,6 @@ _HEADER_TOKENS: tuple[str, ...] = tuple(
             "评级",
             "期限",
             "规模",
-            "卡玛比率",
             "卡比率",
         },
         key=len,
@@ -510,9 +509,7 @@ def _split_all_numbers(cell: str) -> list[str] | None:
     if len(parts) >= 2 and "".join(parts) == re.sub(r"[\s,，、;/|]+", "", cell):
         return parts
     # also allow separators between numbers
-    if len(parts) >= 2 and re.fullmatch(
-        r"[+-]?\d+(?:\.\d+)?%?(?:\s+[+-]?\d+(?:\.\d+)?%?)+", cell
-    ):
+    if len(parts) >= 2 and re.fullmatch(r"[+-]?\d+(?:\.\d+)?%?(?:\s+[+-]?\d+(?:\.\d+)?%?)+", cell):
         return parts
     return _split_merged_numeric_cell(cell)
 
@@ -584,16 +581,10 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
     def _looks_like_header_row(r: list[str]) -> bool:
         blob = "".join(r)
         keys = ("展示名称", "因子名称", "年化", "中性化", "RankIC", "超额", "最大回撤", "夏普")
-        return sum(1 for k in keys if k in blob) >= 2 or any(
-            _cell_is_multi_metric(c) for c in r if c
-        )
+        return sum(1 for k in keys if k in blob) >= 2 or any(_cell_is_multi_metric(c) for c in r if c)
 
     # Drop separator rows
-    body = [
-        r
-        for r in rows
-        if not (r and all(c == "---" or re.match(r"^:?-+:?$", c or "") for c in r))
-    ]
+    body = [r for r in rows if not (r and all(c == "---" or re.match(r"^:?-+:?$", c or "") for c in r))]
     if len(body) < 2:
         fixed = apply_ocr_phrase_fixes(gfm)
         return TableRepairResult(gfm=fixed, repaired=fixed != gfm, actions=[])

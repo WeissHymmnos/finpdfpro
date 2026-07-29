@@ -76,7 +76,6 @@ def resolve_profile(name: str | None) -> dict[str, Any]:
     key = PROFILE_ALIASES.get(name, name)
     if key not in PROFILES:
         raise ValueError(
-            f"Unknown profile {name!r}. Choose from: {', '.join(PROFILES)} "
-            f"(aliases: {', '.join(PROFILE_ALIASES)})"
+            f"Unknown profile {name!r}. Choose from: {', '.join(PROFILES)} (aliases: {', '.join(PROFILE_ALIASES)})"
         )
     return dict(PROFILES[key])

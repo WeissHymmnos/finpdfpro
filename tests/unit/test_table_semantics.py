@@ -1,14 +1,13 @@
 from finreportparser.fusion.table_semantics import (
     TableSemantics,
-    classify_table,
+    _is_separator_line,
+    _is_total_row,
+    _parse_markdown_rows,
     annotate_block,
     annotate_pages,
-    _parse_markdown_rows,
-    _is_total_row,
-    _is_separator_line,
+    classify_table,
 )
-from finreportparser.types import PageBlock, BlockType, PageResult
-
+from finreportparser.types import BlockType, PageBlock, PageResult
 
 INCOME_TABLE = """| 项目 | 2022年 | 2021年 |
 |---|---|---|
@@ -20,6 +19,7 @@ INCOME_TABLE = """| 项目 | 2022年 | 2021年 |
 | 净利润 | 20.00 | 15.00 |
 | 合计 | 180.00 | 140.00 |
 """
+
 
 def test_classify_income_statement():
     sem = classify_table(INCOME_TABLE)
@@ -42,6 +42,7 @@ BALANCE_TABLE = """| 项目 | 期末余额 | 期初余额 |
 | 所有者权益合计 | 150.00 | 133.00 |
 """
 
+
 def test_classify_balance_sheet():
     sem = classify_table(BALANCE_TABLE)
     assert sem.statement_type == "balance_sheet"
@@ -60,6 +61,7 @@ CASH_FLOW_TABLE = """| 项目 | 2022年 | 2021年 |
 | 期末现金余额 | 50.00 | 25.00 |
 | 合计 | 25.00 | 20.00 |
 """
+
 
 def test_classify_cash_flow():
     sem = classify_table(CASH_FLOW_TABLE)
@@ -251,13 +253,19 @@ def test_annotate_block_preserves_existing_metadata():
 
 def test_annotate_pages():
     pages = [
-        PageResult(page_num=1, blocks=[
-            PageBlock(type=BlockType.TABLE, text=INCOME_TABLE),
-            PageBlock(type=BlockType.TEXT, text="hello"),
-        ]),
-        PageResult(page_num=2, blocks=[
-            PageBlock(type=BlockType.TABLE, text=BALANCE_TABLE),
-        ]),
+        PageResult(
+            page_num=1,
+            blocks=[
+                PageBlock(type=BlockType.TABLE, text=INCOME_TABLE),
+                PageBlock(type=BlockType.TEXT, text="hello"),
+            ],
+        ),
+        PageResult(
+            page_num=2,
+            blocks=[
+                PageBlock(type=BlockType.TABLE, text=BALANCE_TABLE),
+            ],
+        ),
     ]
     annotate_pages(pages)
     assert pages[0].blocks[0].metadata is not None
@@ -313,6 +321,7 @@ def test_english_total_keyword():
 
 def test_module_importable():
     from finreportparser.fusion import table_semantics
+
     assert hasattr(table_semantics, "classify_table")
     assert hasattr(table_semantics, "annotate_block")
     assert hasattr(table_semantics, "annotate_pages")

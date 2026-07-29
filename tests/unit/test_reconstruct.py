@@ -1,14 +1,14 @@
+from finreportparser.pipeline.reconstruct import (
+    merge_page_content,
+    reconstruct_document_pages,
+    sort_blocks_reading_order,
+)
 from finreportparser.types import (
     BBox,
     BlockType,
     PageBlock,
     PageClass,
     PageResult,
-)
-from finreportparser.pipeline.reconstruct import (
-    sort_blocks_reading_order,
-    merge_page_content,
-    reconstruct_document_pages,
 )
 
 

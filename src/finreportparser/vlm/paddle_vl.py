@@ -66,28 +66,49 @@ def _has_flow_keywords(texts: list[str]) -> bool:
 
 
 def _line_items(lines: list[Any], title: str) -> list[dict]:
+    """Collect OCR labels for description.
+
+    Lines without a 4-point bbox still participate (synthetic geometry from
+    reading order) so unit tests and bbox-less backends are not dropped.
+    """
     items = []
-    for ln in lines:
-        if not getattr(ln, "bbox", None) or len(ln.bbox) != 4:
-            continue
+    for i, ln in enumerate(lines):
         text = (ln.text or "").strip()
         if not text or _is_noise(text) or text == title:
             continue
-        xs = [p[0] for p in ln.bbox]
-        ys = [p[1] for p in ln.bbox]
-        items.append(
-            {
-                "text": text,
-                "cx": sum(xs) / 4.0,
-                "cy": sum(ys) / 4.0,
-                "x0": min(xs),
-                "y0": min(ys),
-                "x1": max(xs),
-                "y1": max(ys),
-                "is_numeric": bool(re.search(r"\d", text)),
-                "confidence": float(getattr(ln, "confidence", 1.0) or 1.0),
-            }
-        )
+        bbox = getattr(ln, "bbox", None)
+        if bbox is not None and len(bbox) == 4:
+            xs = [p[0] for p in bbox]
+            ys = [p[1] for p in bbox]
+            items.append(
+                {
+                    "text": text,
+                    "cx": sum(xs) / 4.0,
+                    "cy": sum(ys) / 4.0,
+                    "x0": min(xs),
+                    "y0": min(ys),
+                    "x1": max(xs),
+                    "y1": max(ys),
+                    "is_numeric": bool(re.search(r"\d", text)),
+                    "confidence": float(getattr(ln, "confidence", 1.0) or 1.0),
+                }
+            )
+        else:
+            # Synthetic top-to-bottom order when geometry is unavailable
+            y = float(i)
+            items.append(
+                {
+                    "text": text,
+                    "cx": 0.0,
+                    "cy": y,
+                    "x0": 0.0,
+                    "y0": y,
+                    "x1": 1.0,
+                    "y1": y + 1.0,
+                    "is_numeric": bool(re.search(r"\d", text)),
+                    "confidence": float(getattr(ln, "confidence", 1.0) or 1.0),
+                }
+            )
     return items
 
 
@@ -238,9 +259,7 @@ def _build_structured_description(lines: list[Any], chart_type: str | ChartType,
         return f"{chart_type_zh}，包含标签：{labels}"
 
     # Framework / flow / dense-text: never invent X/Y axes
-    if ctype in ("framework", "flowchart", "other") or (
-        ctype == "unknown" and len(items) >= 8
-    ):
+    if ctype in ("framework", "flowchart", "other") or (ctype == "unknown" and len(items) >= 8):
         return _build_framework_description(items, title)
 
     if ctype == "table":
@@ -276,7 +295,27 @@ def _framework_to_mermaid(texts: list[str], title: str) -> list[str]:
     if methods:
         nodes = [f'    M{i}["{m.replace(chr(34), chr(39))}"]' for i, m in enumerate(methods[:6])]
         return [f'graph TD\n    T["{safe_title}"]\n' + "\n".join(nodes)]
-    return []
+
+    # Generic flow fallback: sequential nodes from OCR lines (title first)
+    ordered: list[str] = []
+    if title:
+        ordered.append(title.strip()[:40])
+    for t in texts:
+        t = (t or "").strip()[:40]
+        if t and t not in ordered:
+            ordered.append(t)
+        if len(ordered) >= 6:
+            break
+    if not ordered:
+        return []
+    nodes = []
+    edges = []
+    for i, s in enumerate(ordered):
+        nid = chr(ord("A") + i)
+        nodes.append(f'    {nid}["{s.replace(chr(34), chr(39))}"]')
+        if i > 0:
+            edges.append(f"    {chr(ord('A') + i - 1)} --> {nid}")
+    return ["graph TD\n" + "\n".join(nodes + edges)]
 
 
 class PaddleVLProvider:
@@ -307,7 +346,7 @@ class PaddleVLProvider:
             engine = self._ensure_ocr_engine()
             return engine.predict(image_bytes)
         except Exception as e:
-            logger.warning(f"PaddleVL OCR failed: {e}")
+            logger.warning("PaddleVL OCR failed: %s", e)
             return []
 
     def classify_chart(self, image_bytes: bytes) -> ChartClassification | None:
@@ -332,9 +371,7 @@ class PaddleVLProvider:
             rationale=why,
         )
 
-    def describe_chart_as(
-        self, image_bytes: bytes, chart_type: str | ChartType
-    ) -> ChartMeta | None:
+    def describe_chart_as(self, image_bytes: bytes, chart_type: str | ChartType) -> ChartMeta | None:
         """Describe using a pre-assigned chart type (classify-first)."""
         if not self.has_paddle and self.model_client is None:
             return ChartMeta(

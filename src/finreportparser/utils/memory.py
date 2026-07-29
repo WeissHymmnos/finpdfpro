@@ -35,9 +35,7 @@ _WORKERS_DEFAULT: dict[PageClass, int] = {
     PageClass.MIXED: 1,
 }
 
-_WORKERS_MINERU: dict[PageClass, int] = {
-    pc: 1 for pc in PageClass
-}
+_WORKERS_MINERU: dict[PageClass, int] = {pc: 1 for pc in PageClass}
 
 
 def recommended_workers(
@@ -86,9 +84,7 @@ def enforce_memory_matrix(
     if isinstance(page_class, str):
         page_class = PageClass(page_class)
 
-    workers = recommended_workers(
-        page_class, max_workers, table_backend=table_backend
-    )
+    workers = recommended_workers(page_class, max_workers, table_backend=table_backend)
 
     if table_backend == "mineru":
         resident = "MinerU subprocess"
@@ -114,11 +110,11 @@ def enforce_memory_matrix(
 def force_gc() -> None:
     gc.collect()
 
-def release_page_resources(*objs) -> None:
+
+def release_page_resources(*objs: object) -> None:
     for obj in objs:
         if isinstance(obj, list):
             obj.clear()
         elif isinstance(obj, dict):
             obj.clear()
-    objs = None
     force_gc()

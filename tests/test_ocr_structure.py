@@ -1,22 +1,27 @@
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
+
 from finreportparser.ocr.structure import PaddleStructureExtractor
 
+
 def test_paddle_structure_import_error():
-    with patch.dict('sys.modules', {'paddleocr': None}):
+    with patch.dict("sys.modules", {"paddleocr": None}):
         with pytest.raises(ImportError, match="PaddleOCR structure components are not installed"):
             extractor = PaddleStructureExtractor()
             extractor._ensure_engine()
 
+
 def test_paddle_structure_unload():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
         extractor._engine = MagicMock()
         extractor.unload()
         assert extractor._engine is None
 
+
 def test_html_table_to_gfm():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
 
         html = """
@@ -38,8 +43,9 @@ def test_html_table_to_gfm():
         )
         assert gfm == expected
 
+
 def test_html_table_to_gfm_with_tags_and_newlines():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
 
         html = """
@@ -50,15 +56,12 @@ def test_html_table_to_gfm_with_tags_and_newlines():
         """
 
         gfm = extractor._html_table_to_gfm(html)
-        expected = (
-            "| Header 1 | Header 2 |\n"
-            "| --- | --- |\n"
-            "| Row 1, Cell 1 | Row 1, Cell 2 |"
-        )
+        expected = "| Header 1 | Header 2 |\n| --- | --- |\n| Row 1, Cell 1 | Row 1, Cell 2 |"
         assert gfm == expected
 
+
 def test_html_table_to_gfm_with_pipes():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
 
         html = """
@@ -69,12 +72,9 @@ def test_html_table_to_gfm_with_pipes():
         """
 
         gfm = extractor._html_table_to_gfm(html)
-        expected = (
-            "| Header \\| 1 |\n"
-            "| --- |\n"
-            "| Row \\| 1 |"
-        )
+        expected = "| Header \\| 1 |\n| --- |\n| Row \\| 1 |"
         assert gfm == expected
+
 
 @pytest.mark.paddle
 def test_paddle_structure_real_extraction():
@@ -92,8 +92,9 @@ def test_paddle_structure_real_extraction():
     assert extractor._engine is not None
     extractor.unload()
 
+
 def test_html_table_to_gfm_colspan():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
         html = """
         <table>
@@ -109,15 +110,12 @@ def test_html_table_to_gfm_colspan():
         </table>
         """
         gfm = extractor._html_table_to_gfm(html)
-        expected = (
-            "| Header 1 |  | Header 2 |\n"
-            "| --- | --- | --- |\n"
-            "| Cell 1 | Cell 2 | Cell 3 |"
-        )
+        expected = "| Header 1 |  | Header 2 |\n| --- | --- | --- |\n| Cell 1 | Cell 2 | Cell 3 |"
         assert gfm == expected
 
+
 def test_html_table_to_gfm_rowspan():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
         html = """
         <table>
@@ -135,16 +133,12 @@ def test_html_table_to_gfm_rowspan():
         </table>
         """
         gfm = extractor._html_table_to_gfm(html)
-        expected = (
-            "| Header 1 | Header 2 |\n"
-            "| --- | --- |\n"
-            "| Row 1 | Cell 1 |\n"
-            "|  | Cell 2 |"
-        )
+        expected = "| Header 1 | Header 2 |\n| --- | --- |\n| Row 1 | Cell 1 |\n|  | Cell 2 |"
         assert gfm == expected
 
+
 def test_html_table_to_gfm_complex():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
         html = """
         <table>
@@ -164,16 +158,12 @@ def test_html_table_to_gfm_complex():
         </table>
         """
         gfm = extractor._html_table_to_gfm(html)
-        expected = (
-            "| Header 1 | Header 2 |  |\n"
-            "| --- | --- | --- |\n"
-            "|  | Sub 1 | Sub 2 |\n"
-            "| Row 1 | Cell 1 | Cell 2 |"
-        )
+        expected = "| Header 1 | Header 2 |  |\n| --- | --- | --- |\n|  | Sub 1 | Sub 2 |\n| Row 1 | Cell 1 | Cell 2 |"
         assert gfm == expected
 
+
 def test_html_table_to_gfm_empty():
-    with patch('finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine'):
+    with patch("finreportparser.ocr.structure.PaddleStructureExtractor._ensure_engine"):
         extractor = PaddleStructureExtractor()
         assert extractor._html_table_to_gfm("") == ""
         assert extractor._html_table_to_gfm("<table></table>") == ""

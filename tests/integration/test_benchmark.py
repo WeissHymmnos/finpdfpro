@@ -4,6 +4,7 @@ Runs parse_pdf (fast) on tests/fixtures/broker, scores tEDS proxy + metric
 recall against per-PDF ground-truth JSON, and writes
 .sisyphus/evidence/benchmark-report.json.
 """
+
 import json
 import re
 from pathlib import Path
@@ -59,19 +60,19 @@ class TestBrokerCorpus:
 def clean_str(s: str) -> str:
     if not s:
         return ""
-    s = re.sub(r'\s+', '', s)
+    s = re.sub(r"\s+", "", s)
     return s.lower()
 
 
 def parse_markdown_table(md_text: str) -> dict | None:
     if not md_text:
         return None
-    lines = [line.strip() for line in md_text.strip().split('\n') if line.strip()]
+    lines = [line.strip() for line in md_text.strip().split("\n") if line.strip()]
     table_lines = []
     for line in lines:
-        if line.startswith('|') and line.endswith('|'):
-            parts = [p.strip() for p in line.split('|')[1:-1]]
-            if all(all(c in '-: ' for c in p) and len(p) > 0 for p in parts):
+        if line.startswith("|") and line.endswith("|"):
+            parts = [p.strip() for p in line.split("|")[1:-1]]
+            if all(all(c in "-: " for c in p) and len(p) > 0 for p in parts):
                 continue
             table_lines.append(parts)
     if not table_lines:
@@ -82,7 +83,7 @@ def parse_markdown_table(md_text: str) -> dict | None:
         "header": header,
         "rows": len(rows),
         "cols": len(header) if header else 0,
-        "cells": [cell for row in table_lines for cell in row]
+        "cells": [cell for row in table_lines for cell in row],
     }
 
 
@@ -182,8 +183,8 @@ def benchmark_results(broker_corpus) -> dict:
     if not broker_corpus:
         pytest.skip("Broker corpus is empty")
 
-    from finreportparser.pipeline.orchestrator import parse_pdf
     from finreportparser.config import load_config
+    from finreportparser.pipeline.orchestrator import parse_pdf
 
     config = load_config(overrides={"mode": "fast"})
 
@@ -207,11 +208,7 @@ def benchmark_results(broker_corpus) -> dict:
 
         recall, unit_acc = compute_metric_scores(truth.get("metrics", []), doc.metrics)
 
-        fixtures_data[pdf_path.stem] = {
-            "teds": teds,
-            "metric_recall": recall,
-            "unit_accuracy": unit_acc
-        }
+        fixtures_data[pdf_path.stem] = {"teds": teds, "metric_recall": recall, "unit_accuracy": unit_acc}
 
         total_teds += teds
         total_recall += recall
@@ -225,7 +222,7 @@ def benchmark_results(broker_corpus) -> dict:
         "teds": total_teds / count,
         "metric_recall": total_recall / count,
         "unit_accuracy": total_unit_acc / count,
-        "fixtures": fixtures_data
+        "fixtures": fixtures_data,
     }
 
     report_path = Path(".sisyphus/evidence/benchmark-report.json")
@@ -256,7 +253,7 @@ class TestBenchmarkEvaluation:
         assert 0.0 <= benchmark_results["metric_recall"] <= 1.0
         assert 0.0 <= benchmark_results["unit_accuracy"] <= 1.0
 
-        for fixture, scores in benchmark_results["fixtures"].items():
+        for _fixture, scores in benchmark_results["fixtures"].items():
             assert 0.0 <= scores["teds"] <= 1.0
             assert 0.0 <= scores["metric_recall"] <= 1.0
             assert 0.0 <= scores["unit_accuracy"] <= 1.0

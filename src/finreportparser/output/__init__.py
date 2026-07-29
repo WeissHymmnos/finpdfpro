@@ -23,7 +23,7 @@ def write_document(
             target_dir = pdf_path.parent
         else:
             source_path = Path(doc.metadata.source)
-            if source_path.parent != Path('.'):
+            if source_path.parent != Path("."):
                 target_dir = source_path.parent
             else:
                 target_dir = out_dir

@@ -1,6 +1,8 @@
 from unittest.mock import MagicMock
-from finreportparser.vlm.smolvlm import SmolVlmProvider
+
 from finreportparser.types import ChartMeta
+from finreportparser.vlm.smolvlm import SmolVlmProvider
+
 
 def test_smolvlm_provider_no_backend():
     provider = SmolVlmProvider(model_client=None)
@@ -15,13 +17,11 @@ def test_smolvlm_provider_no_backend():
 
     provider.unload()
 
+
 def test_smolvlm_provider_with_mock_backend():
     mock_client = MagicMock()
     mock_client.describe_chart.return_value = ChartMeta(
-        chart_type="line",
-        title="Mock SmolVLM Chart",
-        description="Mock description",
-        data_points=[]
+        chart_type="line", title="Mock SmolVLM Chart", description="Mock description", data_points=[]
     )
     mock_client.diagram_to_mermaid_candidates.return_value = ["graph LR;\n    A-->B;"]
 
@@ -37,6 +37,7 @@ def test_smolvlm_provider_with_mock_backend():
 
     provider.unload()
     mock_client.unload.assert_called_once()
+
 
 def test_smolvlm_provider_with_mock_backend_no_methods():
     mock_client = MagicMock(spec=[])

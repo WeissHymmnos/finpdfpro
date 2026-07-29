@@ -9,7 +9,7 @@ from finreportparser.batch.cache import (
     compute_pdf_content_hash,
     page_cache_key,
 )
-from finreportparser.types import PageBlock, BlockType, PageClass, PageResult
+from finreportparser.types import BlockType, PageBlock, PageClass, PageResult
 
 
 @pytest.fixture

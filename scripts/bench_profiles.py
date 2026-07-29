@@ -41,12 +41,7 @@ def run_profile(pdf: Path, profile: str, out_dir: Path) -> dict:
     t0 = time.perf_counter()
     doc = parse_pdf(pdf, cfg, out_dir=out_dir, resume=False)
     elapsed = time.perf_counter() - t0
-    tables = [
-        b
-        for p in doc.pages
-        for b in p.blocks
-        if b.type == BlockType.TABLE and b.text
-    ]
+    tables = [b for p in doc.pages for b in p.blocks if b.type == BlockType.TABLE and b.text]
     scores = [score_table(b.text or "") for b in tables]
     sources = {}
     for b in tables:
@@ -94,9 +89,7 @@ def main() -> None:
         print(json.dumps(r, ensure_ascii=False, indent=2), flush=True)
         results.append(r)
     summary = {"pdf": str(pdf), "results": results}
-    (out_root / "bench_summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    (out_root / "bench_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print("wrote", out_root / "bench_summary.json")
 
 

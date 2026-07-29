@@ -13,6 +13,7 @@ on tables, not text).
 import logging
 import re
 from collections.abc import Callable
+from typing import Literal, cast
 
 from finreportparser.fusion.formula_detect import find_formula_lines
 from finreportparser.fusion.formula_map import (
@@ -26,6 +27,8 @@ from finreportparser.ocr.formula_backend import FormulaRecognizer
 from finreportparser.types import BBox, BlockType, FormulaMeta, PageBlock, PageResult
 
 logger = logging.getLogger(__name__)
+
+FormulaSource = Literal["l1", "pix2text", "paddle_formula", "unknown"]
 
 
 def _table_plain_text(gfm: str) -> str:
@@ -77,10 +80,7 @@ def reconcile_text_with_tables(
     if not table_blocks:
         return list(text_blocks)
 
-    table_texts = [
-        _table_plain_text(tbl.text) for tbl in table_blocks
-        if tbl.type == BlockType.TABLE and tbl.text
-    ]
+    table_texts = [_table_plain_text(tbl.text) for tbl in table_blocks if tbl.type == BlockType.TABLE and tbl.text]
 
     if not table_texts:
         return list(text_blocks)
@@ -110,9 +110,12 @@ def sort_blocks_reading_order(blocks: list[PageBlock]) -> list[PageBlock]:
     with_bbox = [b for b in blocks if b.bbox is not None]
     without_bbox = [b for b in blocks if b.bbox is None]
 
-    with_bbox.sort(
-        key=lambda b: (round(b.bbox.y0 / 10) * 10, b.bbox.x0)
-    )
+    def _reading_key(b: PageBlock) -> tuple[float, float]:
+        bbox = b.bbox
+        assert bbox is not None
+        return (round(bbox.y0 / 10) * 10, bbox.x0)
+
+    with_bbox.sort(key=_reading_key)
 
     return with_bbox + without_bbox
 
@@ -147,7 +150,7 @@ def merge_page_content(
 def promote_formulas(
     blocks: list[PageBlock],
     recognizer: FormulaRecognizer | None = None,
-    crop_callback: Callable[[BBox], bytes] | None = None
+    crop_callback: Callable[[BBox], bytes] | None = None,
 ) -> list[PageBlock]:
     """Promote formula lines within TEXT blocks to FORMULA blocks."""
     new_blocks = []
@@ -163,42 +166,46 @@ def promote_formulas(
             new_blocks.append(block)
             continue
 
-        lines = block.text.split('\n')
+        lines = block.text.split("\n")
         last_idx = 0
 
         for span in spans:
             # Add preceding text
             if span.start_idx > last_idx:
-                text_part = '\n'.join(lines[last_idx:span.start_idx])
+                text_part = "\n".join(lines[last_idx : span.start_idx])
                 if text_part.strip():
-                    new_blocks.append(PageBlock(
-                        type=BlockType.TEXT,
-                        bbox=block.bbox,
-                        text=normalize_formula_text(text_part),
-                        confidence=block.confidence
-                    ))
+                    new_blocks.append(
+                        PageBlock(
+                            type=BlockType.TEXT,
+                            bbox=block.bbox,
+                            text=normalize_formula_text(text_part),
+                            confidence=block.confidence,
+                        )
+                    )
 
             # Add formula block
-            formula_text = '\n'.join(span.lines)
+            formula_text = "\n".join(span.lines)
             latex = to_latex_approx(formula_text)
 
             if is_trivial_formula_latex(latex):
-                new_blocks.append(PageBlock(
-                    type=BlockType.TEXT,
-                    bbox=block.bbox,
-                    text=normalize_formula_text(formula_text),
-                    confidence=block.confidence
-                ))
+                new_blocks.append(
+                    PageBlock(
+                        type=BlockType.TEXT,
+                        bbox=block.bbox,
+                        text=normalize_formula_text(formula_text),
+                        confidence=block.confidence,
+                    )
+                )
                 last_idx = span.end_idx + 1
                 continue
 
             # Extract eq_number if present
             eq_number = None
-            m = re.search(r'\(\s*(\d+)\s*\)\s*$', formula_text)
+            m = re.search(r"\(\s*(\d+)\s*\)\s*$", formula_text)
             if m:
                 eq_number = m.group(1)
 
-            source = "l1"
+            source: FormulaSource = "l1"
             if recognizer and crop_callback and block.bbox and worth_l3_recognition(formula_text, eq_number):
                 try:
                     crop_bbox = block.bbox
@@ -212,7 +219,7 @@ def promote_formulas(
                             x0=block.bbox.x0,
                             y0=max(block.bbox.y0, y0_prime - pad),
                             x1=block.bbox.x1,
-                            y1=min(block.bbox.y1, y1_prime + pad)
+                            y1=min(block.bbox.y1, y1_prime + pad),
                         )
                     img_bytes = crop_callback(crop_bbox)
                     meta = recognizer.recognize(img_bytes)
@@ -227,41 +234,48 @@ def promote_formulas(
                                 l1_arrays = latex.count("\\begin{array}")
                                 if l3_arrays > l1_arrays:
                                     use_l3 = False
-                                    logger.info(f"Preferring L1 over noisy L3 formula: {l3_latex}")
+                                    logger.info("Preferring L1 over noisy L3 formula: %s", l3_latex)
 
                             if use_l3:
                                 latex = l3_latex
-                                source = meta.source
+                                src = meta.source
+                                if src in ("l1", "pix2text", "paddle_formula", "unknown"):
+                                    source = cast(FormulaSource, src)
+                                else:
+                                    source = "unknown"
                         else:
-                            logger.info(f"Rejected noisy L3 formula: {meta.latex}")
+                            logger.info("Rejected noisy L3 formula: %s", meta.latex)
                 except Exception as e:
-                    logger.warning(f"L3 formula recognition failed: {e}")
+                    logger.warning("L3 formula recognition failed: %s", e)
 
-            new_blocks.append(PageBlock(
-                type=BlockType.FORMULA,
-                bbox=block.bbox,
-                text=latex,
-                confidence=block.confidence,
-                metadata={"formula_meta": FormulaMeta(
-                    latex=latex,
-                    source=source,
-                    display=True,
-                    eq_number=eq_number
-                ).model_dump()}
-            ))
+            new_blocks.append(
+                PageBlock(
+                    type=BlockType.FORMULA,
+                    bbox=block.bbox,
+                    text=latex,
+                    confidence=block.confidence,
+                    metadata={
+                        "formula_meta": FormulaMeta(
+                            latex=latex, source=source, display=True, eq_number=eq_number
+                        ).model_dump()
+                    },
+                )
+            )
 
             last_idx = span.end_idx + 1
 
         # Add remaining text
         if last_idx < len(lines):
-            text_part = '\n'.join(lines[last_idx:])
+            text_part = "\n".join(lines[last_idx:])
             if text_part.strip():
-                new_blocks.append(PageBlock(
-                    type=BlockType.TEXT,
-                    bbox=block.bbox,
-                    text=normalize_formula_text(text_part),
-                    confidence=block.confidence
-                ))
+                new_blocks.append(
+                    PageBlock(
+                        type=BlockType.TEXT,
+                        bbox=block.bbox,
+                        text=normalize_formula_text(text_part),
+                        confidence=block.confidence,
+                    )
+                )
 
     return new_blocks
 
@@ -278,15 +292,17 @@ def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
             if current_formula is None:
                 current_formula = block
             else:
-                meta1 = current_formula.metadata.get("formula_meta", {})
-                meta2 = block.metadata.get("formula_meta", {})
+                meta1 = (current_formula.metadata or {}).get("formula_meta", {}) or {}
+                meta2 = (block.metadata or {}).get("formula_meta", {}) or {}
 
                 if meta1.get("display") and meta2.get("display"):
                     eq1 = meta1.get("eq_number")
                     eq2 = meta2.get("eq_number")
 
                     if not eq2 or eq1 == eq2:
-                        current_formula.text = current_formula.text + " \\\\ " + block.text
+                        left = current_formula.text or ""
+                        right = block.text or ""
+                        current_formula.text = left + " \\\\ " + right
 
                         if current_formula.bbox and block.bbox:
                             current_formula.bbox.x0 = min(current_formula.bbox.x0, block.bbox.x0)
@@ -297,6 +313,8 @@ def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
                             current_formula.bbox = block.bbox
 
                         meta1["latex"] = current_formula.text
+                        if current_formula.metadata is None:
+                            current_formula.metadata = {}
                         current_formula.metadata["formula_meta"] = meta1
                         continue
 
@@ -318,7 +336,7 @@ def reconstruct_document_pages(
     pages: list[PageResult],
     formula_backend: str = "auto",
     recognizer: FormulaRecognizer | None = None,
-    crop_callback: Callable[[int, BBox], bytes] | None = None
+    crop_callback: Callable[[int, BBox], bytes] | None = None,
 ) -> list[PageResult]:
     """Re-sort blocks within each page by reading order.
 

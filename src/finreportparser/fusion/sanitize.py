@@ -1,6 +1,9 @@
+import logging
 import re
 
 from finreportparser.fusion.headers_footers import strip_header_footer_lines
+
+logger = logging.getLogger(__name__)
 
 
 def strip_broker_template_tags(text: str) -> str:
@@ -74,7 +77,7 @@ def sanitize_document_text(text: str) -> str:
         from finreportparser.fusion.table_repair import apply_ocr_phrase_fixes
 
         text = apply_ocr_phrase_fixes(text)
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("OCR phrase fix skipped: %s", e)
 
     return text

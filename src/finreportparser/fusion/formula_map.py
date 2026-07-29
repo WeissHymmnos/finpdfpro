@@ -8,10 +8,10 @@ PUA_TO_UNICODE = {
     "\uf02b": "+",
     "\uf02d": "-",
     "\uf0e6": "",  # Top left paren
-    "\uf0e7": "(", # Middle left paren
+    "\uf0e7": "(",  # Middle left paren
     "\uf0e8": "",  # Bottom left paren
     "\uf0f6": "",  # Top right paren
-    "\uf0f7": ")", # Middle right paren
+    "\uf0f7": ")",  # Middle right paren
     "\uf0f8": "",  # Bottom right paren
     "\uf028": "(",
     "\uf029": ")",
@@ -19,10 +19,10 @@ PUA_TO_UNICODE = {
     "\uf05d": "]",
     "\uf065": "ε",
     "\uf0b9": "≠",
-    "\uf04c": "…", # 
-    "\uf04d": "…", # 
-    "\uf04b": "…", # 
-    "\uf04f": "…", # 
+    "\uf04c": "…",  # 
+    "\uf04d": "…",  # 
+    "\uf04b": "…",  # 
+    "\uf04f": "…",  # 
 }
 
 # Mapping from PUA characters to LaTeX equivalents
@@ -50,6 +50,7 @@ PUA_TO_LATEX = {
     "\uf04f": "\\dots",
 }
 
+
 def is_bullet_context(s: str) -> bool:
     """
     Determine if a lambda () is used as a bullet point.
@@ -62,8 +63,9 @@ def is_bullet_context(s: str) -> bool:
 
     # Check if there are Chinese characters nearby
     # Chinese character range: \u4e00-\u9fff
-    has_chinese = bool(re.search(r'[\u4e00-\u9fff]', s))
+    has_chinese = bool(re.search(r"[\u4e00-\u9fff]", s))
     return has_chinese
+
 
 def normalize_formula_text(s: str) -> str:
     """
@@ -88,6 +90,7 @@ def normalize_formula_text(s: str) -> str:
             res.append(char)
 
     return "".join(res)
+
 
 def to_latex_approx(s: str) -> str:
     """
@@ -114,22 +117,24 @@ def to_latex_approx(s: str) -> str:
     # Basic cleanup for LaTeX
     latex_str = "".join(res)
 
-    latex_str = re.sub(r'\bESi\b', 'ES_i', latex_str)
-    latex_str = re.sub(r'\bXi\b', 'X_i', latex_str)
-    latex_str = re.sub(r'\bwi\b', 'w_i', latex_str)
+    latex_str = re.sub(r"\bESi\b", "ES_i", latex_str)
+    latex_str = re.sub(r"\bXi\b", "X_i", latex_str)
+    latex_str = re.sub(r"\bwi\b", "w_i", latex_str)
 
     # Add spaces around operators for better readability if they don't have them
     # This is a very basic heuristic
-    latex_str = re.sub(r'(?<!\s)(\\leq|\\sum|\\lambda|\\dots)(?!\s)', r' \1 ', latex_str)
-    latex_str = re.sub(r'\s+', ' ', latex_str).strip()
+    latex_str = re.sub(r"(?<!\s)(\\leq|\\sum|\\lambda|\\dots)(?!\s)", r" \1 ", latex_str)
+    latex_str = re.sub(r"\s+", " ", latex_str).strip()
 
     return latex_str
+
 
 def map_line(s: str) -> tuple[str, str]:
     """
     Return both Unicode and LaTeX approximations for a line.
     """
     return normalize_formula_text(s), to_latex_approx(s)
+
 
 def is_trivial_formula_latex(latex: str) -> bool:
     if not latex or not latex.strip():
@@ -140,6 +145,7 @@ def is_trivial_formula_latex(latex: str) -> bool:
     if len(stripped) < 4 and not re.search(r"ES|\\sum|∑|\\leq|≤|\\lambda|w_", latex):
         return True
     return False
+
 
 def is_usable_latex(latex: str) -> bool:
     if not latex or not latex.strip():
@@ -164,6 +170,7 @@ def is_usable_latex(latex: str) -> bool:
     if "\\begin{array}" in latex and not re.search(r"ES|\\sum|w_|\\leq|\\lambda|VaR|X_", latex):
         return False
     return True
+
 
 def worth_l3_recognition(formula_text: str, eq_number: str | None) -> bool:
     if eq_number is not None:

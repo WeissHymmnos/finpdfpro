@@ -34,29 +34,15 @@ class MinerUTableExtractor(BaseTableExtractor):
                 raise ValueError("Unsupported image type")
 
             config_path = temp_dir_path / "magic-pdf.json"
-            config_data = {
-                "table_config": {
-                    "model": "tablemaster",
-                    "enable": True
-                }
-            }
+            config_data = {"table_config": {"model": "tablemaster", "enable": True}}
             config_path.write_text(json.dumps(config_data))
 
             out_dir = temp_dir_path / "output"
-            cmd = [
-                "magic-pdf",
-                "-p", str(img_path),
-                "-o", str(out_dir),
-                "-m", "ocr"
-            ]
+            cmd = ["magic-pdf", "-p", str(img_path), "-o", str(out_dir), "-m", "ocr"]
 
             try:
                 subprocess.run(
-                    cmd,
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    env={"MAGIC_PDF_CONFIG": str(config_path)}
+                    cmd, check=True, capture_output=True, text=True, env={"MAGIC_PDF_CONFIG": str(config_path)}
                 )
             except subprocess.CalledProcessError as e:
                 raise RuntimeError(f"MinerU failed: {e.stderr}") from e

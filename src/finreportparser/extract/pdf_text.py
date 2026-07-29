@@ -9,11 +9,15 @@ from finreportparser.utils.text_quality import cjk_ratio, is_garbled_chinese
 
 class EncryptedPdfError(Exception):
     """Raised when a PDF is encrypted and cannot be read."""
+
     pass
+
 
 class CorruptPdfError(Exception):
     """Raised when a PDF is corrupt or unreadable."""
+
     pass
+
 
 @contextmanager
 def open_pdf(path: str | Path) -> fitz.Document:
@@ -29,6 +33,7 @@ def open_pdf(path: str | Path) -> fitz.Document:
         yield doc
     finally:
         doc.close()
+
 
 def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
     """Extract text blocks from a single PDF page."""
@@ -54,12 +59,14 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
 
             avg_font_size = sum(font_sizes) / len(font_sizes) if font_sizes else 0
 
-            blocks.append(PageBlock(
-                type=BlockType.TEXT,
-                bbox=BBox(x0=bbox[0], y0=bbox[1], x1=bbox[2], y1=bbox[3]),
-                text=text,
-                metadata={"font_size": avg_font_size}
-            ))
+            blocks.append(
+                PageBlock(
+                    type=BlockType.TEXT,
+                    bbox=BBox(x0=bbox[0], y0=bbox[1], x1=bbox[2], y1=bbox[3]),
+                    text=text,
+                    metadata={"font_size": avg_font_size},
+                )
+            )
 
     blocks.sort(key=lambda b: (round(b.bbox.y0 / 10) * 10 if b.bbox else 0, b.bbox.x0 if b.bbox else 0))
 
@@ -73,12 +80,9 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
                 needs_ocr = True
 
     return PageResult(
-        page_num=page_num_1based,
-        blocks=blocks,
-        needs_ocr=needs_ocr,
-        width=page.rect.width,
-        height=page.rect.height
+        page_num=page_num_1based, blocks=blocks, needs_ocr=needs_ocr, width=page.rect.width, height=page.rect.height
     )
+
 
 def extract_document_text(path: str | Path) -> list[PageResult]:
     """Extract text from all pages of a PDF document."""

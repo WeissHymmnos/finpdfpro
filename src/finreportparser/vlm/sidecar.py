@@ -6,6 +6,7 @@ import urllib.request
 
 logger = logging.getLogger(__name__)
 
+
 class LlamaServerManager:
     def __init__(self, model_path: str, port: int = 8080, host: str = "127.0.0.1"):
         self.model_path = model_path
@@ -19,20 +20,19 @@ class LlamaServerManager:
 
         cmd = [
             "llama-server",
-            "-m", self.model_path,
-            "--port", str(self.port),
-            "--host", self.host,
+            "-m",
+            self.model_path,
+            "--port",
+            str(self.port),
+            "--host",
+            self.host,
             "--no-mmproj-offload",
-            "-ngl", "0"
+            "-ngl",
+            "0",
         ]
 
-        logger.info(f"Starting llama-server: {' '.join(cmd)}")
-        self.process = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True
-        )
+        logger.info("Starting llama-server: %s", " ".join(cmd))
+        self.process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
         self._wait_for_health()
 

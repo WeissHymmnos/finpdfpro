@@ -1,9 +1,12 @@
 import tempfile
 from pathlib import Path
+
 import fitz
+
+from finreportparser.config import load_config
 from finreportparser.extract.toc import extract_toc
 from finreportparser.pipeline.orchestrator import parse_pdf
-from finreportparser.config import load_config
+
 
 def test_extract_toc_no_bookmarks():
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -16,17 +19,20 @@ def test_extract_toc_no_bookmarks():
         toc = extract_toc(pdf_path)
         assert toc == []
 
+
 def test_extract_toc_with_bookmarks():
     with tempfile.TemporaryDirectory() as tmpdir:
         pdf_path = Path(tmpdir) / "with_toc.pdf"
         doc = fitz.open()
         doc.new_page()
         doc.new_page()
-        doc.set_toc([
-            [1, "Chapter 1", 1],
-            [2, "Section 1.1", 1],
-            [3, "Subsection 1.1.1", 2],
-        ])
+        doc.set_toc(
+            [
+                [1, "Chapter 1", 1],
+                [2, "Section 1.1", 1],
+                [3, "Subsection 1.1.1", 2],
+            ]
+        )
         doc.save(str(pdf_path))
         doc.close()
 
@@ -42,22 +48,21 @@ def test_extract_toc_with_bookmarks():
         assert toc[2].title == "Subsection 1.1.1"
         assert toc[2].page == 2
 
+
 def test_orchestrator_populates_toc():
     with tempfile.TemporaryDirectory() as tmpdir:
         pdf_path = Path(tmpdir) / "test_doc.pdf"
         doc = fitz.open()
         doc.new_page()
-        doc.set_toc([
-            [1, "Introduction", 1],
-        ])
+        doc.set_toc(
+            [
+                [1, "Introduction", 1],
+            ]
+        )
         doc.save(str(pdf_path))
         doc.close()
 
-        config = load_config(overrides={
-            "mode": "fast",
-            "out_dir": tmpdir,
-            "cache_dir": str(Path(tmpdir) / "cache")
-        })
+        config = load_config(overrides={"mode": "fast", "out_dir": tmpdir, "cache_dir": str(Path(tmpdir) / "cache")})
         result = parse_pdf(pdf_path, config=config)
 
         assert len(result.toc) == 1
@@ -65,11 +70,13 @@ def test_orchestrator_populates_toc():
         assert result.toc[0].title == "Introduction"
         assert result.toc[0].page == 1
 
+
 def test_toc_rendering_in_markdown_and_json():
-    from finreportparser.output.markdown import render_markdown
-    from finreportparser.output.json_writer import render_json
-    from finreportparser.types import DocumentResult, DocumentMetadata, QualityMode, PageResult, TocEntry
     import json
+
+    from finreportparser.output.json_writer import render_json
+    from finreportparser.output.markdown import render_markdown
+    from finreportparser.types import DocumentMetadata, DocumentResult, PageResult, QualityMode, TocEntry
 
     doc = DocumentResult(
         metadata=DocumentMetadata(title="TOC Test", source="test.pdf", mode=QualityMode.FAST),
@@ -77,7 +84,7 @@ def test_toc_rendering_in_markdown_and_json():
         toc=[
             TocEntry(level=1, title="Chapter 1", page=1),
             TocEntry(level=2, title="Section 1.1", page=1),
-        ]
+        ],
     )
 
     md = render_markdown(doc)

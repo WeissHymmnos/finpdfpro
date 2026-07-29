@@ -10,6 +10,7 @@ Usage:
     uv run python scripts/download_annual_reports.py            # real download
     uv run python scripts/download_annual_reports.py --dry-run  # list targets only
 """
+
 from __future__ import annotations
 
 import argparse
@@ -94,7 +95,8 @@ def query_annual_reports(
         announcements = data.get("announcements") or []
 
     annual_reports = [
-        ann for ann in announcements
+        ann
+        for ann in announcements
         if "年度报告" in _strip_html(ann.get("announcementTitle", ""))
         and "摘要" not in _strip_html(ann.get("announcementTitle", ""))
         and "英文" not in _strip_html(ann.get("announcementTitle", ""))
@@ -135,6 +137,7 @@ def download_pdf(
 def validate_pdf(path: Path) -> tuple[bool, str]:
     try:
         import fitz
+
         doc = fitz.open(str(path))
         pages = doc.page_count
         doc.close()
@@ -300,7 +303,7 @@ def print_fallback_instructions() -> None:
         print(f"   {t['code']}_{t['name']}_年度报告.pdf")
     print()
     print("5. Verify with pymupdf:")
-    print('   uv run python -c "import fitz; doc=fitz.open(\'data/annual/<file>.pdf\'); print(doc.page_count)"')
+    print("   uv run python -c \"import fitz; doc=fitz.open('data/annual/<file>.pdf'); print(doc.page_count)\"")
     print()
     print("The script exits 0 — manual placement is an accepted fallback.")
     print("=" * 72)

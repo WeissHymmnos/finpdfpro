@@ -27,8 +27,8 @@ class SmolVlmProvider:
     def __init__(self, model_client: Any | None = None, model_id: str | None = None):
         self.model_client = model_client
         self.model_id = model_id or DEFAULT_MODEL_ID
-        self._model = None
-        self._processor = None
+        self._model: Any = None
+        self._processor: Any = None
         self._init_failed = False
         self._device = "cpu"
 
@@ -70,9 +70,7 @@ class SmolVlmProvider:
                 self._model = _AutoVLM.from_pretrained(self.model_id, dtype=dtype)
             except TypeError:
                 try:
-                    self._model = _AutoVLM.from_pretrained(
-                        self.model_id, torch_dtype=dtype
-                    )
+                    self._model = _AutoVLM.from_pretrained(self.model_id, torch_dtype=dtype)
                 except TypeError:
                     self._model = _AutoVLM.from_pretrained(self.model_id)
 
@@ -87,10 +85,7 @@ class SmolVlmProvider:
             self._model.eval()
             return True
         except ImportError:
-            logger.warning(
-                "transformers/torch not installed. Edge VLM unavailable "
-                "(uv sync --extra vlm)."
-            )
+            logger.warning("transformers/torch not installed. Edge VLM unavailable (uv sync --extra vlm).")
             self._init_failed = True
             return False
         except Exception as e:
@@ -102,7 +97,7 @@ class SmolVlmProvider:
         if self.model_client is not None and hasattr(self.model_client, "generate"):
             return self.model_client.generate(image_bytes, prompt)
 
-        if not self._lazy_init():
+        if not self._lazy_init() or self._model is None or self._processor is None:
             return None
 
         try:

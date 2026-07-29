@@ -93,7 +93,9 @@ def extract_page_images(
                 except Exception as exc:
                     logger.debug(
                         "page %d: failed to extract xref %s: %s",
-                        page_num, xref, exc,
+                        page_num,
+                        xref,
+                        exc,
                     )
                     # Fallback: render the bbox region
                     image_bytes = render_page_region(page, bbox, max_edge, dpi)
@@ -118,19 +120,21 @@ def extract_page_images(
                 continue
             bbox = _rect_to_bbox(rect)
 
-            image_bytes: bytes | None = None
+            region_bytes: bytes | None = None
             try:
                 doc = page.parent
                 pix = fitz.Pixmap(doc, xref)
-                image_bytes = _pixmap_to_resized_bytes(pix, max_edge, "PNG")
+                region_bytes = _pixmap_to_resized_bytes(pix, max_edge, "PNG")
             except Exception as exc:
                 logger.debug(
                     "page %d: fallback render for xref %s: %s",
-                    page_num, xref, exc,
+                    page_num,
+                    xref,
+                    exc,
                 )
-                image_bytes = render_page_region(page, bbox, max_edge, dpi)
+                region_bytes = render_page_region(page, bbox, max_edge, dpi)
 
-            regions.append(ImageRegion(bbox=bbox, image_bytes=image_bytes))
+            regions.append(ImageRegion(bbox=bbox, image_bytes=region_bytes))
 
     try:
         drawings = page.get_drawings()
@@ -144,7 +148,9 @@ def extract_page_images(
                 for r in regions:
                     r_rect = fitz.Rect(r.bbox.to_tuple())
                     intersect = rect.intersect(r_rect)
-                    if not intersect.is_empty and (intersect.get_area() / rect.get_area() > 0.5 or intersect.get_area() / r_rect.get_area() > 0.5):
+                    area_a = intersect.get_area() / rect.get_area()
+                    area_b = intersect.get_area() / r_rect.get_area()
+                    if not intersect.is_empty and (area_a > 0.5 or area_b > 0.5):
                         overlap = True
                         break
                 if not overlap:

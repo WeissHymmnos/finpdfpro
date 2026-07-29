@@ -186,9 +186,7 @@ def ocr_prior_from_texts(texts: list[str]) -> tuple[ChartType, float, str]:
     if table_hits >= 2 or pct >= 5:
         scores[ChartType.TABLE] += 0.8 + 0.05 * min(table_hits, 4)
 
-    date_count = sum(
-        1 for t in clean if re.match(r"^(20\d{2}|\d{2}-\d{2}|\d{4}-\d{2})$", t.strip())
-    )
+    date_count = sum(1 for t in clean if re.match(r"^(20\d{2}|\d{2}-\d{2}|\d{4}-\d{2})$", t.strip()))
     if date_count >= 3:
         scores[ChartType.LINE] += 0.7
 
@@ -197,7 +195,7 @@ def ocr_prior_from_texts(texts: list[str]) -> tuple[ChartType, float, str]:
     if len(alpha) >= 10 and scores[ChartType.PIE] < 0.5:
         scores[ChartType.FRAMEWORK] += 0.45
 
-    best = max(scores, key=scores.get)
+    best = max(scores, key=lambda k: scores[k])
     conf = min(0.95, scores[best])
     if conf < 0.25:
         return ChartType.UNKNOWN, conf, "weak_ocr"
@@ -294,9 +292,14 @@ def fuse_classification(
                 rationale="override_pie_with_ocr_structure",
             )
 
-    if ocr_type == ChartType.TABLE and ocr_c >= 0.7 and vlm_type not in (
-        ChartType.TABLE,
-        ChartType.BAR,
+    if (
+        ocr_type == ChartType.TABLE
+        and ocr_c >= 0.7
+        and vlm_type
+        not in (
+            ChartType.TABLE,
+            ChartType.BAR,
+        )
     ):
         return ChartClassification(
             chart_type=ChartType.TABLE,

@@ -1,13 +1,11 @@
+import tempfile
+from pathlib import Path
+
 import fitz
 import pytest
-from pathlib import Path
-import tempfile
 
-from finreportparser.extract.pdf_text import (
-    extract_document_text,
-    EncryptedPdfError,
-    CorruptPdfError
-)
+from finreportparser.extract.pdf_text import CorruptPdfError, EncryptedPdfError, extract_document_text
+
 
 def test_extract_digital_pdf():
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -26,6 +24,7 @@ def test_extract_digital_pdf():
         assert any("归母" in (b.text or "") for b in pages[0].blocks)
         assert not pages[0].needs_ocr
 
+
 def test_extract_garbled_pdf():
     with tempfile.TemporaryDirectory() as tmpdir:
         p = Path(tmpdir) / "garbled.pdf"
@@ -33,10 +32,7 @@ def test_extract_garbled_pdf():
         page = doc.new_page()
         # Insert some text that will trigger garbled detection
         # e.g., lots of replacement characters or non-CJK when CJK is expected
-        long_text = (
-            "This is a test with no Chinese characters but it is long enough "
-            "to trigger the check. "
-        ) * 5
+        long_text = ("This is a test with no Chinese characters but it is long enough to trigger the check. ") * 5
         page.insert_text((72, 72), long_text, fontsize=12)
         doc.save(p)
         doc.close()
@@ -44,6 +40,7 @@ def test_extract_garbled_pdf():
         pages = extract_document_text(p)
         assert len(pages) == 1
         assert pages[0].needs_ocr
+
 
 def test_encrypted_pdf():
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -56,6 +53,7 @@ def test_encrypted_pdf():
 
         with pytest.raises(EncryptedPdfError):
             extract_document_text(p)
+
 
 def test_corrupt_pdf():
     with tempfile.TemporaryDirectory() as tmpdir:

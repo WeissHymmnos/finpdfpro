@@ -11,9 +11,7 @@ class Config(BaseModel):
     workers: int = Field(default=1, ge=1)
     ocr_backend: Literal["paddle", "unlimited-ocr"] = "paddle"
     table_backend: Literal["paddle", "mineru", "unlimited-ocr"] = "paddle"
-    vlm_backend: Literal[
-        "none", "paddle_vl", "smolvlm", "llamacpp_http", "unlimited-ocr", "edge", "hybrid"
-    ] = "none"
+    vlm_backend: Literal["none", "paddle_vl", "smolvlm", "llamacpp_http", "unlimited-ocr", "edge", "hybrid"] = "none"
     formula_backend: Literal["none", "l1", "pix2text", "auto"] = "auto"
     image_max_edge: int = Field(default=640, ge=512, le=1024)
     resume: bool = True
@@ -47,6 +45,7 @@ class Config(BaseModel):
             return os.path.expanduser(v)
         return v
 
+
 def find_configs_dir() -> Path:
     current_file_dir = Path(__file__).resolve().parent
     # 1) package-local: finreportparser/configs
@@ -68,6 +67,7 @@ def find_configs_dir() -> Path:
         if (parent / "configs").is_dir():
             return parent / "configs"
     return current_file_dir / "configs"
+
 
 def load_config(path: str | None = None, overrides: dict | None = None) -> Config:
     configs_dir = find_configs_dir()

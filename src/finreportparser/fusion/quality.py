@@ -7,6 +7,7 @@ from finreportparser.types import BlockType, DocumentResult
 
 logger = logging.getLogger(__name__)
 
+
 def is_total_cell(text: str) -> bool:
     text_lower = text.lower()
     for kw in ["合计", "总计", "总额", "小计", "total", "sum", "subtotal"]:
@@ -14,24 +15,26 @@ def is_total_cell(text: str) -> bool:
             return True
     return False
 
+
 def check_table_consistency_in_markdown(markdown_text: str) -> list[dict[str, Any]]:
-    warnings = []
+    warnings: list[dict[str, Any]] = []
     if not markdown_text:
         return warnings
 
-    lines = [line.strip() for line in markdown_text.strip().split('\n') if line.strip()]
+    lines = [line.strip() for line in markdown_text.strip().split("\n") if line.strip()]
     if not lines:
         return warnings
 
     rows = []
     for line in lines:
-        if line.startswith('|') and set(
-            line.replace('|', '').replace('-', '').replace(' ', '').replace(':', '')
-        ) == set():
+        if (
+            line.startswith("|")
+            and set(line.replace("|", "").replace("-", "").replace(" ", "").replace(":", "")) == set()
+        ):
             continue
-        if '|' not in line:
+        if "|" not in line:
             continue
-        cells = [c.strip() for c in line.split('|')[1:-1]]
+        cells = [c.strip() for c in line.split("|")[1:-1]]
         rows.append(cells)
 
     if len(rows) < 3:
@@ -91,17 +94,17 @@ def check_table_consistency_in_markdown(markdown_text: str) -> list[dict[str, An
                 continue
 
             if not check_table_sum_consistency(addend_vals, total_val):
-                warnings.append({
-                    "column_header": col_header,
-                    "expected_total": sum(addend_vals),
-                    "actual_total": total_val
-                })
+                warnings.append(
+                    {"column_header": col_header, "expected_total": sum(addend_vals), "actual_total": total_val}
+                )
     return warnings
+
 
 def reprocess_low_conf(doc: DocumentResult, ocr_fn: Callable[[str], str] | None = None) -> DocumentResult:
     if ocr_fn is None:
         import importlib.util
         import sys
+
         has_paddleocr = False
         if "paddleocr" in sys.modules:
             has_paddleocr = True
@@ -111,8 +114,10 @@ def reprocess_low_conf(doc: DocumentResult, ocr_fn: Callable[[str], str] | None 
             except ValueError:
                 has_paddleocr = False
         if has_paddleocr:
+
             def default_cleanup(text: str) -> str:
                 return text.strip()
+
             ocr_fn = default_cleanup
         else:
             logger.warning("PaddleOCR not available, skipping OCR reprocess")
@@ -132,6 +137,7 @@ def reprocess_low_conf(doc: DocumentResult, ocr_fn: Callable[[str], str] | None 
                 block.metadata["reprocessed"] = True
 
     return doc
+
 
 def run_quality_checks(doc: DocumentResult) -> dict[str, Any]:
     low_conf_count = 0
@@ -165,7 +171,7 @@ def run_quality_checks(doc: DocumentResult) -> dict[str, Any]:
         "low_conf_count": low_conf_count,
         "mermaid_invalid_count": mermaid_invalid_count,
         "metrics_count": metrics_count,
-        "table_sum_warnings": table_sum_warnings
+        "table_sum_warnings": table_sum_warnings,
     }
 
     doc.quality = quality_dict

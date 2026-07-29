@@ -1,6 +1,7 @@
 import gc
 import io
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -125,8 +126,10 @@ class PaddleOcrEngine(OcrEngine):
 
     def predict(self, image: bytes | Path | Image.Image) -> list[OcrLine]:
         self._ensure_engine()
+        if self._engine is None:
+            return []
 
-        img_input = image
+        img_input: Any
         if isinstance(image, Path):
             img_input = str(image)
         elif isinstance(image, Image.Image):
@@ -134,6 +137,8 @@ class PaddleOcrEngine(OcrEngine):
         elif isinstance(image, bytes):
             img = Image.open(io.BytesIO(image)).convert("RGB")
             img_input = np.array(img)
+        else:
+            img_input = image
 
         # Prefer predict() (3.x); fall back to ocr() (2.x / deprecated 3.x).
         result = None

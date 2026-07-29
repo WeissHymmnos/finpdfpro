@@ -137,6 +137,7 @@ def parse(
         raise typer.Exit(code=1) from None
     except Exception as e:
         import traceback
+
         traceback.print_exc()
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(code=1) from None
@@ -211,10 +212,7 @@ def doctor() -> None:
     if importlib.util.find_spec("transformers"):
         typer.echo("OK    transformers: available")
     else:
-        typer.echo(
-            "WARN  transformers: not installed "
-            "(edge/SmolVLM unavailable; uv sync --extra vlm)"
-        )
+        typer.echo("WARN  transformers: not installed (edge/SmolVLM unavailable; uv sync --extra vlm)")
         warnings += 1
 
     llama_server = shutil.which("llama-server")
@@ -227,15 +225,16 @@ def doctor() -> None:
     ram_gb: float | None = None
     try:
         import psutil
+
         mem = psutil.virtual_memory()
-        ram_gb = mem.available / (1024 ** 3)
+        ram_gb = mem.available / (1024**3)
     except ImportError:
         try:
             meminfo_text = Path("/proc/meminfo").read_text()
             for line in meminfo_text.splitlines():
                 if line.startswith("MemAvailable:"):
                     kb = int(line.split()[1])
-                    ram_gb = kb / (1024 ** 2)
+                    ram_gb = kb / (1024**2)
                     break
         except (OSError, ValueError) as e:
             logger.debug("Could not read /proc/meminfo: %s", e)
@@ -252,6 +251,7 @@ def doctor() -> None:
 
     try:
         from finreportparser.config import load_config
+
         config = load_config()
         model_dir = Path(config.model_dir)
         if model_dir.exists():

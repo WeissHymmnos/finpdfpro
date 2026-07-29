@@ -116,13 +116,9 @@ def is_header_footer_block(
         if block.metadata and isinstance(block.metadata.get("chart_meta"), dict):
             title = str(block.metadata["chart_meta"].get("title") or "")
         blob = f"{title}\n{text}"
-        if is_header_footer_text(title) or is_header_footer_text(
-            text.split("\n")[0] if text else "", allow_long=False
-        ):
+        if is_header_footer_text(title) or is_header_footer_text(text.split("\n")[0] if text else "", allow_long=False):
             # logo-only: short description + brand keywords
-            if len(text) < 200 and any(
-                k in blob for k in ("华泰证券", "HUATAI", "HAITONG", "海通证券")
-            ):
+            if len(text) < 200 and any(k in blob for k in ("华泰证券", "HUATAI", "HAITONG", "海通证券")):
                 return True
         return False
 
@@ -137,9 +133,7 @@ def is_header_footer_block(
         in_bottom = y0 >= page_height * (1.0 - _BOTTOM_BAND)
         short = len(text) <= 60 and "\n" not in text
         # slightly longer footer disclaimers sit in bottom band
-        footerish = len(text) <= 100 and (
-            "免责" in text or "请务必" in text or re.search(r"\d{1,3}$", text)
-        )
+        footerish = len(text) <= 100 and ("免责" in text or "请务必" in text or re.search(r"\d{1,3}$", text))
         if in_top and short:
             return True
         if in_bottom and (short or footerish):
@@ -196,9 +190,7 @@ def filter_page_headers_footers(
     """Return a copy of page with header/footer blocks removed."""
     kept: list[PageBlock] = []
     for b in page.blocks:
-        if is_header_footer_block(
-            b, page_height=page.height, repeated_keys=repeated_keys
-        ):
+        if is_header_footer_block(b, page_height=page.height, repeated_keys=repeated_keys):
             continue
         kept.append(b)
     return page.model_copy(update={"blocks": kept})

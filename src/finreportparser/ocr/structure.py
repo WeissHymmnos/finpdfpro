@@ -3,6 +3,7 @@ PaddleOCR Structure extraction module.
 Note: This module assumes a single-worker environment due to high RAM usage (~9GB).
 Compatible with PaddleOCR 2.x (PPStructure) and 3.x (PPStructureV3).
 """
+
 import gc
 import io
 import re
@@ -142,7 +143,7 @@ class PaddleStructureExtractor(BaseTableExtractor):
             from paddleocr import PPStructure
 
             try:
-                from paddleocr import PPStructureV3 as _V3  # type: ignore
+                from paddleocr import PPStructureV3 as _V3
 
                 EngineClass = _V3
                 self._api = "v3"
@@ -182,7 +183,7 @@ class PaddleStructureExtractor(BaseTableExtractor):
     def extract_tables(self, image: bytes | Path | Image.Image) -> list[TableExtract]:
         self._ensure_engine()
 
-        img_input = image
+        img_input: object
         if isinstance(image, Path):
             img_input = str(image)
         elif isinstance(image, Image.Image):
@@ -190,12 +191,16 @@ class PaddleStructureExtractor(BaseTableExtractor):
         elif isinstance(image, bytes):
             img = Image.open(io.BytesIO(image)).convert("RGB")
             img_input = np.array(img)
+        else:
+            img_input = image
 
         if self._api == "v3":
             return self._extract_tables_v3(img_input)
         return self._extract_tables_v2(img_input)
 
-    def _extract_tables_v3(self, img_input) -> list[TableExtract]:
+    def _extract_tables_v3(self, img_input: object) -> list[TableExtract]:
+        if self._engine is None:
+            return []
         if hasattr(self._engine, "predict"):
             result = self._engine.predict(img_input)
         else:
@@ -265,7 +270,9 @@ class PaddleStructureExtractor(BaseTableExtractor):
                     extracts.append(TableExtract(gfm=gfm, bbox=bbox, html=html))
         return extracts
 
-    def _extract_tables_v2(self, img_input) -> list[TableExtract]:
+    def _extract_tables_v2(self, img_input: object) -> list[TableExtract]:
+        if self._engine is None:
+            return []
         result = self._engine(img_input)
 
         extracts = []
@@ -281,10 +288,7 @@ class PaddleStructureExtractor(BaseTableExtractor):
                         continue
 
                     box_data = (
-                        region.get("bbox")
-                        or region.get("box")
-                        or region.get("points")
-                        or region.get("coordinate")
+                        region.get("bbox") or region.get("box") or region.get("points") or region.get("coordinate")
                     )
                     bbox = _bbox_from_box_data(box_data)
                     extracts.append(TableExtract(gfm=gfm, bbox=bbox, html=html))

@@ -10,6 +10,7 @@ This is a production-style smoke benchmark — no ground-truth JSON required.
 Usage:
     uv run python scripts/benchmark_kb_real.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -53,7 +54,16 @@ def file_size_kb(path: Path) -> float:
 
 
 def count_block_types(pages: list) -> dict[str, int]:
-    counts: dict[str, int] = {"text": 0, "table": 0, "image": 0, "chart": 0, "mermaid": 0, "heading": 0, "header": 0, "footer": 0}
+    counts: dict[str, int] = {
+        "text": 0,
+        "table": 0,
+        "image": 0,
+        "chart": 0,
+        "mermaid": 0,
+        "heading": 0,
+        "header": 0,
+        "footer": 0,
+    }
     for page in pages:
         for block in page.blocks:
             btype = block.type.value if hasattr(block.type, "value") else str(block.type)
@@ -191,7 +201,7 @@ def render_summary(results: list[dict[str, Any]], agg: dict[str, Any], mode: str
     lines.append(f"PDFs listed : {agg['total_pdfs']}")
     lines.append(f"Successes   : {agg['successes']}")
     lines.append(f"Failures    : {agg['failures']}")
-    lines.append(f"Success rate: {agg['success_rate']*100:.1f}%")
+    lines.append(f"Success rate: {agg['success_rate'] * 100:.1f}%")
     lines.append("")
     lines.append("Aggregate extraction:")
     lines.append(f"  Total pages         : {agg['total_pages']}")
@@ -205,18 +215,25 @@ def render_summary(results: list[dict[str, Any]], agg: dict[str, Any], mode: str
     lines.append("")
 
     lines.append("-" * 72)
-    header = f"{'#':>2}  {'size_KB':>8}  {'pages':>5}  {'sec':>7}  {'s/pg':>6}  {'txt':>6}  {'tbl':>4}  {'met':>4}  {'toc':>4}  {'chars':>8}  name"
+    header = (
+        f"{'#':>2}  {'size_KB':>8}  {'pages':>5}  {'sec':>7}  {'s/pg':>6}  "
+        f"{'txt':>6}  {'tbl':>4}  {'met':>4}  {'toc':>4}  {'chars':>8}  name"
+    )
     lines.append(header)
     lines.append("-" * 72)
     for i, r in enumerate(results, 1):
         if r.get("error"):
-            lines.append(f"{i:>2}  {r['size_kb']:>8.1f}  {'ERR':>5}  {r['elapsed_sec']:>7.3f}  {'-':>6}  {'-':>6}  {'-':>4}  {'-':>4}  {'-':>4}  {'-':>8}  {r['name']}")
+            lines.append(
+                f"{i:>2}  {r['size_kb']:>8.1f}  {'ERR':>5}  {r['elapsed_sec']:>7.3f}  "
+                f"{'-':>6}  {'-':>6}  {'-':>4}  {'-':>4}  {'-':>4}  {'-':>8}  {r['name']}"
+            )
             lines.append(f"     -> {r['error']}")
         else:
             lines.append(
-                f"{i:>2}  {r['size_kb']:>8.1f}  {r['pages']:>5}  {r['elapsed_sec']:>7.3f}  {r['sec_per_page']:>6.4f}  "
-                f"{r['text_blocks']:>6}  {r['table_blocks']:>4}  {r['metrics_count']:>4}  {r['toc_entries']:>4}  "
-                f"{r['total_text_chars']:>8}  {r['name']}"
+                f"{i:>2}  {r['size_kb']:>8.1f}  {r['pages']:>5}  {r['elapsed_sec']:>7.3f}  "
+                f"{r['sec_per_page']:>6.4f}  "
+                f"{r['text_blocks']:>6}  {r['table_blocks']:>4}  {r['metrics_count']:>4}  "
+                f"{r['toc_entries']:>4}  {r['total_text_chars']:>8}  {r['name']}"
             )
     lines.append("-" * 72)
     lines.append("")
@@ -227,7 +244,7 @@ def render_summary(results: list[dict[str, Any]], agg: dict[str, Any], mode: str
             lines.append(f"  - {f['name']}: {f['error']}")
         lines.append("")
 
-    lines.append(f"Threshold: exit 0 if success_rate >= {SUCCESS_THRESHOLD*100:.0f}%")
+    lines.append(f"Threshold: exit 0 if success_rate >= {SUCCESS_THRESHOLD * 100:.0f}%")
     lines.append(f"Result   : {'PASS' if agg['success_rate'] >= SUCCESS_THRESHOLD else 'FAIL'}")
     lines.append("=" * 72)
     return "\n".join(lines)
@@ -274,7 +291,11 @@ def main() -> int:
         if r.get("error"):
             print(f"    ERROR after {r['elapsed_sec']}s: {r['error']}")
         else:
-            print(f"    OK  pages={r['pages']}  elapsed={r['elapsed_sec']}s  sec/pg={r['sec_per_page']}  metrics={r['metrics_count']}  tables={r['table_blocks']}  chars={r['total_text_chars']}")
+            print(
+                f"    OK  pages={r['pages']}  elapsed={r['elapsed_sec']}s  "
+                f"sec/pg={r['sec_per_page']}  metrics={r['metrics_count']}  "
+                f"tables={r['table_blocks']}  chars={r['total_text_chars']}"
+            )
 
     agg = build_aggregate(results)
 

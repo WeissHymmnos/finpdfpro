@@ -2,8 +2,10 @@
 
 All tests mock the httpx client to avoid requiring a running llama-server.
 """
+
+from unittest.mock import MagicMock, patch
+
 import httpx
-from unittest.mock import patch, MagicMock
 
 from finreportparser.vlm.llamacpp_http import LlamaCppHttpProvider, sanitize_text
 
@@ -11,7 +13,7 @@ from finreportparser.vlm.llamacpp_http import LlamaCppHttpProvider, sanitize_tex
 def test_sanitize_text():
     text = "Hello \u0250 world \u201csmart\u201d \u2018quotes\u2019"
     sanitized = sanitize_text(text)
-    assert sanitized == 'Hello  world "smart" \'quotes\''
+    assert sanitized == "Hello  world \"smart\" 'quotes'"
 
 
 @patch("finreportparser.vlm.llamacpp_http.httpx.Client")
@@ -22,11 +24,7 @@ def test_describe_chart_success(mock_client_class):
     mock_response = MagicMock()
     mock_response.json.return_value = {
         "choices": [
-            {
-                "message": {
-                    "content": '{"chart_type": "bar", "title": "Test", "description": "Desc", "data_points": []}'
-                }
-            }
+            {"message": {"content": '{"chart_type": "bar", "title": "Test", "description": "Desc", "data_points": []}'}}
         ]
     }
     mock_response.raise_for_status.return_value = None
@@ -52,11 +50,7 @@ def test_describe_chart_retry_on_500(mock_client_class):
     success_response = MagicMock()
     success_response.json.return_value = {
         "choices": [
-            {
-                "message": {
-                    "content": '{"chart_type": "bar", "title": "Test", "description": "Desc", "data_points": []}'
-                }
-            }
+            {"message": {"content": '{"chart_type": "bar", "title": "Test", "description": "Desc", "data_points": []}'}}
         ]
     }
     success_response.raise_for_status.return_value = None
@@ -98,11 +92,7 @@ def test_describe_chart_returns_none_on_json_parse_error(mock_client_class):
     mock_client_class.return_value = mock_client
 
     mock_response = MagicMock()
-    mock_response.json.return_value = {
-        "choices": [
-            {"message": {"content": "not valid json{"}}
-        ]
-    }
+    mock_response.json.return_value = {"choices": [{"message": {"content": "not valid json{"}}]}
     mock_response.raise_for_status.return_value = None
     mock_client.post.return_value = mock_response
 
@@ -119,11 +109,7 @@ def test_diagram_to_mermaid_with_code_block(mock_client_class):
 
     mermaid_code = "graph TD;\n    A-->B;\n    B-->C;"
     mock_response = MagicMock()
-    mock_response.json.return_value = {
-        "choices": [
-            {"message": {"content": f"```mermaid\n{mermaid_code}\n```"}}
-        ]
-    }
+    mock_response.json.return_value = {"choices": [{"message": {"content": f"```mermaid\n{mermaid_code}\n```"}}]}
     mock_response.raise_for_status.return_value = None
     mock_client.post.return_value = mock_response
 
@@ -141,11 +127,7 @@ def test_diagram_to_mermaid_raw_text_no_code_block(mock_client_class):
 
     raw_mermaid = "graph LR;\n    X-->Y;"
     mock_response = MagicMock()
-    mock_response.json.return_value = {
-        "choices": [
-            {"message": {"content": raw_mermaid}}
-        ]
-    }
+    mock_response.json.return_value = {"choices": [{"message": {"content": raw_mermaid}}]}
     mock_response.raise_for_status.return_value = None
     mock_client.post.return_value = mock_response
 
@@ -187,9 +169,7 @@ def test_custom_base_url(mock_client_class):
 
     mock_response = MagicMock()
     mock_response.json.return_value = {
-        "choices": [
-            {"message": {"content": '{"chart_type": "pie", "title": "T", "description": "D"}'}}
-        ]
+        "choices": [{"message": {"content": '{"chart_type": "pie", "title": "T", "description": "D"}'}}]
     }
     mock_response.raise_for_status.return_value = None
     mock_client.post.return_value = mock_response

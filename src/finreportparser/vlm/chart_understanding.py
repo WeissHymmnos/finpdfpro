@@ -52,7 +52,7 @@ def understand_chart(image_bytes: bytes, provider: BaseVLMProvider | None) -> Ch
                 meta.chart_type = meta.classification.chart_type.value
             return meta
     except Exception as e:
-        logger.warning(f"VLM provider failed to describe chart: {e}")
+        logger.warning("VLM provider failed to describe chart: %s", e)
 
     # Fallback: classify only
     cls = None
@@ -67,10 +67,7 @@ def understand_chart(image_bytes: bytes, provider: BaseVLMProvider | None) -> Ch
         return ChartMeta(
             chart_type=cls.chart_type.value,
             title=None,
-            description=(
-                f"【分类】{zh} conf={cls.confidence:.2f} source={cls.source}"
-                f" — description unavailable"
-            ),
+            description=(f"【分类】{zh} conf={cls.confidence:.2f} source={cls.source} — description unavailable"),
             data_points=None,
             classification=cls,
         )
