@@ -1,15 +1,41 @@
 {
+  "pdf": "/Users/weisshymmnos/Documents/reproagent/【转债专题报告】转债量化手册：因子投资实践.pdf",
   "results": [
     {
       "profile": "lite",
-      "seconds": 1.682,
-      "peak_rss_mb": 139.9,
+      "seconds": 1.668,
+      "peak_rss_mb": 132.5,
       "pages": 36,
       "gfm_tables": 40,
-      "header_固收研究": 0,
-      "footer_免责": 0,
+      "table_sources": {
+        "text_layer": 40
+      },
+      "header_footer_固收_standalone": 0,
+      "header_footer_disclaimer_standalone": 0,
       "ytm_row_ok": true,
-      "ytm_sample": "| YTM | 评级、期限、规模 | 14.17% | 11.99% | -9.16% | 1.17 | 7.24% | 10.11% | 6.90% |"
+      "ytm_sample": "| YTM | 评级、期限、规模 | 14.17% | 11.99% | -9.16% | 1.17 | 7.24% | 10.11% | 6.90% |",
+      "md": "/var/folders/3p/y1sqnhjd75n83tdg_rqkx2jc0000gn/T/grok-goal-e34262fa538c/implementer/lite_out/【转债专题报告】转债量化手册：因子投资实践/【转债专题报告】转债量化手册：因子投资实践.md",
+      "allow_structure": false,
+      "allow_vlm": false,
+      "prefer_text_tables": true
+    },
+    {
+      "profile": "balanced",
+      "seconds": 1.676,
+      "peak_rss_mb": 179.2,
+      "pages": 36,
+      "gfm_tables": 40,
+      "table_sources": {
+        "text_layer": 40
+      },
+      "header_footer_固收_standalone": 0,
+      "header_footer_disclaimer_standalone": 0,
+      "ytm_row_ok": true,
+      "ytm_sample": "| YTM | 评级、期限、规模 | 14.17% | 11.99% | -9.16% | 1.17 | 7.24% | 10.11% | 6.90% |",
+      "md": "/var/folders/3p/y1sqnhjd75n83tdg_rqkx2jc0000gn/T/grok-goal-e34262fa538c/implementer/balanced_out/【转债专题报告】转债量化手册：因子投资实践/【转债专题报告】转债量化手册：因子投资实践.md",
+      "allow_structure": true,
+      "allow_vlm": false,
+      "prefer_text_tables": true
     }
   ]
 }
