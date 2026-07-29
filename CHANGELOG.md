@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-07-29
+
+### Added
+
+- **Profiles** `lite` / `balanced` / `quality` (`--profile`, `profiles.py`) optimizing speed/quality/load.
+- **Text-layer table extraction** (`extract/text_tables.py`) — zero OCR/Structure cost for digital PDFs.
+- Structure runs only when text tables are weak (`structure_only_if_text_weak`).
+- Config flags: `prefer_text_tables`, `allow_structure/ocr/vlm`, `text_table_min_score`.
+- `scripts/bench_profiles.py` wall-time + peak RSS harness.
+- Unit tests: `test_text_tables`, `test_profiles`, `test_lite_e2e` (real PDF).
+
+### Measured (36-page 华泰转债研报, Apple Silicon, lite)
+
+- ~1.7s wall, ~140MB peak RSS, 40 GFM tables, 0 header/footer residuals, YTM 9-col row OK.
+
 ## [0.3.0] - 2026-07-29
 
 Port of production robustness work from ReproAgent (`finreportparser` vendored improvements).

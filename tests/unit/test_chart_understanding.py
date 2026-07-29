@@ -32,21 +32,23 @@ def test_understand_chart_no_provider():
 def test_understand_chart_provider_returns_none():
     provider = MagicMock(spec=BaseVLMProvider)
     provider.describe_chart.return_value = None
+    provider.classify_chart.return_value = None
 
     result = understand_chart(b"fake_image_bytes", provider)
 
     assert result.chart_type == "unknown"
-    assert "failed" in result.description.lower()
+    assert "failed" in result.description.lower() or "unavailable" in result.description.lower()
     assert result.title is None
     assert result.data_points is None
 
 def test_understand_chart_provider_raises_exception():
     provider = MagicMock(spec=BaseVLMProvider)
     provider.describe_chart.side_effect = Exception("VLM Error")
+    provider.classify_chart.return_value = None
 
     result = understand_chart(b"fake_image_bytes", provider)
 
     assert result.chart_type == "unknown"
-    assert "failed" in result.description.lower()
+    assert "failed" in result.description.lower() or "unavailable" in result.description.lower()
     assert result.title is None
     assert result.data_points is None

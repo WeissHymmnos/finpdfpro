@@ -2,7 +2,15 @@
 
 FinReportParser is a CPU-first local Chinese financial research report PDF batch parser. It runs efficiently on standard laptops like a ThinkPad.
 
-**v0.3.0** improves production robustness ported from ReproAgent: classify-first charts (edge VLM + OCR fusion), generic table repair (glued headers / OCR phrases), header-footer stripping, shared engines (fewer OOMs), and faster balanced routing.
+**v0.3.1** targets the speed / quality / low-load triangle with named profiles:
+
+| Profile | Goal | Typical 36-page digital research PDF |
+| :--- | :--- | :--- |
+| `lite` | Fast + low RAM | ~1.7s, ~140MB RSS, text-layer tables, no OCR/VLM/Structure |
+| `balanced` | Default production | text tables first; structure only if text weak; VLM off by default |
+| `quality` | Max fidelity | text tables + structure + edge VLM charts |
+
+Also: classify-first charts, table repair, header/footer strip, shared engines.
 
 ## Installation
 
@@ -86,13 +94,24 @@ uv run finreportparser batch path/to/dir --mode fast --out ./output
 ### VLM backend
 
 ```bash
-# Recommended: edge hybrid (SmolVLM classify + OCR describe/fusion)
-uv run finreportparser parse report.pdf --mode balanced \
-  --table-backend paddle --vlm-backend edge --out ./output
+# Fast + low load (default for digital PDFs — text layer tables)
+uv run finreportparser parse report.pdf --profile lite --out ./output
 
-# Other backends
-uv run finreportparser parse report.pdf --vlm-backend paddle_vl
+# Production default (structure only if text tables weak)
+uv run finreportparser parse report.pdf --profile balanced --out ./output
+
+# Max quality (structure + edge VLM)
+uv run finreportparser parse report.pdf --profile quality --out ./output
+
+# Override VLM explicitly
+uv run finreportparser parse report.pdf --profile balanced --vlm-backend edge
 # backends: none | paddle_vl | smolvlm | edge | hybrid | llamacpp_http
+```
+
+Benchmark:
+
+```bash
+uv run python scripts/bench_profiles.py report.pdf --profiles lite,balanced --out ./bench_out
 ```
 
 ### Robustness features (v0.3)

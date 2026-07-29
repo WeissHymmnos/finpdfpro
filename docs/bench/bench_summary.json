@@ -1,0 +1,15 @@
+{
+  "results": [
+    {
+      "profile": "lite",
+      "seconds": 1.682,
+      "peak_rss_mb": 139.9,
+      "pages": 36,
+      "gfm_tables": 40,
+      "header_固收研究": 0,
+      "footer_免责": 0,
+      "ytm_row_ok": true,
+      "ytm_sample": "| YTM | 评级、期限、规模 | 14.17% | 11.99% | -9.16% | 1.17 | 7.24% | 10.11% | 6.90% |"
+    }
+  ]
+}

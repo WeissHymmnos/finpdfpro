@@ -501,53 +501,66 @@ def _split_merged_numeric_cell(cell: str) -> list[str] | None:
     return None
 
 
+def _split_all_numbers(cell: str) -> list[str] | None:
+    """Split a cell into all numeric tokens if ≥2 numbers present."""
+    cell = (cell or "").strip()
+    if not cell:
+        return None
+    parts = re.findall(r"[+-]?\d+(?:\.\d+)?%?", cell)
+    if len(parts) >= 2 and "".join(parts) == re.sub(r"[\s,，、;/|]+", "", cell):
+        return parts
+    # also allow separators between numbers
+    if len(parts) >= 2 and re.fullmatch(
+        r"[+-]?\d+(?:\.\d+)?%?(?:\s+[+-]?\d+(?:\.\d+)?%?)+", cell
+    ):
+        return parts
+    return _split_merged_numeric_cell(cell)
+
+
 def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
-    """Expand merged numeric cells; fill empty slots from adjacent merges.
+    """Expand merged numeric cells and drop empty placeholders to hit *target_cols*.
 
     Handles: ``9.07% |  | 12.29% -16.33% | …`` → ``9.07% | 12.29% | -16.33% | …``
-    without first blindly splitting (which would overshoot column count).
+    and multi-value cells like ``1.17 7.24%``.
     """
-    # Prefer empty-slot absorption before blind expand
-    fixed: list[str] = []
-    i = 0
-    while i < len(row):
-        cell = row[i]
-        # num | "" | "a%b%"  → num | a% | b%  (drop empty placeholder)
-        if (
-            i + 2 < len(row)
-            and row[i + 1] == ""
-            and _split_merged_numeric_cell(row[i + 2])
-        ):
-            parts = _split_merged_numeric_cell(row[i + 2])
-            assert parts is not None
-            fixed.append(cell)
-            fixed.extend(parts)
-            i += 3
-            continue
-        # "a%b%" | ""  → a% | b%
-        if _split_merged_numeric_cell(cell) and i + 1 < len(row) and row[i + 1] == "":
-            parts = _split_merged_numeric_cell(cell)
-            assert parts is not None
-            fixed.extend(parts)
-            i += 2
-            continue
-        # "" | "a%b%" → a% | b%
-        if cell == "" and i + 1 < len(row) and _split_merged_numeric_cell(row[i + 1]):
-            parts = _split_merged_numeric_cell(row[i + 1])
-            assert parts is not None
-            fixed.extend(parts)
-            i += 2
-            continue
-        # plain glued "a%b%" when still short of target width
-        parts = _split_merged_numeric_cell(cell)
-        remaining = len(row) - i - 1
-        if parts and len(fixed) + len(parts) + remaining <= target_cols:
-            fixed.extend(parts)
-        else:
-            fixed.append(cell)
-        i += 1
+    cells = list(row)
 
-    return _pad_or_trim(fixed, target_cols)
+    # 1) Drop empty placeholders first so multi-value cells can expand into
+    # the freed slots (common text-layer misalignment).
+    nonempty = [c for c in cells if c != ""]
+    # Estimate expandable numeric tokens
+    token_count = 0
+    for c in nonempty:
+        parts = _split_all_numbers(c)
+        token_count += len(parts) if parts else 1
+    if token_count >= target_cols and len(nonempty) < len(cells):
+        cells = nonempty
+    elif len(cells) > target_cols:
+        while len(cells) > target_cols and "" in cells:
+            cells.remove("")
+
+    # 2) Iteratively expand multi-value numeric cells while under target
+    changed = True
+    guard = 0
+    while changed and guard < 16:
+        guard += 1
+        changed = False
+        next_cells: list[str] = []
+        for idx, cell in enumerate(cells):
+            remaining_after = len(cells) - idx - 1
+            parts = _split_all_numbers(cell)
+            if parts and len(next_cells) + len(parts) + remaining_after <= target_cols:
+                next_cells.extend(parts)
+                if len(parts) > 1:
+                    changed = True
+            else:
+                next_cells.append(cell)
+        cells = next_cells
+
+    while len(cells) > target_cols and "" in cells:
+        cells.remove("")
+
+    return _pad_or_trim(cells, target_cols)
 
 
 def repair_table_gfm(gfm: str) -> TableRepairResult:
@@ -565,15 +578,43 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
             actions=["phrase_fix"] if fixed != gfm else [],
         )
 
-    # Drop separator rows from logical processing; rebuild later
-    header = [apply_ocr_phrase_fixes(c) for c in rows[0]]
-    if header != rows[0]:
+    def _nonempty_count(r: list[str]) -> int:
+        return sum(1 for c in r if c and c != "---")
+
+    def _looks_like_header_row(r: list[str]) -> bool:
+        blob = "".join(r)
+        keys = ("展示名称", "因子名称", "年化", "中性化", "RankIC", "超额", "最大回撤", "夏普")
+        return sum(1 for k in keys if k in blob) >= 2 or any(
+            _cell_is_multi_metric(c) for c in r if c
+        )
+
+    # Drop separator rows
+    body = [
+        r
+        for r in rows
+        if not (r and all(c == "---" or re.match(r"^:?-+:?$", c or "") for c in r))
+    ]
+    if len(body) < 2:
+        fixed = apply_ocr_phrase_fixes(gfm)
+        return TableRepairResult(gfm=fixed, repaired=fixed != gfm, actions=[])
+
+    # Skip title/caption rows mistaken as header (e.g. "图表5：主要单因子…")
+    header_idx = 0
+    if (
+        len(body) >= 3
+        and _nonempty_count(body[0]) <= 3
+        and _looks_like_header_row(body[1])
+        and not _looks_like_header_row(body[0])
+    ):
+        header_idx = 1
+        actions.append("skip_title_row")
+
+    header = [apply_ocr_phrase_fixes(c) for c in body[header_idx]]
+    if header != body[header_idx]:
         actions.append("header_phrase_fix")
 
     data_rows: list[list[str]] = []
-    for r in rows[1:]:
-        if r and all(c == "---" or re.match(r"^:?-+:?$", c or "") for c in r):
-            continue
+    for r in body[header_idx + 1 :]:
         fixed_r = [apply_ocr_phrase_fixes(c) for c in r]
         if fixed_r != r:
             actions.append("body_phrase_fix")
