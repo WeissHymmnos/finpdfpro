@@ -3,6 +3,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from finreportparser.types import BBox
+
 
 def resize_pil(
     image_input: Image.Image | str | Path | bytes,
@@ -42,4 +44,23 @@ def resize_image_bytes(
     img = resize_pil(image_input, max_edge)
     out_io = io.BytesIO()
     img.save(out_io, format=format)
+    return out_io.getvalue()
+
+def crop_image_bytes(
+    image_input: bytes,
+    bbox: BBox,
+    pad: int = 4,
+    format: str = "PNG"
+) -> bytes:
+    img = Image.open(io.BytesIO(image_input))
+    w, h = img.size
+
+    x0 = max(0, int(bbox.x0) - pad)
+    y0 = max(0, int(bbox.y0) - pad)
+    x1 = min(w, int(bbox.x1) + pad)
+    y1 = min(h, int(bbox.y1) + pad)
+
+    cropped = img.crop((x0, y0, x1, y1))
+    out_io = io.BytesIO()
+    cropped.save(out_io, format=format)
     return out_io.getvalue()

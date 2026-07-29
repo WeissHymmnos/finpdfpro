@@ -5,6 +5,35 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-07-29
+
+Port of production robustness work from ReproAgent (`finreportparser` vendored improvements).
+
+### Added
+
+- **Classify-first charts**: `ChartType` / `ChartClassification`, `vlm/chart_classify.py`, `vlm/edge_hybrid.py` (OCR prior + SmolVLM-256M fusion).
+- **Table repair**: `fusion/table_repair.py` (glued multi-metric headers, financial OCR phrase lexicon, column realign, glued `7.24%10.11%` splits).
+- **Header/footer stripping**: `fusion/headers_footers.py` (geometry band + patterns + cross-page frequency).
+- **Shared engines** in orchestrator (Paddle OCR/structure/VLM loaded once per document).
+- Backends: `edge` / `hybrid` VLM; config `max_vlm_images`.
+- Package-local `src/finreportparser/configs/` (default/fast/max_quality).
+- Unit tests: `test_chart_classify`, `test_table_repair`, `test_headers_footers`.
+- Optional extras: expanded `smolvlm` (torchvision/accelerate), new `edge` meta-extra, `formula` (pix2text).
+
+### Changed
+
+- Version **0.2.0 → 0.3.0**.
+- PaddleOCR **2.x + 3.x** API compatibility (`paddle_ocr.py`, `structure.py` PPStructureV3).
+- Balanced routing: table pages skip VLM; lazy image decode; chart image cap; mermaid only for framework/flowchart.
+- `sanitize` / markdown output integrate header-footer strip and chart logo drop.
+- README documents edge path and robustness table.
+
+### Fixed
+
+- Chart misclassification as pie for multi-panel methodology diagrams (OCR/VLM fusion overrides).
+- Table header glue / empty IC column / common Chinese OCR confusions in factor backtest tables.
+- Engine reload OOM (SIGBUS) from per-page PaddleStructure re-init.
+
 ## [0.2.0] - 2026-07-14
 
 Internal milestone (git tag `v0.2.0`). Not published to PyPI.

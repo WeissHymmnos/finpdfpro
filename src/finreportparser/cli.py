@@ -60,7 +60,13 @@ def parse(
     vlm_backend: str | None = typer.Option(
         None,
         "--vlm-backend",
-        help="VLM backend: none | paddle_vl | smolvlm | llamacpp_http",
+        help="VLM backend: none | paddle_vl | smolvlm | edge | llamacpp_http "
+        "(edge = SmolVLM-256M classify + OCR fusion, recommended)",
+    ),
+    formula_backend: str | None = typer.Option(
+        None,
+        "--formula-backend",
+        help="none|l1|pix2text|auto",
     ),
     image_max_edge: int | None = typer.Option(
         None,
@@ -90,6 +96,8 @@ def parse(
         overrides["table_backend"] = table_backend
     if vlm_backend is not None:
         overrides["vlm_backend"] = vlm_backend
+    if formula_backend is not None:
+        overrides["formula_backend"] = formula_backend
     if image_max_edge is not None:
         overrides["image_max_edge"] = image_max_edge
 
@@ -116,6 +124,8 @@ def parse(
         typer.echo(f"Error: corrupt or unreadable PDF — {e}", err=True)
         raise typer.Exit(code=1) from None
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(code=1) from None
 
@@ -189,7 +199,10 @@ def doctor() -> None:
     if importlib.util.find_spec("transformers"):
         typer.echo("OK    transformers: available")
     else:
-        typer.echo("WARN  transformers: not installed (SmolVLM backend unavailable; uv sync --extra smolvlm)")
+        typer.echo(
+            "WARN  transformers: not installed "
+            "(edge/SmolVLM unavailable; uv sync --extra vlm)"
+        )
         warnings += 1
 
     llama_server = shutil.which("llama-server")
@@ -256,6 +269,12 @@ def doctor() -> None:
             typer.echo("INFO  HPI: disabled in config")
     except Exception as e:
         logger.debug("Could not check HPI config: %s", e)
+
+    if importlib.util.find_spec("pix2text"):
+        typer.echo("OK    pix2text: available")
+    else:
+        typer.echo("WARN  pix2text: not installed (formula extraction will fallback to L1; uv sync --extra formula)")
+        warnings += 1
 
     typer.echo("")
     if issues > 0:

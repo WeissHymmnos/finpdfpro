@@ -2,7 +2,7 @@
 
 FinReportParser is a CPU-first local Chinese financial research report PDF batch parser. It runs efficiently on standard laptops like a ThinkPad.
 
-**v0.2.0** is an internal milestone: text/OCR pipeline, optional Paddle table structure, multi-backend VLM chart understanding, and annual-report benchmarks. Not a PyPI release.
+**v0.3.0** improves production robustness ported from ReproAgent: classify-first charts (edge VLM + OCR fusion), generic table repair (glued headers / OCR phrases), header-footer stripping, shared engines (fewer OOMs), and faster balanced routing.
 
 ## Installation
 
@@ -14,15 +14,21 @@ uv sync
 
 # Optional extras
 uv sync --extra vlm --extra mineru --extra openvino --extra smolvlm --extra paddle
+
+# Recommended quality path (OCR tables + edge chart classify)
+uv sync --extra edge
 ```
 
 ### PaddlePaddle CPU (optional)
 
-Paddle is **optional** (lazy import). For OCR and PP-StructureV3 table extraction:
+Paddle is **optional** (lazy import). For OCR and PP-StructureV3 table extraction
+(supports PaddleOCR 2.x and 3.x APIs):
 
 ```bash
 uv pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
 uv sync --extra paddle
+# For full table/structure stack:
+uv pip install "paddleocr[doc-parser]"
 ```
 
 On Paddle 3.2.0 with legacy model files, set:
@@ -31,13 +37,15 @@ On Paddle 3.2.0 with legacy model files, set:
 export FLAGS_enable_pir_api=0
 ```
 
-### SmolVLM (optional)
+### Edge VLM / SmolVLM (optional)
 
 ```bash
-uv sync --extra smolvlm
+uv sync --extra smolvlm   # SmolVLM only
+uv sync --extra edge      # SmolVLM + paddle (recommended)
 ```
 
-Downloads `HuggingFaceTB/SmolVLM-256M-Instruct` on first use (lazy).
+Default edge model: `HuggingFaceTB/SmolVLM-256M-Instruct` (lazy download).  
+Override with `FINREPORTPARSER_EDGE_VLM_MODEL`.
 
 ## Doctor Command
 
@@ -78,9 +86,24 @@ uv run finreportparser batch path/to/dir --mode fast --out ./output
 ### VLM backend
 
 ```bash
-uv run finreportparser parse report.pdf --mode max-quality --vlm-backend paddle_vl
-# backends: none | paddle_vl | smolvlm | llamacpp_http
+# Recommended: edge hybrid (SmolVLM classify + OCR describe/fusion)
+uv run finreportparser parse report.pdf --mode balanced \
+  --table-backend paddle --vlm-backend edge --out ./output
+
+# Other backends
+uv run finreportparser parse report.pdf --vlm-backend paddle_vl
+# backends: none | paddle_vl | smolvlm | edge | hybrid | llamacpp_http
 ```
+
+### Robustness features (v0.3)
+
+| Feature | What it does |
+| :--- | :--- |
+| **Classify-first charts** | OCR prior + optional edge VLM; skip VLM when OCR is confident |
+| **Table repair** | Glued header split, financial OCR phrase fixes, column realign |
+| **Header/footer strip** | Geometry + pattern + cross-page frequency |
+| **Shared engines** | Load Paddle/VLM once per document (avoids OOM reload) |
+| **Faster balanced** | Table pages skip VLM; cap charts/page; lazy image decode |
 
 ### Environment Variables
 

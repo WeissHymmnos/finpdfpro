@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "finreportparser"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local Chinese financial report PDF parser"
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.11,<3.14"
 license = { text = "Apache-2.0" }
 authors = [
     { name = "Sisyphus", email = "clio-agent@sisyphuslabs.ai" }
@@ -17,7 +17,7 @@ dependencies = [
     "typer>=0.9.0",
     "pyyaml>=6.0",
     "tqdm>=4.65.0",
-    "numpy>=1.26.0,<2",
+    "numpy>=1.26.0",
     "pillow>=10.0.0",
     "httpx>=0.25.0",
 ]
@@ -33,17 +33,34 @@ openvino = [
     "openvino>=2023.0.0",
 ]
 paddle = [
-    "paddleocr>=2.7,<3",
-    "opencv-python>=4.8,<4.11",
-    "opencv-python-headless>=4.8,<4.11",
-    "opencv-contrib-python>=4.8,<4.11",
-    "scipy>=1.11,<1.14",
+    "paddleocr>=2.7",
+    "opencv-python>=4.8",
+    "opencv-contrib-python>=4.8",
+    "scipy>=1.11",
     "setuptools>=69",
 ]
 smolvlm = [
-    "transformers>=4.40",
+    "transformers>=4.45",
     "torch>=2.0",
+    "torchvision>=0.15",
+    "accelerate>=0.27",
     "huggingface_hub>=0.20",
+]
+# Edge hybrid: SmolVLM classify + Paddle OCR (recommended quality path)
+edge = [
+    "paddleocr>=2.7",
+    "opencv-python>=4.8",
+    "opencv-contrib-python>=4.8",
+    "scipy>=1.11",
+    "setuptools>=69",
+    "transformers>=4.45",
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "accelerate>=0.27",
+    "huggingface_hub>=0.20",
+]
+formula = [
+    "pix2text>=1.0",
 ]
 dev = [
     "pytest>=7.0.0",
@@ -63,6 +80,7 @@ markers = [
     "slow: tests requiring external models/binaries",
 ]
 testpaths = ["tests"]
+pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 120

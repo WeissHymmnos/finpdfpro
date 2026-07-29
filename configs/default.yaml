@@ -1,7 +1,7 @@
 mode: balanced
 workers: 2
 table_backend: paddle
-vlm_backend: none
+vlm_backend: paddle_vl
 image_max_edge: 768
 resume: true
 out_dir: ./output

@@ -79,6 +79,8 @@ def extract_page_images(
             rect = fitz.Rect(bbox_dict)
             if rect.is_empty or rect.is_infinite:
                 continue
+            if rect.width < 20 or rect.height < 20:
+                continue
             bbox = _rect_to_bbox(rect)
 
             image_bytes: bytes | None = None
@@ -112,6 +114,8 @@ def extract_page_images(
         for rect in rects:
             if rect.is_empty or rect.is_infinite:
                 continue
+            if rect.width < 20 or rect.height < 20:
+                continue
             bbox = _rect_to_bbox(rect)
 
             image_bytes: bytes | None = None
@@ -127,6 +131,27 @@ def extract_page_images(
                 image_bytes = render_page_region(page, bbox, max_edge, dpi)
 
             regions.append(ImageRegion(bbox=bbox, image_bytes=image_bytes))
+
+    try:
+        drawings = page.get_drawings()
+        for d in drawings:
+            rect = d.get("rect")
+            if not rect or rect.is_empty or rect.is_infinite:
+                continue
+            if rect.width > 100 and rect.height > 100:
+                bbox = _rect_to_bbox(rect)
+                overlap = False
+                for r in regions:
+                    r_rect = fitz.Rect(r.bbox.to_tuple())
+                    intersect = rect.intersect(r_rect)
+                    if not intersect.is_empty and (intersect.get_area() / rect.get_area() > 0.5 or intersect.get_area() / r_rect.get_area() > 0.5):
+                        overlap = True
+                        break
+                if not overlap:
+                    image_bytes = render_page_region(page, bbox, max_edge, dpi)
+                    regions.append(ImageRegion(bbox=bbox, image_bytes=image_bytes))
+    except Exception as exc:
+        logger.debug("page %d: failed to extract drawings: %s", page_num, exc)
 
     return regions
 
