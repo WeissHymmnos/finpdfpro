@@ -46,3 +46,17 @@ def test_extract_empty_on_blank_page() -> None:
     page = doc.new_page()
     assert extract_tables_from_page(page) == []
     doc.close()
+
+
+def test_extract_pipe_table_from_sample_digital() -> None:
+    """Embedded ``|`` tables in digital fixtures must be recovered."""
+    pdf = Path(__file__).resolve().parents[1] / "fixtures" / "sample_digital.pdf"
+    if not pdf.is_file():
+        pytest.skip("sample_digital.pdf missing")
+    doc = fitz.open(str(pdf))
+    extracts = extract_tables_from_page(doc[0])
+    doc.close()
+    assert extracts, "expected pipe-text table from sample_digital"
+    gfm = "\n".join(e.gfm for e in extracts)
+    assert "营业收入" in gfm or "归母净利润" in gfm
+    assert "2024" in gfm or "2025" in gfm

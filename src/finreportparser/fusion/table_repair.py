@@ -21,6 +21,7 @@ from finreportparser.fusion.table_lexicon import (
     _HEADER_TOKENS,
     _OCR_PHRASE_FIXES,
     _STANDARD_FACTOR_HEADERS,
+    _STANDARD_FACTOR_HEADERS_WIDE,
 )
 
 # Glued-header fingerprint: one fat cell that looks like several metrics smashed together
@@ -159,15 +160,19 @@ def _greedy_split_header(blob: str, *, min_parts: int = 2) -> list[str] | None:
 
 def _cell_is_multi_metric(cell: str) -> bool:
     """True if a single header cell contains ≥2 known metric tokens."""
-    if not cell or len(cell) < 6:
+    if not cell or len(cell) < 4:
         return False
     fixed = apply_ocr_phrase_fixes(cell)
     if "|" in fixed:
         return True
+    # Space/join of two known metrics: "年化波动率 最大回撤"
     hits = sum(1 for tok in _HEADER_TOKENS if tok in fixed and len(tok) >= 3)
-    # also glue hints
     hits += sum(1 for h in _GLUE_HINTS if h in fixed)
-    return hits >= 2 or (len(re.sub(r"\s+", "", fixed)) >= 10 and hits >= 1)
+    compact = re.sub(r"\s+", "", fixed)
+    # Two year-return labels jammed together
+    if len(re.findall(r"20\d{2}年?收益", compact)) >= 2:
+        return True
+    return hits >= 2 or (len(compact) >= 8 and hits >= 1)
 
 
 def header_looks_glued(header: list[str]) -> bool:
@@ -223,15 +228,20 @@ def _expand_header_cells(header: list[str]) -> list[str]:
 
 def _maybe_standard_factor_header(header: list[str], data_cols: int) -> list[str] | None:
     """If row shape matches classic factor table, force canonical headers."""
-    if data_cols < 8 or data_cols > 12:
+    if data_cols < 8 or data_cols > 16:
         return None
     blob = "".join(header)
-    signals = ("年化", "回撤", "夏普", "RankIC", "超额", "展示名称", "因子", "中性化")
+    signals = ("年化", "回撤", "夏普", "RankIC", "超额", "展示名称", "因子", "中性化", "卡玛")
     if sum(1 for s in signals if s in blob) < 3:
         return None
+    # Wide HTSC-style tables with 卡玛 + yearly returns
+    if data_cols >= 12 or ("卡玛" in blob and "2022" in blob):
+        wide = list(_STANDARD_FACTOR_HEADERS_WIDE)
+        if data_cols in (13, 14, 15) or ("卡玛" in blob and data_cols >= 11):
+            return wide[: max(data_cols, 14)] if data_cols > 14 else wide
     # Prefer 9-col canonical layout (most common); wider data still maps to 9
     # and body realign will pad/trim.
-    if data_cols in (8, 9, 10):
+    if data_cols in (8, 9, 10, 11):
         if data_cols == 8 and "中性化" not in blob:
             return [
                 "展示名称",
@@ -243,8 +253,135 @@ def _maybe_standard_factor_header(header: list[str], data_cols: int) -> list[str
                 "RankIC",
                 "超额收益",
             ]
+        if "中性化" in blob or "展示名称" in blob:
+            return list(_STANDARD_FACTOR_HEADERS)
+        if "因子名称" in blob:
+            return list(_STANDARD_FACTOR_HEADERS_WIDE[:9])
         return list(_STANDARD_FACTOR_HEADERS)
     return None
+
+
+def _header_row_score(row: list[str]) -> int:
+    """Score how likely a row is a factor/metric table header."""
+    blob = "".join(row)
+    score = 0
+    if "因子名称" in blob or "展示名称" in blob:
+        score += 4
+    for k in (
+        "年化收益",
+        "年化波动",
+        "最大回撤",
+        "夏普",
+        "RankIC",
+        "超额",
+        "卡玛",
+        "中性化",
+        "因子IC",
+    ):
+        if k in blob:
+            score += 1
+    if any(_cell_is_multi_metric(c) for c in row if c):
+        score += 2
+    return score
+
+
+def _is_junk_table_row(row: list[str]) -> bool:
+    """Chart axes, captions, source lines, footers — not data rows."""
+    blob = "".join(row)
+    if not blob.strip():
+        return True
+    if "资料来源" in blob or "免责声明" in blob:
+        return True
+    if re.search(r"图表\s*\d+", blob) and _header_row_score(row) < 3:
+        return True
+    if re.search(r"电话[：:]|传真[：:]|电子邮件", blob):
+        return True
+    # Pure date-axis labels: 22-01 22-07 …
+    cells = [c for c in row if c and c != "---"]
+    if cells and sum(1 for c in cells if re.search(r"\d{2}-\d{2}", c)) >= max(2, len(cells) // 2):
+        if _header_row_score(row) < 3:
+            return True
+    return False
+
+
+def _salvage_factor_body(body: list[list[str]]) -> tuple[list[list[str]], list[str]]:
+    """Drop chart/caption junk and start at the real factor header row."""
+    actions: list[str] = []
+    if not body:
+        return body, actions
+
+    # Find best factor-style header among rows
+    best_i = None
+    best_s = 0
+    for i, r in enumerate(body):
+        s = _header_row_score(r)
+        if s > best_s:
+            best_s = s
+            best_i = i
+    if best_i is not None and best_s >= 4 and best_i > 0:
+        body = body[best_i:]
+        actions.append(f"salvage_header_row→{best_i}")
+
+    # Drop trailing/leading junk rows that snuck in
+    cleaned: list[list[str]] = []
+    for i, r in enumerate(body):
+        if i == 0:
+            cleaned.append(r)
+            continue
+        if _is_junk_table_row(r):
+            actions.append("drop_junk_row")
+            continue
+        cleaned.append(r)
+    return cleaned, actions
+
+
+def _normalize_year_headers(header: list[str]) -> list[str]:
+    """Fix split/glued yearly return headers: '2025 年收益 2026' + '年收益'."""
+    out: list[str] = []
+    i = 0
+    while i < len(header):
+        c = header[i]
+        compact = re.sub(r"\s+", "", c or "")
+        # Two full labels in one cell
+        years = re.findall(r"20\d{2}年收益", compact)
+        if len(years) >= 2 and "".join(years) == compact:
+            out.extend(years)
+            i += 1
+            continue
+        # "2025年收益2026" + next "年收益"
+        m = re.match(r"^(20\d{2})年收益(20\d{2})$", compact)
+        if m and i + 1 < len(header):
+            nxt = re.sub(r"\s+", "", header[i + 1] or "")
+            if nxt in ("年收益", "收益"):
+                out.append(f"{m.group(1)}年收益")
+                out.append(f"{m.group(2)}年收益")
+                i += 2
+                continue
+        # "2025年收益2026" alone → assume next year needs 年收益
+        m2 = re.match(r"^(20\d{2})年收益(20\d{2})$", compact)
+        if m2:
+            out.append(f"{m2.group(1)}年收益")
+            out.append(f"{m2.group(2)}年收益")
+            i += 1
+            continue
+        # "2023年收益2024" pattern mid-list without 年 on second
+        m3 = re.match(r"^(20\d{2})\s*年\s*收益\s*(20\d{2})$", c or "")
+        if (
+            m3
+            and i + 1 < len(header)
+            and re.sub(r"\s+", "", header[i + 1])
+            in (
+                "年收益",
+                "收益",
+            )
+        ):
+            out.append(f"{m3.group(1)}年收益")
+            out.append(f"{m3.group(2)}年收益")
+            i += 2
+            continue
+        out.append(c)
+        i += 1
+    return out
 
 
 def _median_data_cols(rows: list[list[str]]) -> int:
@@ -295,7 +432,10 @@ def _split_merged_numeric_cell(cell: str) -> list[str] | None:
 
 
 def _split_all_numbers(cell: str) -> list[str] | None:
-    """Split a cell into all numeric tokens if ≥2 numbers present."""
+    """Split a cell into all numeric tokens if ≥2 numbers present.
+
+    Also handles benchmark placeholders: ``0.31 0.18 -`` / ``- -10.29% -0.97%``.
+    """
     cell = (cell or "").strip()
     if not cell:
         return None
@@ -305,7 +445,74 @@ def _split_all_numbers(cell: str) -> list[str] | None:
     # also allow separators between numbers
     if len(parts) >= 2 and re.fullmatch(r"[+-]?\d+(?:\.\d+)?%?(?:\s+[+-]?\d+(?:\.\d+)?%?)+", cell):
         return parts
+    # Numbers + lone "-" placeholders (中证转债 / 沪深300 benchmark rows)
+    mixed = re.findall(r"[+-]?\d+(?:\.\d+)?%?|(?<![\d.])-(?![\d.])", cell)
+    if len(mixed) >= 2:
+        compact = re.sub(r"[\s,，、;/|]+", "", cell)
+        joined = "".join(mixed)
+        if joined == compact or re.fullmatch(
+            r"(?:[+-]?\d+(?:\.\d+)?%?|-|\s)+",
+            cell,
+        ):
+            return mixed
     return _split_merged_numeric_cell(cell)
+
+
+def _split_bond_codes(cell: str) -> list[str] | None:
+    """Split ``127047.SZ 113671.SH 127078.SZ`` into individual tickers."""
+    cell = (cell or "").strip()
+    if not cell:
+        return None
+    codes = re.findall(r"\d{6}\.(?:SH|SZ)", cell)
+    if len(codes) < 2:
+        return None
+    # Cell should be mostly codes (+ light separators)
+    compact = re.sub(r"[\s,，、;/|]+", "", cell)
+    if compact == "".join(codes):
+        return codes
+    if re.fullmatch(r"(?:\d{6}\.(?:SH|SZ)[\s,，、;/|]*){2,}", cell):
+        return codes
+    return None
+
+
+def _split_bond_names(cell: str) -> list[str] | None:
+    """Split ``特纸转债 沪工转债 森20转债`` space-separated short names."""
+    cell = (cell or "").strip()
+    if not cell or " " not in cell:
+        return None
+    parts = [p for p in re.split(r"[\s,，、;/|]+", cell) if p]
+    if len(parts) < 2:
+        return None
+    # Each token looks like a short bond name
+    if all(re.search(r"转债|转\d", p) and len(p) <= 12 for p in parts):
+        return parts
+    return None
+
+
+def _expand_cell_tokens(cell: str) -> list[str] | None:
+    """Best multi-token expansion for a single cell (codes, names, numbers)."""
+    return (
+        _split_bond_codes(cell) or _split_bond_names(cell) or _split_all_numbers(cell) or _split_name_then_numbers(cell)
+    )
+
+
+def _split_name_then_numbers(cell: str) -> list[str] | None:
+    """Split ``复合因子 10.50% 13.53% -21.59%`` → name + numeric tokens."""
+    cell = (cell or "").strip()
+    if not cell or not re.search(r"\d", cell):
+        return None
+    m = re.match(
+        r"^([A-Za-z\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff·\-（）()]{0,24}?)\s+"
+        r"([+-]?\d+(?:\.\d+)?%?(?:\s+[+-]?\d+(?:\.\d+)?%?)+)$",
+        cell,
+    )
+    if not m:
+        return None
+    name = m.group(1).strip()
+    nums = re.findall(r"[+-]?\d+(?:\.\d+)?%?", m.group(2))
+    if name and len(nums) >= 2:
+        return [name, *nums]
+    return None
 
 
 def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
@@ -316,13 +523,32 @@ def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
     """
     cells = list(row)
 
+    # 0) Expand first-cell "name + numbers" glue (wide factor tables)
+    if cells:
+        lead = _split_name_then_numbers(cells[0])
+        if lead and len(lead) + max(0, len(cells) - 1) <= target_cols + 3:
+            cells = lead + cells[1:]
+
+    # 0b) Expand multi-ticker / multi-name cells anywhere in the row
+    expanded_codes: list[str] = []
+    code_expanded = False
+    for cell in cells:
+        parts = _expand_cell_tokens(cell)
+        if parts and len(parts) > 1:
+            expanded_codes.extend(parts)
+            code_expanded = True
+        else:
+            expanded_codes.append(cell)
+    if code_expanded:
+        cells = expanded_codes
+
     # 1) Drop empty placeholders first so multi-value cells can expand into
     # the freed slots (common text-layer misalignment).
     nonempty = [c for c in cells if c != ""]
     # Estimate expandable numeric tokens
     token_count = 0
     for c in nonempty:
-        parts = _split_all_numbers(c)
+        parts = _expand_cell_tokens(c)
         token_count += len(parts) if parts else 1
     if token_count >= target_cols and len(nonempty) < len(cells):
         cells = nonempty
@@ -330,7 +556,7 @@ def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
         while len(cells) > target_cols and "" in cells:
             cells.remove("")
 
-    # 2) Iteratively expand multi-value numeric cells while under target
+    # 2) Iteratively expand multi-value cells while under target
     changed = True
     guard = 0
     while changed and guard < 16:
@@ -339,7 +565,7 @@ def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
         next_cells: list[str] = []
         for idx, cell in enumerate(cells):
             remaining_after = len(cells) - idx - 1
-            parts = _split_all_numbers(cell)
+            parts = _expand_cell_tokens(cell)
             if parts and len(next_cells) + len(parts) + remaining_after <= target_cols:
                 next_cells.extend(parts)
                 if len(parts) > 1:
@@ -373,15 +599,20 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
         return sum(1 for c in r if c and c != "---")
 
     def _looks_like_header_row(r: list[str]) -> bool:
-        blob = "".join(r)
-        keys = ("展示名称", "因子名称", "年化", "中性化", "RankIC", "超额", "最大回撤", "夏普")
-        return sum(1 for k in keys if k in blob) >= 2 or any(_cell_is_multi_metric(c) for c in r if c)
+        return _header_row_score(r) >= 3
 
     # Drop separator rows
     body = [r for r in rows if not (r and all(c == "---" or re.match(r"^:?-+:?$", c or "") for c in r))]
     if len(body) < 2:
         fixed = apply_ocr_phrase_fixes(gfm)
         return TableRepairResult(gfm=fixed, repaired=fixed != gfm, actions=[])
+
+    # Salvage: chart axes / dual-panel captions often prepended to real factor tables
+    body, salvage_actions = _salvage_factor_body(body)
+    actions.extend(salvage_actions)
+    if len(body) < 2:
+        fixed = apply_ocr_phrase_fixes(gfm)
+        return TableRepairResult(gfm=fixed, repaired=fixed != gfm, actions=actions)
 
     # Skip title/caption rows mistaken as header (e.g. "图表5：主要单因子…")
     header_idx = 0
@@ -400,12 +631,32 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
 
     data_rows: list[list[str]] = []
     for r in body[header_idx + 1 :]:
+        if _is_junk_table_row(r):
+            actions.append("drop_junk_data_row")
+            continue
         fixed_r = [apply_ocr_phrase_fixes(c) for c in r]
         if fixed_r != r:
             actions.append("body_phrase_fix")
         data_rows.append(fixed_r)
 
+    if not data_rows:
+        fixed = apply_ocr_phrase_fixes(gfm)
+        return TableRepairResult(gfm=fixed, repaired=bool(actions), actions=list(dict.fromkeys(actions)))
+
+    # Token-aware width: expand numeric glues when estimating columns
+    def _token_width(r: list[str]) -> int:
+        n = 0
+        for c in r:
+            parts = _expand_cell_tokens(c) if c else None
+            n += len(parts) if parts else (1 if c is not None else 0)
+        return n
+
     median_cols = _median_data_cols([header] + data_rows) if data_rows else len(header)
+    token_widths = sorted(_token_width(r) for r in data_rows)
+    if token_widths:
+        median_tokens = token_widths[len(token_widths) // 2]
+        if median_tokens > median_cols:
+            median_cols = median_tokens
 
     # --- Expand multi-metric cells across the whole header row ---
     if header_looks_glued(header) or any(_cell_is_multi_metric(c) for c in header if c):
@@ -413,6 +664,12 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
         if len(expanded) > len([c for c in header if c]):
             header = expanded
             actions.append(f"expand_header_cells→{len(header)}cols")
+
+    # Year-return header splits
+    fixed_years = _normalize_year_headers(header)
+    if fixed_years != header:
+        header = fixed_years
+        actions.append("normalize_year_headers")
 
     # Full-blob resplit when still weak
     non_empty_h = [c for c in header if c]
@@ -424,28 +681,63 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
             actions.append("resplit_header_blob")
 
     # Canonical factor-table header when shape matches
-    std = _maybe_standard_factor_header(header, median_cols)
+    std = _maybe_standard_factor_header(header, max(median_cols, len(header)))
     if std is not None and (
         header_looks_glued(header)
         or any(_cell_is_multi_metric(c) for c in header if c)
         or len([c for c in header if c]) < median_cols - 1
+        or any(a.startswith("salvage") for a in actions)
     ):
-        header = list(std)
-        actions.append(f"standard_factor_header→{len(header)}cols")
+        # Align width to data token median when close
+        if abs(len(std) - median_cols) <= 2:
+            header = list(std)
+            actions.append(f"standard_factor_header→{len(header)}cols")
+        elif median_cols >= 12 and len(std) >= 12:
+            header = list(std)
+            actions.append(f"standard_factor_header→{len(header)}cols")
 
     target_cols = median_cols if median_cols >= 2 else len(header)
     # Prefer expanded/standard header width when close to data width
     if abs(len(header) - median_cols) <= 1 and len(header) >= 6:
         target_cols = len(header)
     elif len(header) >= median_cols and any(
-        a.startswith(("expand_header", "standard_factor", "resplit")) for a in actions
+        a.startswith(("expand_header", "standard_factor", "resplit", "normalize_year")) for a in actions
     ):
         target_cols = len(header)
+    elif len(header) in (9, 14) and median_cols >= 8:
+        target_cols = len(header)
+
+    # Expand multi-ticker cells in the header (code-list panels)
+    hdr_expanded: list[str] = []
+    hdr_codes = False
+    for c in header:
+        codes = _split_bond_codes(c)
+        if codes:
+            hdr_expanded.extend(codes)
+            hdr_codes = True
+        else:
+            hdr_expanded.append(c)
+    if hdr_codes:
+        header = hdr_expanded
+        actions.append(f"expand_header_codes→{len(header)}cols")
+
+    # Widen target so bond-code / multi-number expansions are not re-collapsed
+    max_tw = max([_token_width(header)] + [_token_width(r) for r in data_rows])
+    if max_tw > target_cols:
+        target_cols = max_tw
+        actions.append(f"widen_for_tokens→{target_cols}")
 
     header = _pad_or_trim(header, target_cols)
     fixed_data = [repair_data_row_merges(r, target_cols) for r in data_rows]
     if any(len(r) != target_cols for r in data_rows):
         actions.append(f"realign_cols→{target_cols}")
+
+    # Drop all-empty trailing columns after realign
+    while target_cols > 2 and all(not r[-1] for r in ([header] + fixed_data)):
+        header = header[:-1]
+        fixed_data = [r[:-1] for r in fixed_data]
+        target_cols -= 1
+        actions.append("trim_empty_trailing_col")
 
     # Rebuild GFM
     all_rows = [header] + fixed_data

@@ -87,6 +87,18 @@ def test_merge_needs_ocr_false_with_text_uses_text():
     assert [b.text for b in result] == ["TEXT"]
 
 
+def test_merge_prefers_ocr_when_text_stub_and_ocr_rich():
+    text = _block(BlockType.TEXT, y0=10, x0=0, text="图")
+    ocr = _block(
+        BlockType.TEXT,
+        y0=10,
+        x0=0,
+        text="这是一整段从扫描页 OCR 得到的正文内容，长度足够覆盖阈值。",
+    )
+    result = merge_page_content([text], ocr_blocks=[ocr], needs_ocr=False)
+    assert result[0].text == ocr.text
+
+
 def test_merge_needs_ocr_true_no_ocr_uses_text():
     text = _block(BlockType.TEXT, y0=10, x0=0, text="TEXT")
     result = merge_page_content([text], needs_ocr=True)

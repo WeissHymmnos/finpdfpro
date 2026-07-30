@@ -7,6 +7,7 @@ and is dramatically faster/lighter than PP-Structure.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 import fitz
@@ -124,7 +125,151 @@ def _is_tableish(grid: list[list[str]]) -> bool:
     if not cells:
         return False
     numish = sum(1 for c in cells if any(ch.isdigit() for ch in c))
-    return numish / len(cells) >= 0.25
+    if numish / len(cells) < 0.25:
+        return False
+    blob = "".join(cells[:40])
+    # Reject pure chart-legend residue
+    if ("第一组" in blob or "第二组" in blob) and "因子" not in blob and "年化" not in blob:
+        empty = sum(1 for r in grid for c in r if not c)
+        total = sum(len(r) for r in grid)
+        if total and empty / total > 0.3:
+            return False
+    # Reject contact footers
+    if "电话" in blob and ("传真" in blob or "电子邮件" in blob):
+        return False
+    # Reject cover / author card tables (SFC/SAC/email + 核心观点)
+    if re.search(r"SFC\s*No\.|SAC\s*No\.|@htsc\.com|核心观点", blob):
+        return False
+    # Reject orphan pure-code fragments without a label row (usually mid-split debris)
+    codes = sum(1 for c in cells if re.search(r"\d{6}\.(?:SH|SZ)", c))
+    if codes >= 2 and not any("转债" in c or "代码" in c or "名称" in c or "排名" in c for c in cells[:12]):
+        # keep if looks like a dense code matrix with names on other rows
+        has_cn_name = any(re.search(r"[\u4e00-\u9fff]{2,}转", c) for c in cells)
+        if not has_cn_name and len(grid) <= 2:
+            return False
+    return True
+
+
+def _region_blob(region: list[list[_Word]]) -> str:
+    return "".join(w.text for row in region for w in row)
+
+
+def _looks_like_code_list_region(region: list[list[_Word]]) -> bool:
+    """Bond code panels (123072.SZ …) must stay full-width."""
+    blob = _region_blob(region)
+    return len(re.findall(r"\d{6}\.(?:SH|SZ)", blob)) >= 4
+
+
+def _looks_like_dual_chart_region(region: list[list[_Word]]) -> bool:
+    """Only dual chart panels should be split horizontally."""
+    blob = _region_blob(region)
+    if _looks_like_code_list_region(region):
+        return False
+    # Factor performance tables must not be split mid-header
+    if "因子名称" in blob or "展示名称" in blob or "年化收益率" in blob:
+        return False
+    chartish = 0
+    if "第一组" in blob or "第二组" in blob or "多空收益" in blob or "做多收益" in blob:
+        chartish += 2
+    if blob.count("资料来源") >= 2:
+        chartish += 2
+    if len(re.findall(r"图表\s*\d+", blob)) >= 2:
+        chartish += 2
+    # Date axes on both sides (22-01 …)
+    if len(re.findall(r"\d{2}-\d{2}", blob)) >= 6:
+        chartish += 1
+    return chartish >= 2
+
+
+def _maybe_split_region_x(region: list[list[_Word]], min_gap: float = 40.0) -> list[list[list[_Word]]]:
+    """Split dual side-by-side *chart* panels only (not code lists / factor tables)."""
+    if not _looks_like_dual_chart_region(region):
+        return [region]
+    words = [w for row in region for w in row]
+    if len(words) < 12:
+        return [region]
+    xs = sorted(w.cx for w in words)
+    span = xs[-1] - xs[0]
+    if span < 120:
+        return [region]
+    best_gap = 0.0
+    best_x = None
+    for a, b in zip(xs, xs[1:], strict=False):
+        gap = b - a
+        mid = (a + b) / 2
+        center = (xs[0] + xs[-1]) / 2
+        if gap > best_gap and abs(mid - center) < span * 0.35:
+            best_gap = gap
+            best_x = mid
+    if best_x is None or best_gap < min_gap or best_gap < span * 0.06:
+        return [region]
+    left_rows: list[list[_Word]] = []
+    right_rows: list[list[_Word]] = []
+    for row in region:
+        left = [w for w in row if w.cx < best_x]
+        right = [w for w in row if w.cx >= best_x]
+        if left:
+            left_rows.append(left)
+        if right:
+            right_rows.append(right)
+
+    def _avg_words(rows: list[list[_Word]]) -> float:
+        if not rows:
+            return 0.0
+        return sum(len(r) for r in rows) / len(rows)
+
+    if len(left_rows) < 3 or len(right_rows) < 3 or _avg_words(left_rows) < 2.0 or _avg_words(right_rows) < 2.0:
+        return [region]
+    return [left_rows, right_rows]
+
+
+def _pipe_lines_to_gfm(lines: list[str]) -> str:
+    """Build GFM from explicit pipe-delimited text lines (common in digital PDFs)."""
+    rows: list[list[str]] = []
+    for pl in lines:
+        cells = [c.strip() for c in pl.strip().strip("|").split("|")]
+        cells = [c for c in cells if c != ""]  # drop empty from edge pipes only if all empty later
+        # keep structure: re-split without dropping internal empties
+        cells = [c.strip() for c in pl.strip().strip("|").split("|")]
+        if not cells or all(re.match(r"^:?-+:?$", c or "") for c in cells):
+            continue
+        rows.append(cells)
+    return _rows_to_gfm(rows)
+
+
+def _extract_pipe_text_tables(page: fitz.Page) -> list[TableExtract]:
+    """Fallback when words are sparse but text contains ``a | b | c`` rows."""
+    raw = page.get_text("text") or ""
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    extracts: list[TableExtract] = []
+    block: list[str] = []
+    for ln in lines:
+        if "|" in ln and not ln.startswith("http"):
+            block.append(ln)
+        else:
+            if len(block) >= 2:
+                gfm = _pipe_lines_to_gfm(block)
+                if gfm and _is_tableish(
+                    [
+                        [c.strip() for c in row.strip().strip("|").split("|")]
+                        for row in gfm.splitlines()
+                        if row.startswith("|") and "---" not in row
+                    ]
+                ):
+                    extracts.append(TableExtract(gfm=gfm, bbox=None, html=None))
+            block = []
+    if len(block) >= 2:
+        gfm = _pipe_lines_to_gfm(block)
+        if gfm:
+            # Lightweight accept for clear pipe grids
+            data_rows = [
+                [c.strip() for c in row.strip().strip("|").split("|")]
+                for row in gfm.splitlines()
+                if row.startswith("|") and "---" not in row
+            ]
+            if len(data_rows) >= 2 and max(len(r) for r in data_rows) >= 2:
+                extracts.append(TableExtract(gfm=gfm, bbox=None, html=None))
+    return extracts
 
 
 def extract_tables_from_page(
@@ -136,56 +281,77 @@ def extract_tables_from_page(
 ) -> list[TableExtract]:
     """Extract table candidates purely from the text layer of *page*."""
     raw = page.get_text("words") or []
+    # Drop pure pipe glyphs — they break gap-based column inference
     words = [
-        _Word(float(w[0]), float(w[1]), float(w[2]), float(w[3]), str(w[4])) for w in raw if w[4] and str(w[4]).strip()
+        _Word(float(w[0]), float(w[1]), float(w[2]), float(w[3]), str(w[4]))
+        for w in raw
+        if w[4] and str(w[4]).strip() and str(w[4]).strip() not in ("|", "｜")
     ]
-    if len(words) < 6:
-        return []
+    extracts: list[TableExtract] = []
 
-    rows = _cluster_rows(words, y_tol=y_tol)
-    if len(rows) < min_rows:
-        return []
-
-    # Split into vertical bands of consecutive multi-word rows (table regions)
-    regions: list[list[list[_Word]]] = []
-    current: list[list[_Word]] = []
-    for row in rows:
-        if len(row) >= 2:
-            current.append(row)
-        else:
+    if len(words) >= 6:
+        rows = _cluster_rows(words, y_tol=y_tol)
+        if len(rows) >= min_rows:
+            # Split into vertical bands of consecutive multi-word rows (table regions)
+            # Break region when a row has no digit and looks like prose (not table-ish)
+            regions: list[list[list[_Word]]] = []
+            current: list[list[_Word]] = []
+            for row in rows:
+                row_text = "".join(w.text for w in row)
+                is_table_row = len(row) >= 2 and (
+                    any(ch.isdigit() for ch in row_text)
+                    or any(k in row_text for k in ("年", "%", "率", "收益", "指标", "名称", "代码"))
+                )
+                if is_table_row:
+                    current.append(row)
+                else:
+                    if len(current) >= min_rows:
+                        regions.append(current)
+                    current = []
             if len(current) >= min_rows:
                 regions.append(current)
-            current = []
-    if len(current) >= min_rows:
-        regions.append(current)
 
-    extracts: list[TableExtract] = []
-    for region in regions:
-        breaks = _column_breaks(region, min_gap=min_gap)
-        if len(breaks) < 1:
-            continue
-        grid = [_assign_cells(r, breaks) for r in region]
-        # Drop empty trailing columns
-        while grid and all(not r[-1] for r in grid) and len(grid[0]) > 2:
-            grid = [r[:-1] for r in grid]
-        # Drop leading caption rows (e.g. "图表5： 主要单因子回测表现")
-        while grid and sum(1 for c in grid[0] if c) <= 2 and len(grid) > 2:
-            grid = grid[1:]
-        if not _is_tableish(grid):
-            continue
-        gfm = _rows_to_gfm(grid)
-        if not gfm:
-            continue
-        # BBox of region
-        x0 = min(w.x0 for r in region for w in r)
-        y0 = min(w.y0 for r in region for w in r)
-        x1 = max(w.x1 for r in region for w in r)
-        y1 = max(w.y1 for r in region for w in r)
-        extracts.append(
-            TableExtract(
-                gfm=gfm,
-                bbox=BBox(x0=x0, y0=y0, x1=x1, y1=y1),
-                html=None,
-            )
-        )
+            # Horizontal split for dual-panel layouts
+            split_regions: list[list[list[_Word]]] = []
+            for region in regions:
+                split_regions.extend(_maybe_split_region_x(region))
+
+            for region in split_regions:
+                breaks = _column_breaks(region, min_gap=min_gap)
+                if len(breaks) < 1:
+                    continue
+                grid = [_assign_cells(r, breaks) for r in region]
+                while grid and all(not r[-1] for r in grid) and len(grid[0]) > 2:
+                    grid = [r[:-1] for r in grid]
+                while grid and sum(1 for c in grid[0] if c) <= 2 and len(grid) > 2:
+                    grid = grid[1:]
+                while len(grid) >= 3:
+                    head = "".join(grid[0])
+                    rest = "".join("".join(r) for r in grid[1:4])
+                    if ("资料来源" in head or re.search(r"\d{2}-\d{2}", head)) and (
+                        "因子名称" in rest or "展示名称" in rest or "年化收益" in rest
+                    ):
+                        grid = grid[1:]
+                        continue
+                    break
+                if not _is_tableish(grid):
+                    continue
+                gfm = _rows_to_gfm(grid)
+                if not gfm:
+                    continue
+                x0 = min(w.x0 for r in region for w in r)
+                y0 = min(w.y0 for r in region for w in r)
+                x1 = max(w.x1 for r in region for w in r)
+                y1 = max(w.y1 for r in region for w in r)
+                extracts.append(
+                    TableExtract(
+                        gfm=gfm,
+                        bbox=BBox(x0=x0, y0=y0, x1=x1, y1=y1),
+                        html=None,
+                    )
+                )
+
+    # Always try pipe-text fallback (catches digital PDFs with embedded ``|``)
+    if not extracts:
+        extracts.extend(_extract_pipe_text_tables(page))
     return extracts

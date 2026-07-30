@@ -42,16 +42,23 @@ def test_lite_profile_parses_real_pdf_fast_and_clean(tmp_path: Path) -> None:
         src = (b.metadata or {}).get("table_source")
         assert src == "text_layer", f"unexpected table source {src}"
 
-    # Find YTM factor row with split columns
+    # Find YTM factor row with metrics split into separate columns
     found = False
     for b in tables:
         for line in (b.text or "").splitlines():
             if "YTM" in line and "14.17%" in line:
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
-                if len(cells) == 9 and "7.24%" in cells and "6.90%" in cells and "1.17 7.24%" not in line:
+                # Accept classic 9-col or wide 14-col (卡玛 + yearly) layouts
+                if (
+                    "14.17%" in cells
+                    and "11.99%" in cells
+                    and "-9.16%" in cells
+                    and "1.17 7.24%" not in line
+                    and len(cells) >= 8
+                ):
                     found = True
                     break
-    assert found, "expected repaired 9-col YTM row from text-layer tables"
+    assert found, "expected repaired YTM factor row from text-layer tables"
 
     # Headers/footers stripped
     for p in doc.pages:

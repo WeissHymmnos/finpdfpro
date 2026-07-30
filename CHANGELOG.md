@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-07-30
+
+### Added
+
+- Real Paddle integration suite `tests/integration/test_paddle_real.py` (OCR / PPStructureV3 / PaddleVL / Edge hybrid / lite+balanced e2e).
+- Pipe-text fallback for digital PDF tables when word-box column inference fails.
+- OCR result parsing hardened for PaddleOCR 2.x/3.x; low-confidence and zero-bbox filtering.
+- Chart fusion: override SmolVLM pie false-positives with OCR bar/line/structure priors.
+- Structure wireless-table fallback from overall OCR pipe lines; clearer `paddlex[ocr]` install errors.
+
+### Changed
+
+- `paddle` / `edge` extras require `paddlex[ocr]` for PPStructureV3.
+- Second-pass table re-gate drops low-quality tables after repair.
+- Table repair: salvage factor headers from chart junk; split multi-code/name cells; wide 14-col factor headers.
+
+### Fixed
+
+- lite profile missing tables on `sample_digital.pdf` (embedded `|` grids).
+- Dual-panel horizontal split no longer shatters bond-code lists / factor tables.
+- Cover/author cards, chart legends, and date-axis residue filtered as non-tables.
+- Structure init no longer re-imports removed `PPStructure` after a failed V3 load (paddlex reinit crash).
+
 ## [0.4.0] - 2026-07-30
 
 ### Added

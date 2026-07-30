@@ -94,6 +94,130 @@ def test_expand_partial_glued_header_cells() -> None:
     assert is_acceptable_table(result.gfm)
 
 
+def test_salvage_factor_table_from_chart_junk() -> None:
+    """Chart date axes prepended to real factor table should be stripped."""
+    factor_hdr = (
+        "| 因子名称 | 年化收益率 | 年化波动率 最大回撤 | 夏普比率 | 卡玛比率 "
+        "| 因子IC | RankIC | 超额收益 | 2022 年收益 | 2023 年收益 | 2024 年收益 "
+        "| 2025 年收益 | 2026 年收益 |"
+    )
+    gfm = "\n".join(
+        [
+            "| 22-02 | 22-08 23-02 | 23-08 | 25-02 |  |",
+            "| --- | --- | --- | --- | --- |",
+            "| 资料来源：Wind，华泰研究 |  |  |  |  |",
+            "| 图表21： | 绝对价格因子表现 |  |  |  |",
+            factor_hdr,
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            (
+                "| 绝对价格 | 9.07% | 12.29% -16.33% | 0.74 | 0.56 | 0.04 | 0.06 | 2.16% "
+                "| 1.00% | -5.00% | 10.00% | 20.00% | 1.00% |"
+            ),
+        ]
+    )
+    result = repair_table_gfm(gfm)
+    assert any("salvage" in a for a in result.actions)
+    header = result.gfm.split("\n")[0]
+    assert "因子名称" in header or "年化收益率" in header
+    assert "22-02" not in header
+    assert "年化波动率" in header
+    assert "最大回撤" in header
+    # glued vol+drawdown split into two cells
+    assert "12.29%" in result.gfm
+    assert "-16.33%" in result.gfm
+    assert "12.29% -16.33%" not in result.gfm
+    assert is_acceptable_table(result.gfm)
+
+
+def test_space_joined_header_metrics() -> None:
+    gfm = (
+        "| 因子名称 | 年化收益率 | 年化波动率 最大回撤 | 夏普比率 | 卡玛比率 因子IC "
+        "| RankIC 超额收益 | 2022年收益 | 2023年收益 | 2024年收益 | 2025年收益 | 2026年收益 |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 期权价值 | 9.33% | 11.82% -17.01% | 0.79 | 0.55 5.70% | 6.70% 3.10% "
+        "| 6.98% | -10.58% | 13.00% | 27.98% | 2.78% |\n"
+    )
+    result = repair_table_gfm(gfm)
+    header = result.gfm.split("\n")[0]
+    assert "年化波动率" in header
+    assert "最大回撤" in header
+    assert "卡玛比率" in header
+    assert "因子IC" in header
+    assert "年化波动率 最大回撤" not in header
+    body = result.gfm.split("\n")[2]
+    assert "11.82%" in body and "-17.01%" in body
+
+
+def test_reject_chart_legend_quality() -> None:
+    gfm = """| 第一组 第二组 | 第三组 第一组 | 第二组 第三组 |
+| --- | --- | --- |
+| 0.8 | 0.8 |  |
+| 0.6 | 0.6 |  |
+"""
+    assert score_table(gfm) < 0.35
+    assert not is_acceptable_table(gfm)
+
+
+def test_benchmark_row_dash_placeholders() -> None:
+    hdr = (
+        "| 因子名称 | 年化收益率 | 年化波动率 | 最大回撤 | 夏普比率 | 卡玛比率 "
+        "| 因子IC | RankIC | 超额收益 | 2022年收益 | 2023年收益 | 2024年收益 "
+        "| 2025年收益 | 2026年收益 |"
+    )
+    gfm = (
+        f"{hdr}\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 中证转债 | 2.97% | 9.60% | -16.80% | 0.31 0.18 - | - | - -10.29% -0.97% "
+        "| 5.94% | 19.52% | -1.28% |  |  |  |  |\n"
+    )
+    result = repair_table_gfm(gfm)
+    assert "0.31 0.18 -" not in result.gfm
+    assert "| 0.31 |" in result.gfm or " 0.31 |" in result.gfm
+    assert "-10.29%" in result.gfm
+
+
+def test_split_name_plus_numbers_first_cell() -> None:
+    hdr = (
+        "| 因子名称 | 年化收益率 | 年化波动率 | 最大回撤 | 夏普比率 | 卡玛比率 "
+        "| 因子IC | RankIC | 超额收益 | 2022年收益 | 2023年收益 | 2024年收益 "
+        "| 2025年收益 | 2026年收益 |"
+    )
+    gfm = (
+        f"{hdr}\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 复合因子 10.50% 13.53% -21.59% | 0.81 | 0.49 | 0.08 | 0.09 | 5.09% "
+        "| 2.18% | 6.80% | 7.04% | 22.91% | 2.69% |  |  |  |\n"
+    )
+    result = repair_table_gfm(gfm)
+    assert "复合因子 10.50%" not in result.gfm
+    assert "| 复合因子 |" in result.gfm or result.gfm.startswith("| 复合因子")
+    assert "10.50%" in result.gfm
+    assert "13.53%" in result.gfm
+
+
+def test_split_multi_bond_codes_in_cell() -> None:
+    gfm = (
+        "| 转债代码（复合因子） | 127047.SZ 113671.SH 127078.SZ "
+        "| 123178.SZ 113676.SH 123146.SZ |\n"
+        "| --- | --- | --- |\n"
+        "| 转债名称（复合因子） | 特纸转债 沪工转债 森20转债 | 精筑转债 瑞达转债 三七转债 |\n"
+    )
+    result = repair_table_gfm(gfm)
+    assert "127047.SZ 113671.SH" not in result.gfm
+    assert "127047.SZ" in result.gfm
+    assert "113671.SH" in result.gfm
+
+
+def test_reject_cover_author_card() -> None:
+    gfm = """| 2026 年5 月18 日│中国内地 深度研究 | SFC No. AMB145 | +(86) 10 6321 1166 |
+| --- | --- | --- |
+|  | 殷超 | 研究员 |
+| 核心观点 | SAC No. S0570521010002 | yinchao014790@htsc.com |
+"""
+    assert score_table(gfm) < 0.35
+    assert not is_acceptable_table(gfm)
+
+
 def test_clean_table_not_destroyed() -> None:
     gfm = """| 展示名称 | 中性化处理 | 年化收益率 | 年化波动率 | 最大回撤 | 夏普比率 | 因子IC | RankIC | 超额收益 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

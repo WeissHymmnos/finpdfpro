@@ -4,7 +4,7 @@ FinReportParser is a CPU-first local Chinese financial research report PDF batch
 
 **License:** [Apache-2.0](LICENSE) · **Python** full stack + **Rust** lite core
 
-**v0.4.0** is a dual-stack release: Python remains the full-featured product; Rust ships a **lite** digital-PDF path (text layer → tables → markdown/JSON) with no OCR/GPU deps.
+**v0.4.1** is a dual-stack release: Python remains the full-featured product (tables/OCR/VLM hardened with real Paddle verification); Rust ships a **lite** digital-PDF path (text layer → tables → markdown/JSON) with no OCR/GPU deps.
 
 ### Python profiles
 
@@ -53,8 +53,15 @@ Paddle is **optional** (lazy import). For OCR and PP-StructureV3 table extractio
 ```bash
 uv pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
 uv sync --extra paddle
-# For full table/structure stack:
-uv pip install "paddleocr[doc-parser]"
+# Structure (PPStructureV3) needs paddlex OCR extras (also pulled by --extra paddle):
+uv pip install "paddlex[ocr]"
+```
+
+Real OCR/structure/VLM smoke (when paddle is installed):
+
+```bash
+export FLAGS_enable_pir_api=0
+uv run pytest tests/integration/test_paddle_real.py -v
 ```
 
 On Paddle 3.2.0 with legacy model files, set:

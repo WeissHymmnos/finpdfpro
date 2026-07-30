@@ -50,6 +50,9 @@ def understand_chart(image_bytes: bytes, provider: BaseVLMProvider | None) -> Ch
                     logger.debug("post-describe classify failed: %s", e)
             if meta.classification is not None and not meta.chart_type:
                 meta.chart_type = meta.classification.chart_type.value
+            # Normalize empty / whitespace-only descriptions
+            if meta.description is not None:
+                meta.description = meta.description.strip()
             return meta
     except Exception as e:
         logger.warning("VLM provider failed to describe chart: %s", e)

@@ -32,16 +32,50 @@ from finreportparser.utils.memory import release_page_resources
 logger = logging.getLogger(__name__)
 
 
-def ocr_lines_to_blocks(lines: list) -> list[PageBlock]:
+def ocr_lines_to_blocks(lines: list, *, min_confidence: float = 0.25) -> list[PageBlock]:
+    """Convert OCR lines to text blocks; drop low-confidence / empty detections."""
     blocks = []
     for line in lines:
+        text = (getattr(line, "text", None) or "").strip()
+        if not text:
+            continue
+        conf = float(getattr(line, "confidence", 1.0) or 0.0)
+        if conf < min_confidence:
+            continue
         bbox = None
-        if line.bbox:
-            xs = [p[0] for p in line.bbox]
-            ys = [p[1] for p in line.bbox]
-            bbox = BBox(x0=min(xs), y0=min(ys), x1=max(xs), y1=max(ys))
-        blocks.append(PageBlock(type=BlockType.TEXT, text=line.text, confidence=line.confidence, bbox=bbox))
+        raw_bb = getattr(line, "bbox", None)
+        if raw_bb:
+            try:
+                xs = [p[0] for p in raw_bb]
+                ys = [p[1] for p in raw_bb]
+                if max(xs) - min(xs) >= 1e-3 or max(ys) - min(ys) >= 1e-3:
+                    bbox = BBox(x0=min(xs), y0=min(ys), x1=max(xs), y1=max(ys))
+            except (TypeError, ValueError, IndexError):
+                bbox = None
+        blocks.append(PageBlock(type=BlockType.TEXT, text=text, confidence=conf, bbox=bbox))
     return blocks
+
+
+def _is_noise_chart(chart_meta) -> bool:
+    """Filter logos / empty VLM results that should not become chart blocks."""
+    ctype = (getattr(chart_meta, "chart_type", None) or "").lower()
+    desc = (getattr(chart_meta, "description", None) or "").strip()
+    title = (getattr(chart_meta, "title", None) or "").strip()
+    cls = getattr(chart_meta, "classification", None)
+    conf = float(getattr(cls, "confidence", 0.0) or 0.0) if cls is not None else 0.0
+
+    if ctype in ("other", "unknown", ""):
+        # Keep only if description is substantive
+        if len(desc) < 24 and conf < 0.55:
+            return True
+        noisy = ("logo", "watermark", "装饰", "页眉", "页脚", "unavailable", "disabled", "failed")
+        blob = f"{title} {desc}".lower()
+        if any(n in blob for n in noisy):
+            return True
+    # Broker header logos often mis-tagged as charts
+    if title in ("HAITONG", "华泰研究", "海通证券") or desc in ("HAITONG", "图表，数据：HAITONG"):
+        return True
+    return False
 
 
 def parse_pdf(
@@ -340,6 +374,13 @@ def parse_pdf(
                             chart_meta = understand_chart(img_bytes, vlm)
                             if not chart_meta:
                                 continue
+                            if _is_noise_chart(chart_meta):
+                                logger.debug(
+                                    "Skipping noise chart type=%s title=%s",
+                                    chart_meta.chart_type,
+                                    chart_meta.title,
+                                )
+                                continue
                             chart_meta.bbox = img.bbox
                             page_result.blocks.append(
                                 PageBlock(
@@ -413,19 +454,30 @@ def parse_pdf(
 
         pages = filter_document_headers_footers(pages)
 
-    # Second-pass table repair on cached/merged pages (covers resume + older caches)
+    # Second-pass table repair + re-gate on quality (covers resume + older caches)
+    from finreportparser.fusion.table_quality import is_acceptable_table, score_table
     from finreportparser.fusion.table_repair import repair_table_gfm
 
     for page in pages:
+        kept: list = []
         for block in page.blocks:
             if block.type == BlockType.TABLE and block.text:
                 repaired = repair_table_gfm(block.text)
+                block.text = repaired.gfm
+                meta = dict(block.metadata or {})
                 if repaired.repaired:
-                    block.text = repaired.gfm
-                    meta = dict(block.metadata or {})
                     meta["table_repair_actions"] = repaired.actions
-                    block.metadata = meta
-
+                meta["table_score"] = score_table(block.text)
+                block.metadata = meta
+                if not is_acceptable_table(block.text):
+                    logger.debug(
+                        "Dropping low-quality table on page %d score=%.2f",
+                        page.page_num,
+                        meta["table_score"],
+                    )
+                    continue
+            kept.append(block)
+        page.blocks = kept
     recognizer = None
     if config.formula_backend in ("pix2text", "auto"):
         from finreportparser.ocr.formula_backend import get_formula_backend

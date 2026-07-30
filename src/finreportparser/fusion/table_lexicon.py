@@ -69,6 +69,24 @@ _STANDARD_FACTOR_HEADERS: tuple[str, ...] = (
     "超额收益",
 )
 
+# Wide factor tables with 卡玛 + yearly returns (common in HTSC research)
+_STANDARD_FACTOR_HEADERS_WIDE: tuple[str, ...] = (
+    "因子名称",
+    "年化收益率",
+    "年化波动率",
+    "最大回撤",
+    "夏普比率",
+    "卡玛比率",
+    "因子IC",
+    "RankIC",
+    "超额收益",
+    "2022年收益",
+    "2023年收益",
+    "2024年收益",
+    "2025年收益",
+    "2026年收益",
+)
+
 
 # Phrase-level OCR confusions (wrong → correct). Prefer longer phrases first.
 # Covers common PP-OCR / low-res confusions in Chinese financial text.

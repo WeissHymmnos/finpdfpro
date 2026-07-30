@@ -121,64 +121,60 @@ class PaddleStructureExtractor(BaseTableExtractor):
         if self._engine is not None:
             return
 
-        # Prefer PaddleOCR 3.x PPStructureV3
+        import logging
+
+        log = logging.getLogger(__name__)
+        install_hint = (
+            "PaddleOCR structure is unavailable. Install with:\n"
+            "  uv pip install paddlepaddle==3.2.0\n"
+            "  uv pip install paddleocr 'paddlex[ocr]'\n"
+            "  export FLAGS_enable_pir_api=0\n"
+            "Note: PPStructureV3 needs paddlex[ocr] table-model extras."
+        )
+
+        # PaddleOCR ≥3: PPStructureV3 only (legacy PPStructure removed)
         try:
-            from paddleocr import PPStructureV3
+            from paddleocr import PPStructureV3  # type: ignore
+        except ImportError:
+            PPStructureV3 = None  # type: ignore
 
-            self._engine = PPStructureV3(
-                lang=self.lang,
-                use_doc_orientation_classify=False,
-                use_doc_unwarping=False,
-                use_chart_recognition=False,
-                use_formula_recognition=False,
-                use_seal_recognition=False,
-                use_table_recognition=True,
-            )
-            self._api = "v3"
-            return
-        except Exception:
-            pass
-
-        try:
-            from paddleocr import PPStructure
-
+        if PPStructureV3 is not None:
             try:
-                from paddleocr import PPStructureV3 as _V3
-
-                EngineClass = _V3
-                self._api = "v3"
-            except ImportError:
-                EngineClass = PPStructure
-                self._api = "v2"
-        except ImportError as e:
-            raise ImportError(
-                "PaddleOCR structure components are not installed. Please install using:\n"
-                "uv pip install paddlepaddle==3.2.0 paddleocr[doc-parser]\n"
-                "Note: Use CPU version for ThinkPad compatibility."
-            ) from e
-
-        if self._api == "v3":
-            self._engine = EngineClass(
-                lang=self.lang,
-                use_doc_orientation_classify=False,
-                use_doc_unwarping=False,
-                use_chart_recognition=False,
-                use_formula_recognition=False,
-                use_seal_recognition=False,
-                use_table_recognition=True,
-            )
-        else:
-            try:
-                self._engine = EngineClass(
-                    show_log=False,
-                    image_orientation=False,
-                    use_gpu=False,
-                    cpu_threads=self.cpu_threads,
+                self._engine = PPStructureV3(
                     lang=self.lang,
-                    layout=True,
+                    use_doc_orientation_classify=False,
+                    use_doc_unwarping=False,
+                    use_chart_recognition=False,
+                    use_formula_recognition=False,
+                    use_seal_recognition=False,
+                    use_table_recognition=True,
                 )
-            except TypeError:
-                self._engine = EngineClass(lang=self.lang)
+                self._api = "v3"
+                return
+            except Exception as e:
+                # Do NOT re-import paddleocr after a partial paddlex init —
+                # paddlex forbids reinitialization in the same process.
+                log.warning("PPStructureV3 init failed: %s", e)
+                raise ImportError(f"{install_hint}\nUnderlying error: {e}") from e
+
+        # Legacy PaddleOCR 2.x
+        try:
+            from paddleocr import PPStructure  # type: ignore
+        except ImportError as e:
+            raise ImportError(install_hint) from e
+
+        self._api = "v2"
+        try:
+            self._engine = PPStructure(
+                show_log=False,
+                image_orientation=False,
+                use_gpu=False,
+                cpu_threads=self.cpu_threads,
+                lang=self.lang,
+                layout=True,
+            )
+        except TypeError:
+            self._engine = PPStructure(lang=self.lang)
 
     def extract_tables(self, image: bytes | Path | Image.Image) -> list[TableExtract]:
         self._ensure_engine()
@@ -268,6 +264,41 @@ class PaddleStructureExtractor(BaseTableExtractor):
                     if bb is not None and len(bb) >= 4:
                         bbox = BBox(x0=float(bb[0]), y0=float(bb[1]), x1=float(bb[2]), y1=float(bb[3]))
                     extracts.append(TableExtract(gfm=gfm, bbox=bbox, html=html))
+                if extracts:
+                    return extracts
+
+            # Fallback: OCR lines with pipe-style tables (wireless / text-layer tables)
+            ocr = None
+            if hasattr(page, "get"):
+                ocr = page.get("overall_ocr_res")
+            if ocr is None and hasattr(page, "overall_ocr_res"):
+                ocr = page.overall_ocr_res
+            if ocr is not None:
+                texts = None
+                if hasattr(ocr, "get"):
+                    texts = ocr.get("rec_texts")
+                if texts is None:
+                    texts = getattr(ocr, "rec_texts", None)
+                if texts:
+                    # Prefer local pipe builder for wireless / text-like tables
+                    pipe_lines = [str(t).strip() for t in texts if t and "|" in str(t)]
+                    if len(pipe_lines) >= 2:
+                        rows = []
+                        for pl in pipe_lines:
+                            cells = [c.strip() for c in pl.strip().strip("|").split("|")]
+                            if cells:
+                                rows.append(cells)
+                        if len(rows) >= 2:
+                            n = max(len(r) for r in rows)
+                            lines = [
+                                "| " + " | ".join(rows[0] + [""] * (n - len(rows[0]))) + " |",
+                                "| " + " | ".join(["---"] * n) + " |",
+                            ]
+                            for r in rows[1:]:
+                                rr = r + [""] * (n - len(r))
+                                lines.append("| " + " | ".join(rr[:n]) + " |")
+                            gfm = "\n".join(lines)
+                            extracts.append(TableExtract(gfm=gfm, bbox=None, html=None))
         return extracts
 
     def _extract_tables_v2(self, img_input: object) -> list[TableExtract]:

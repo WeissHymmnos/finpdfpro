@@ -138,7 +138,17 @@ def merge_page_content(
     table_blocks = table_blocks or []
     image_placeholders = image_placeholders or []
 
-    if ocr_blocks and (not text_blocks or needs_ocr):
+    text_chars = sum(len((b.text or "").strip()) for b in text_blocks)
+    ocr_chars = sum(len((b.text or "").strip()) for b in ocr_blocks)
+    # Prefer OCR when scanned / empty, or text layer is a stub while OCR is rich
+    # (image-heavy pages with partial text extract).
+    use_ocr = bool(ocr_blocks) and (
+        needs_ocr
+        or text_chars == 0
+        or (text_chars < 15 and ocr_chars >= max(25, text_chars * 3))
+    )
+
+    if use_ocr:
         merged = list(ocr_blocks) + list(table_blocks) + list(image_placeholders)
     else:
         reconciled_text = reconcile_text_with_tables(list(text_blocks), list(table_blocks))

@@ -52,19 +52,20 @@ CLASSIFY_PROMPT = (
     "(lowercase, no punctuation, no explanation):\n"
     "bar | line | pie | scatter | heatmap | framework | flowchart | table | other\n\n"
     "Definitions:\n"
-    "- bar: vertical/horizontal bar chart\n"
+    "- bar: vertical/horizontal rectangular bars (NOT pie). Q1/Q2 labels on axis = bar\n"
     "- line: line/area time series chart\n"
-    "- pie: pie or donut chart\n"
+    "- pie: circular pie or donut slices only (rare in research PDFs)\n"
     "- scatter: scatter plot\n"
     "- heatmap: matrix heat map\n"
     "- framework: multi-panel methodology cards, stages, comparison boxes (NOT a pie)\n"
     "- flowchart: process flow with arrows/nodes\n"
     "- table: grid of rows/columns with numbers/text\n"
     "- other: logo, photo, decorative graphic, or unclear\n\n"
+    "Prefer bar over pie when bars or category labels (Q1, months) are visible.\n"
     "Answer with only the label."
 )
 
-_BAR_KW = ("柱状", "柱形", "条形图", "histogram", "bar chart")
+_BAR_KW = ("柱状", "柱形", "条形图", "histogram", "bar chart", "bar chart", "Revenue Bar")
 _LINE_KW = ("折线图", "走势图", "净值曲线", "line chart", "累计收益曲线", "多空累计")
 _PIE_KW = ("饼图", "pie chart", "环图", "donut", "占比图")
 _FLOW_KW = ("流程", "步骤", "flowchart", "→", "->", "智能体", "奖励反馈", "初始种群")
@@ -190,6 +191,12 @@ def ocr_prior_from_texts(texts: list[str]) -> tuple[ChartType, float, str]:
     if date_count >= 3:
         scores[ChartType.LINE] += 0.7
 
+    # Quarter / category axis labels strongly suggest bar/column charts
+    q_hits = sum(1 for t in clean if re.search(r"\bQ[1-4]\b|第[一二三四]季度", t, re.I))
+    if q_hits >= 2:
+        scores[ChartType.BAR] += 0.75
+        scores[ChartType.PIE] = max(0.0, scores[ChartType.PIE] - 0.5)
+
     # Dense text without numeric series → framework/infographic, not pie
     alpha = [t for t in clean if len(t) >= 4 and not re.match(r"^[\d\.%\-\s]+$", t)]
     if len(alpha) >= 10 and scores[ChartType.PIE] < 0.5:
@@ -273,11 +280,16 @@ def fuse_classification(
             rationale="agree",
         )
 
-    # Known disagreement rules (OCR saves VLM from common pie/framework confusions)
+    # Known disagreement rules (OCR saves VLM from common pie confusions)
+    # SmolVLM-256M often mislabels bar/line/framework diagrams as pie.
     if vlm_type == ChartType.PIE and ocr_type in (
         ChartType.FRAMEWORK,
         ChartType.FLOWCHART,
         ChartType.TABLE,
+        ChartType.BAR,
+        ChartType.LINE,
+        ChartType.SCATTER,
+        ChartType.HEATMAP,
     ):
         if ocr_c >= 0.4:
             return ChartClassification(
@@ -289,8 +301,26 @@ def fuse_classification(
                 ocr_type=ocr_type,
                 ocr_confidence=ocr_confidence,
                 labels_considered=[t.value for t in CHART_TYPE_LABELS],
-                rationale="override_pie_with_ocr_structure",
+                rationale="override_pie_with_ocr",
             )
+
+    # High-confidence OCR axis chart beats low-ish VLM other/unknown noise
+    if (
+        ocr_type in (ChartType.BAR, ChartType.LINE)
+        and ocr_c >= 0.7
+        and vlm_type in (ChartType.OTHER, ChartType.UNKNOWN, ChartType.PIE)
+    ):
+        return ChartClassification(
+            chart_type=ocr_type,
+            confidence=min(0.92, ocr_c + 0.05),
+            source="fusion",
+            vlm_type=vlm_type,
+            vlm_confidence=vlm_confidence,
+            ocr_type=ocr_type,
+            ocr_confidence=ocr_confidence,
+            labels_considered=[t.value for t in CHART_TYPE_LABELS],
+            rationale="prefer_ocr_axis_chart",
+        )
 
     if (
         ocr_type == ChartType.TABLE

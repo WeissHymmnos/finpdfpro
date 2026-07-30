@@ -45,7 +45,18 @@ def test_fuse_overrides_pie_with_framework() -> None:
     )
     assert cls.chart_type == ChartType.FRAMEWORK
     assert cls.source == "fusion"
-    assert cls.rationale == "override_pie_with_ocr_structure"
+    assert cls.rationale == "override_pie_with_ocr"
+
+
+def test_fuse_overrides_pie_with_bar() -> None:
+    cls = fuse_classification(
+        vlm_type=ChartType.PIE,
+        vlm_confidence=0.85,
+        ocr_type=ChartType.BAR,
+        ocr_confidence=0.9,
+    )
+    assert cls.chart_type == ChartType.BAR
+    assert cls.rationale in ("override_pie_with_ocr", "prefer_ocr_axis_chart")
 
 
 def test_fuse_agreement() -> None:

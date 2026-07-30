@@ -7,7 +7,7 @@ from finreportparser.ocr.structure import PaddleStructureExtractor
 
 def test_paddle_structure_import_error():
     with patch.dict("sys.modules", {"paddleocr": None}):
-        with pytest.raises(ImportError, match="PaddleOCR structure components are not installed"):
+        with pytest.raises(ImportError, match=r"PaddleOCR structure is unavailable|structure components"):
             extractor = PaddleStructureExtractor()
             extractor._ensure_engine()
 
@@ -84,12 +84,12 @@ def test_paddle_structure_real_extraction():
         pytest.skip(f"paddleocr unavailable: {e}")
 
     try:
-        from paddleocr import PPStructure  # noqa: F401
-    except Exception as e:
-        pytest.skip(f"PPStructure unavailable: {e}")
+        extractor = PaddleStructureExtractor()
+    except ImportError as e:
+        pytest.skip(f"structure deps unavailable (need paddlex[ocr]): {e}")
 
-    extractor = PaddleStructureExtractor()
     assert extractor._engine is not None
+    assert extractor._api in ("v2", "v3")
     extractor.unload()
 
 

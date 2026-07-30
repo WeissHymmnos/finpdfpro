@@ -1,5 +1,6 @@
 import gc
 import io
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -8,16 +9,80 @@ from PIL import Image
 
 from finreportparser.ocr.base import OcrEngine, OcrLine
 
+logger = logging.getLogger(__name__)
 
-def _to_quad(box) -> list:
-    """Normalize a bbox to a 4-point quad [[x,y], ...]."""
-    arr = np.asarray(box)
+# Drop very low-confidence detections (noise / false positives)
+_MIN_CONFIDENCE = 0.25
+
+
+def _get_field(obj: Any, *keys: str, default: Any = None) -> Any:
+    """Read a field from dict / Mapping / attribute-style OCRResult."""
+    for key in keys:
+        if isinstance(obj, dict) and key in obj:
+            return obj[key]
+        if hasattr(obj, key):
+            val = getattr(obj, key)
+            if val is not None:
+                return val
+        getter = getattr(obj, "get", None)
+        if callable(getter):
+            try:
+                val = getter(key)
+                if val is not None:
+                    return val
+            except Exception:
+                pass
+    return default
+
+
+def _to_quad(box) -> list[list[float]] | None:
+    """Normalize a bbox to a 4-point quad [[x,y], ...], or None if unusable."""
+    if box is None:
+        return None
+    try:
+        arr = np.asarray(box, dtype=float)
+    except (TypeError, ValueError):
+        return None
+    if arr.size == 0:
+        return None
     if arr.ndim == 2 and arr.shape[0] >= 4 and arr.shape[1] >= 2:
-        return [[float(p[0]), float(p[1])] for p in arr[:4]]
-    if arr.ndim == 1 and arr.shape[0] >= 4:
+        quad = [[float(p[0]), float(p[1])] for p in arr[:4]]
+    elif arr.ndim == 1 and arr.shape[0] >= 4:
         x0, y0, x1, y1 = map(float, arr[:4])
-        return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
-    return [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]
+        quad = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    else:
+        return None
+    xs = [p[0] for p in quad]
+    ys = [p[1] for p in quad]
+    # Degenerate / missing geometry → treat as no bbox
+    if max(xs) - min(xs) < 1e-3 and max(ys) - min(ys) < 1e-3:
+        return None
+    return quad
+
+
+def _lines_from_rec_fields(page: Any) -> list[OcrLine]:
+    """Build OcrLines from PaddleOCR 3.x rec_texts / rec_scores / polys fields."""
+    texts = _get_field(page, "rec_texts", "texts")
+    if texts is None:
+        return []
+    scores = _get_field(page, "rec_scores", "scores") or [1.0] * len(texts)
+    polys = _get_field(page, "rec_polys", "dt_polys", "rec_boxes", "boxes") or []
+    lines: list[OcrLine] = []
+    for i, text in enumerate(texts):
+        if not text or not str(text).strip():
+            continue
+        conf = float(scores[i]) if i < len(scores) else 1.0
+        if conf < _MIN_CONFIDENCE:
+            continue
+        poly = polys[i] if i < len(polys) else None
+        lines.append(
+            OcrLine(
+                text=str(text).strip(),
+                confidence=conf,
+                bbox=_to_quad(poly),
+            )
+        )
+    return lines
 
 
 def _parse_ocr_result(result) -> list[OcrLine]:
@@ -26,45 +91,65 @@ def _parse_ocr_result(result) -> list[OcrLine]:
     if not result:
         return lines
 
-    # PaddleOCR 3.x: list[dict|OCRResult] with rec_texts / rec_scores / dt_polys
-    first = result[0] if isinstance(result, list) else result
-    if isinstance(first, dict) or hasattr(first, "get"):
-        page = first
-        texts = page.get("rec_texts") if hasattr(page, "get") else None
-        if texts is not None:
-            scores = page.get("rec_scores") or [1.0] * len(texts)
-            polys = page.get("rec_polys") or page.get("dt_polys") or []
-            for i, text in enumerate(texts):
+    # PaddleOCR 3.x may return list[OCRResult|dict] — one entry per input image
+    pages: list[Any]
+    if isinstance(result, list):
+        pages = result
+    else:
+        pages = [result]
+
+    for page in pages:
+        if page is None:
+            continue
+        # 3.x structured fields
+        rec_lines = _lines_from_rec_fields(page)
+        if rec_lines:
+            lines.extend(rec_lines)
+            continue
+
+        # 2.x nested: page is list of [bbox, (text, conf)]
+        page_lines = page
+        if not page_lines or not isinstance(page_lines, (list, tuple)):
+            continue
+        # Sometimes 2.x wraps one more list level
+        sample = page_lines[0] if page_lines else None
+        if sample is not None and isinstance(sample, (list, tuple)) and len(sample) == 2:
+            # check if sample is [bbox, (text, conf)] vs list of lines
+            if (
+                isinstance(sample[1], (list, tuple))
+                and len(sample[1]) == 2
+                and not isinstance(sample[1][0], (list, tuple))
+            ):
+                iterable = page_lines
+            elif isinstance(sample[0], (list, tuple)):
+                # page_lines is already lines
+                iterable = page_lines
+            else:
+                iterable = page_lines
+        else:
+            iterable = page_lines
+
+        for line in iterable:
+            try:
+                bbox, payload = line
+                if isinstance(payload, (list, tuple)) and len(payload) >= 2:
+                    text, confidence = payload[0], payload[1]
+                else:
+                    continue
                 if not text or not str(text).strip():
                     continue
-                conf = float(scores[i]) if i < len(scores) else 1.0
-                poly = polys[i] if i < len(polys) else None
+                conf = float(confidence)
+                if conf < _MIN_CONFIDENCE:
+                    continue
                 lines.append(
                     OcrLine(
                         text=str(text).strip(),
                         confidence=conf,
-                        bbox=_to_quad(poly) if poly is not None else _to_quad([0, 0, 0, 0]),
-                    )
-                )
-            return lines
-
-    # PaddleOCR 2.x: [[[bbox, (text, conf)], ...]]
-    page_lines = result[0] if isinstance(result, list) else result
-    if not page_lines:
-        return lines
-    for line in page_lines:
-        try:
-            bbox, (text, confidence) = line
-            if text and str(text).strip():
-                lines.append(
-                    OcrLine(
-                        text=str(text).strip(),
-                        confidence=float(confidence),
                         bbox=_to_quad(bbox),
                     )
                 )
-        except (TypeError, ValueError, IndexError):
-            continue
+            except (TypeError, ValueError, IndexError):
+                continue
     return lines
 
 
@@ -145,7 +230,8 @@ class PaddleOcrEngine(OcrEngine):
         if hasattr(self._engine, "predict"):
             try:
                 result = self._engine.predict(img_input)
-            except Exception:
+            except Exception as e:
+                logger.debug("PaddleOCR.predict failed, falling back to ocr(): %s", e)
                 result = None
         if result is None:
             try:
