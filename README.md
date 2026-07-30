@@ -2,7 +2,11 @@
 
 FinReportParser is a CPU-first local Chinese financial research report PDF batch parser. It runs efficiently on standard laptops like a ThinkPad.
 
-**v0.3.2** targets the speed / quality / low-load triangle with named profiles:
+**License:** [Apache-2.0](LICENSE) · **Python** full stack + **Rust** lite core
+
+**v0.4.0** is a dual-stack release: Python remains the full-featured product; Rust ships a **lite** digital-PDF path (text layer → tables → markdown/JSON) with no OCR/GPU deps.
+
+### Python profiles
 
 | Profile | Goal | Typical 36-page digital research PDF |
 | :--- | :--- | :--- |
@@ -13,6 +17,8 @@ FinReportParser is a CPU-first local Chinese financial research report PDF batch
 Also: classify-first charts, table repair, header/footer strip, shared engines.
 
 ## Installation
+
+### Python
 
 Use `uv` to manage dependencies and install the package.
 
@@ -26,6 +32,18 @@ uv sync --extra vlm --extra mineru --extra openvino --extra smolvlm --extra padd
 # Recommended quality path (OCR tables + edge chart classify)
 uv sync --extra edge
 ```
+
+### Rust (lite core)
+
+Requires a stable [Rust](https://rustup.rs) toolchain. From the repository root (Cargo workspace):
+
+```bash
+cargo test -p finreportparser
+cargo build -p finreportparser --release
+# binary: target/release/finreportparser-rs
+```
+
+Optional: `cargo install --path crates/finreportparser` installs `finreportparser-rs` on `PATH`.
 
 ### PaddlePaddle CPU (optional)
 
@@ -65,14 +83,29 @@ Checks Python, PyMuPDF, paddleocr/paddlepaddle, transformers (SmolVLM), `llama-s
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for PR workflow and both stacks.
+
 ```bash
+# Python
 uv sync --extra dev
 uv run ruff check src tests scripts
 uv run mypy src/finreportparser
 uv run pytest tests/unit tests/fusion tests/vlm -q
+
+# Rust
+cargo test -p finreportparser
 ```
 
-CI runs the same checks on push/PR (see `.github/workflows/ci.yml`).
+CI runs **Python quality** and **Rust core** jobs on push/PR (see `.github/workflows/ci.yml`). Neither job requires Paddle/torch.
+
+## Rust usage (lite)
+
+```bash
+cargo run -p finreportparser -- doctor
+cargo run -p finreportparser -- parse tests/fixtures/sample_digital.pdf --out ./output
+```
+
+Output: `./output/<stem>/<stem>.md` and `.json` with YAML frontmatter, `<!-- page: N -->` markers, and text/table blocks. This path is analogous to Python `--profile lite` (no OCR/VLM/structure).
 
 ## Model Management
 

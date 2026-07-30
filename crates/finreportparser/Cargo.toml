@@ -1,0 +1,26 @@
+[package]
+name = "finreportparser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core digital PDF path for Chinese financial research reports (lite profile)"
+readme = "README.md"
+keywords = ["pdf", "parser", "finance", "markdown", "ocr-free"]
+categories = ["command-line-utilities", "text-processing"]
+
+[[bin]]
+name = "finreportparser-rs"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+pdf-extract = "0.8"
+regex = "1.11"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+thiserror = "2.0"
+chrono = { version = "0.4", default-features = true, features = ["clock"] }
+
+[dev-dependencies]
+tempfile = "3.14"

@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-07-30
+
+### Added
+
+- **Rust core crate** `crates/finreportparser` + CLI `finreportparser-rs` (lite path: digital PDF text layer → page blocks → GFM table repair → markdown/JSON).
+- Cargo workspace at repo root; shared fixtures under `tests/fixtures/`.
+- CONTRIBUTING.md for dual-stack (Python + Rust) development.
+- CI job matrix: independent **Python quality** and **Rust core** jobs (no optional ML deps).
+- Rust unit tests for extract, table repair (glued numerics / OCR phrases), pipeline on `sample_digital.pdf`.
+
+### Changed
+
+- README documents Python and Rust install/usage.
+- `docs/architecture.md` dual-language layout section.
+
 ## [0.3.2] - 2026-07-29
 
 ### Added

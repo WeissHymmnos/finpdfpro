@@ -7,7 +7,8 @@ on:
     branches: [master, main]
 
 jobs:
-  quality:
+  python:
+    name: Python quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,3 +39,26 @@ jobs:
 
       - name: Lite fixture regression gate
         run: uv run pytest tests/unit/test_lite_e2e.py tests/unit/test_quality_gate.py -q --tb=short
+
+  rust:
+    name: Rust core
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Cargo test
+        run: cargo test -p finreportparser
+
+      - name: CLI parse fixture
+        run: |
+          cargo run -p finreportparser -- doctor
+          cargo run -p finreportparser -- parse tests/fixtures/sample_digital.pdf --out /tmp/frp-ci-out
+          test -f /tmp/frp-ci-out/sample_digital/sample_digital.md
+          grep -q '<!-- page:' /tmp/frp-ci-out/sample_digital/sample_digital.md

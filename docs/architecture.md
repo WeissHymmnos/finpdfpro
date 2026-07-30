@@ -2,6 +2,16 @@
 
 This document describes the system architecture and design decisions for FinReportParser.
 
+## Dual-language layout
+
+| Path | Language | Responsibility |
+| :--- | :--- | :--- |
+| `src/finreportparser/` | Python | Full pipeline: profiles, OCR, structure, VLM, batch, cache |
+| `crates/finreportparser/` | Rust | **Lite core**: digital text layer → page blocks → GFM repair → md/json CLI |
+| `tests/fixtures/` | Shared | Regression PDFs used by both stacks |
+
+The Rust binary is `finreportparser-rs`. It does **not** call into Python; both stacks share fixture expectations (page markers, non-empty text/tables), not byte-identical markdown.
+
 ## Process Topology
 
 To avoid memory leaks and handle heavy model loads safely, we use a multiprocessing model with the `spawn` start method.
