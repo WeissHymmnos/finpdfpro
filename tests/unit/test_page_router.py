@@ -80,6 +80,20 @@ def test_route_table_candidate_balanced():
     assert decision.page_class == PageClass.TABLE_CANDIDATE
 
 
+def test_route_table_candidate_max_quality_skips_ocr():
+    """Digital table pages should not burn OCR under max-quality."""
+    table_text = "Header 1 | Header 2 | Header 3\n---|---|---\n1 | 2 | 3\n4 | 5 | 6\n7 | 8 | 9\n10 | 11 | 12"
+    page = PageResult(
+        page_num=1,
+        blocks=[PageBlock(type=BlockType.TEXT, text=table_text)],
+        needs_ocr=False,
+    )
+    decision = route_page(page, QualityMode.MAX_QUALITY)
+    assert decision.page_class == PageClass.TABLE_CANDIDATE
+    assert decision.run_structure is True
+    assert decision.run_ocr is False
+
+
 def test_route_chart_candidate_balanced():
     page = PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TEXT, text="Figure 1: Revenue Growth")])
     images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=100, y1=100))]

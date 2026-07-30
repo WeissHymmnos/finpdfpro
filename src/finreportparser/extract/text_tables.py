@@ -107,6 +107,56 @@ def _rows_to_gfm(grid: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+# Header / metric tokens that mark a multi-cell row as tabular even without digits
+_TABLE_ROW_KEYWORDS = (
+    "年",
+    "%",
+    "率",
+    "收益",
+    "指标",
+    "名称",
+    "代码",
+    "方法",
+    "目标",
+    "空间",
+    "估值",
+    "价格",
+    "评级",
+    "营收",
+    "利润",
+    "同比",
+    "环比",
+    "PE",
+    "PB",
+    "ROE",
+    "ROA",
+    "DCF",
+    "亿元",
+    "万元",
+)
+
+
+def _row_looks_tabular(row: list[_Word]) -> bool:
+    """True if a word-row should stay inside a table region.
+
+    Header rows often lack digits (e.g. 估值方法 | 目标价 | 上行空间) and must
+    not be dropped as prose, otherwise the first data row becomes the header.
+    """
+    if len(row) < 2:
+        return False
+    cells = [w.text for w in row]
+    row_text = "".join(cells)
+    if any(ch.isdigit() for ch in row_text):
+        return True
+    if any(k in row_text for k in _TABLE_ROW_KEYWORDS):
+        return True
+    # Short multi-cell header-like rows (no sentence punctuation)
+    if len(cells) >= 3 and all(len(c) <= 16 for c in cells):
+        if not any(("。" in c or "；" in c or "：" in c or "，" in c) for c in cells):
+            return True
+    return False
+
+
 def _is_tableish(grid: list[list[str]]) -> bool:
     if len(grid) < 2:
         return False
@@ -297,11 +347,7 @@ def extract_tables_from_page(
             regions: list[list[list[_Word]]] = []
             current: list[list[_Word]] = []
             for row in rows:
-                row_text = "".join(w.text for w in row)
-                is_table_row = len(row) >= 2 and (
-                    any(ch.isdigit() for ch in row_text)
-                    or any(k in row_text for k in ("年", "%", "率", "收益", "指标", "名称", "代码"))
-                )
+                is_table_row = _row_looks_tabular(row)
                 if is_table_row:
                     current.append(row)
                 else:

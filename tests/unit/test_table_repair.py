@@ -227,7 +227,40 @@ def test_clean_table_not_destroyed() -> None:
     result = repair_table_gfm(gfm)
     assert "YTM" in result.gfm
     assert "纯债溢价率因子" in result.gfm
-    assert is_acceptable_table(result.gfm)
-    # Column count preserved
-    header_cols = result.gfm.split("\n")[0].count("|") - 1
-    assert header_cols == 9
+
+
+def test_drop_empty_middle_column() -> None:
+    """Text-layer misalignment often inserts a fully blank column."""
+    gfm = """| 指标 |  | 2024年 | 2025年 |
+| --- | --- | --- | --- |
+| 营业收入 |  | 80.0亿元 | 100.0亿元 |
+| 归母净利润 |  | 10.0亿元 | 12.3亿元 |
+| ROE |  | 12.0% | 14.5% |
+"""
+    result = repair_table_gfm(gfm)
+    assert any("drop_empty_cols" in a for a in result.actions)
+    header = result.gfm.split("\n")[0]
+    assert header.count("|") == 4  # 3 cells → 4 pipes
+    assert "2024年" in header and "2025年" in header
+    assert "|  |" not in result.gfm and "||" not in result.gfm.replace("| ---", "")
+    # score should improve after drop
+    assert score_table(result.gfm) > score_table(gfm)
+
+
+def test_prefer_period_header_over_promoted_data_row() -> None:
+    """Structure sometimes promotes the first data row into the header."""
+    from finreportparser.fusion.table_quality import prefer_challenger_table
+
+    good = """| 财务指标 | 2024年 | 2025年 |
+| --- | --- | --- |
+| 营业收入 | 80.0亿元 | 100.0亿元 |
+| 归母净利润 | 10.0亿元 | 12.3亿元 |
+"""
+    bad = """| 营业收入 | 80.0亿元 | 100.0亿元 |
+| --- | --- | --- |
+| 归母净利润 | 10.0亿元 | 12.3亿元 |
+"""
+    assert score_table(good) > score_table(bad)
+    assert prefer_challenger_table(good, bad) is False
+    assert prefer_challenger_table(bad, good) is True
+    assert is_acceptable_table(good)

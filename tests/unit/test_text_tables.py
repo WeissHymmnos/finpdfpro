@@ -60,3 +60,49 @@ def test_extract_pipe_table_from_sample_digital() -> None:
     gfm = "\n".join(e.gfm for e in extracts)
     assert "营业收入" in gfm or "归母净利润" in gfm
     assert "2024" in gfm or "2025" in gfm
+
+
+def test_header_row_without_digits_kept() -> None:
+    """Label-only header rows (估值方法|目标价|上行空间) must not be dropped."""
+    pdf = Path(__file__).resolve().parents[1] / "fixtures" / "broker" / "broker_04.pdf"
+    if not pdf.is_file():
+        pytest.skip("broker_04 missing")
+    doc = fitz.open(str(pdf))
+    extracts = extract_tables_from_page(doc[1])
+    doc.close()
+    assert extracts
+    gfm = repair_table_gfm(extracts[0].gfm).gfm
+    header = gfm.split("\n")[0]
+    assert "估值方法" in header
+    assert "目标价" in header
+    assert "上行空间" in header
+    assert "35.0" not in header  # values stay in body
+
+
+def test_continued_table_leaves_page_stub() -> None:
+    """Cross-page merge must not leave the continuation page empty."""
+    from finreportparser.config import load_config
+    from finreportparser.pipeline.orchestrator import parse_pdf
+    from finreportparser.types import BlockType
+
+    pdf = Path(__file__).resolve().parents[1] / "fixtures" / "broker" / "broker_02.pdf"
+    if not pdf.is_file():
+        pytest.skip("broker_02 missing")
+    out = Path("/tmp/frp-test-continued")
+    cfg = load_config(
+        overrides={
+            "mode": "fast",
+            "resume": False,
+            "out_dir": str(out),
+            "cache_dir": str(out / ".cache"),
+        }
+    )
+    doc = parse_pdf(pdf, cfg, out_dir=out, resume=False)
+    assert len(doc.pages) >= 3
+    page3 = next(p for p in doc.pages if p.page_num == 3)
+    assert any(b.text for b in page3.blocks), "continuation page must retain a stub"
+    # Merged body should live on page 2
+    page2 = next(p for p in doc.pages if p.page_num == 2)
+    tables = [b.text or "" for b in page2.blocks if b.type == BlockType.TABLE]
+    blob = "\n".join(tables)
+    assert "2028E" in blob or "2030E" in blob

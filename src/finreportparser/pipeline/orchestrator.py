@@ -327,16 +327,28 @@ def parse_pdf(
                                 extracts.append(item)
 
                         struct_blocks = _accept_tables(extracts, source="structure")
-                        # Prefer structure tables if they score better / fill gaps
+                        # Prefer structure only when clearly better (score margin / richness)
                         if struct_blocks:
                             if not table_blocks:
                                 table_blocks = struct_blocks
                             else:
-                                # Keep both if non-overlapping; else take higher-scoring set
-                                t_score = max((b.metadata or {}).get("table_score", 0) for b in table_blocks)
-                                s_score = max((b.metadata or {}).get("table_score", 0) for b in struct_blocks)
-                                if s_score >= t_score:
+                                from finreportparser.fusion.table_quality import (
+                                    prefer_challenger_table_set,
+                                )
+
+                                t_gfms = [b.text or "" for b in table_blocks if b.text]
+                                s_gfms = [b.text or "" for b in struct_blocks if b.text]
+                                if prefer_challenger_table_set(t_gfms, s_gfms, margin=0.03):
                                     table_blocks = struct_blocks
+                                    logger.debug(
+                                        "Page %d prefer structure tables over text-layer",
+                                        page_num,
+                                    )
+                                else:
+                                    logger.debug(
+                                        "Page %d keep text-layer tables (structure not better)",
+                                        page_num,
+                                    )
                     except ImportError as e:
                         if "not installed" not in str(e):
                             raise

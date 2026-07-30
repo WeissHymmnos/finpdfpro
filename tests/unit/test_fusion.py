@@ -211,6 +211,16 @@ def test_metrics_to_markdown_table():
     assert "| 营收 | 12.3 | 亿元 | - | - | 1 |" in md
 
 
+def _assert_continuation_stub(page: PageResult, *, into_page: int) -> None:
+    """Continuation pages keep a text stub after table merge (not empty)."""
+    assert len(page.blocks) == 1
+    stub = page.blocks[0]
+    assert stub.type == BlockType.TEXT
+    assert stub.metadata and stub.metadata.get("continued_table") is True
+    assert stub.metadata.get("merged_into_page") == into_page
+    assert "续表" in (stub.text or "")
+
+
 def test_merge_continued_tables():
     table1 = "| A | B |\n|---|---|\n| 1 | 2 |"
     table2 = "| A | B |\n|---|---|\n| 3 | 4 |"
@@ -224,7 +234,7 @@ def test_merge_continued_tables():
 
     assert len(merged_pages) == 2
     assert len(merged_pages[0].blocks) == 1
-    assert len(merged_pages[1].blocks) == 0
+    _assert_continuation_stub(merged_pages[1], into_page=1)
 
     merged_text = merged_pages[0].blocks[0].text
     assert "1 | 2" in merged_text
@@ -297,7 +307,7 @@ def test_merge_whitespace_only_header_diff():
 
     assert len(merged_pages) == 2
     assert len(merged_pages[0].blocks) == 1
-    assert len(merged_pages[1].blocks) == 0
+    _assert_continuation_stub(merged_pages[1], into_page=1)
 
     merged_text = merged_pages[0].blocks[0].text
     assert "1 | 2" in merged_text
@@ -319,8 +329,8 @@ def test_merge_3_page_chain():
 
     assert len(merged_pages) == 3
     assert len(merged_pages[0].blocks) == 1
-    assert len(merged_pages[1].blocks) == 0
-    assert len(merged_pages[2].blocks) == 0
+    _assert_continuation_stub(merged_pages[1], into_page=1)
+    _assert_continuation_stub(merged_pages[2], into_page=1)
 
     merged_text = merged_pages[0].blocks[0].text
     assert "1 | 2" in merged_text
@@ -345,7 +355,7 @@ def test_merge_col_mismatch(caplog):
 
     assert len(merged_pages) == 2
     assert len(merged_pages[0].blocks) == 1
-    assert len(merged_pages[1].blocks) == 0
+    _assert_continuation_stub(merged_pages[1], into_page=1)
 
     assert "Column count mismatch" in caplog.text
     assert "Attempting reconciliation" in caplog.text
@@ -371,7 +381,7 @@ def test_merge_col_mismatch_trailing_empty(caplog):
 
     assert len(merged_pages) == 2
     assert len(merged_pages[0].blocks) == 1
-    assert len(merged_pages[1].blocks) == 0
+    _assert_continuation_stub(merged_pages[1], into_page=1)
 
     assert "Column count mismatch" in caplog.text
 

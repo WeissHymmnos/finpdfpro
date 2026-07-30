@@ -89,13 +89,14 @@ def route_page(
             if digit_heavy > 3 or full.count("%") >= 8:
                 run_structure = True
     elif mode == QualityMode.MAX_QUALITY:
-        if page.needs_ocr or page_class in (
-            PageClass.SCANNED,
-            PageClass.MIXED,
-            PageClass.CHART_CANDIDATE,
-            PageClass.TABLE_CANDIDATE,
-        ):
+        # OCR only when scanned/garbled, or image-heavy pages with thin text
+        # (avoid burning OCR on digital text-rich / table pages — quality loss).
+        if page.needs_ocr or page_class == PageClass.SCANNED:
             run_ocr = True
+        elif page_class in (PageClass.CHART_CANDIDATE, PageClass.MIXED):
+            text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
+            if text_len < 80:
+                run_ocr = True
         if page_class in (PageClass.TABLE_CANDIDATE, PageClass.MIXED):
             run_structure = True
         if page_class in (PageClass.CHART_CANDIDATE, PageClass.MIXED):

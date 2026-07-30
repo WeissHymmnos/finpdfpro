@@ -1,7 +1,7 @@
 import logging
 import re
 
-from finreportparser.types import BlockType, PageResult
+from finreportparser.types import BlockType, PageBlock, PageResult
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +67,45 @@ def _merge_markdown_tables(table1: str, table2: str) -> str:
     return "\n".join(lines1 + lines2)
 
 
+def _is_continuation_stub(block: PageBlock) -> bool:
+    meta = block.metadata or {}
+    return bool(meta.get("continued_table"))
+
+
+def _last_table_index(blocks: list[PageBlock]) -> int | None:
+    for idx in range(len(blocks) - 1, -1, -1):
+        b = blocks[idx]
+        if b.type == BlockType.TABLE and b.text and not _is_continuation_stub(b):
+            return idx
+    return None
+
+
+def _first_table_index(blocks: list[PageBlock]) -> int | None:
+    for idx, b in enumerate(blocks):
+        if b.type == BlockType.TABLE and b.text and not _is_continuation_stub(b):
+            return idx
+    return None
+
+
+def _ensure_continuation_stub(page: PageResult, into_page: int) -> None:
+    """Keep a page-level pointer after its table was absorbed into *into_page*."""
+    # Drop prior stubs so we do not stack them
+    page.blocks = [b for b in page.blocks if not _is_continuation_stub(b)]
+    if any(b.text for b in page.blocks):
+        return
+    page.blocks.insert(
+        0,
+        PageBlock(
+            type=BlockType.TEXT,
+            text=f"（续表，已合并至第{into_page}页）",
+            metadata={
+                "continued_table": True,
+                "merged_into_page": into_page,
+            },
+        ),
+    )
+
+
 def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
     if not pages:
         return pages
@@ -80,19 +119,26 @@ def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
             if not current_page.blocks:
                 continue
 
+            last_tbl_idx = _last_table_index(current_page.blocks)
+            if last_tbl_idx is None:
+                continue
+
             next_page_idx = -1
+            next_tbl_idx = None
             for j in range(i + 1, len(pages)):
-                if pages[j].blocks:
+                # Skip pure-stub continuation pages when chaining multi-page tables
+                tbl_idx = _first_table_index(pages[j].blocks)
+                if tbl_idx is not None:
                     next_page_idx = j
+                    next_tbl_idx = tbl_idx
                     break
 
-            if next_page_idx == -1:
+            if next_page_idx == -1 or next_tbl_idx is None:
                 continue
 
             next_page = pages[next_page_idx]
-
-            last_block = current_page.blocks[-1]
-            first_block = next_page.blocks[0]
+            last_block = current_page.blocks[last_tbl_idx]
+            first_block = next_page.blocks[next_tbl_idx]
 
             if last_block.type == BlockType.TABLE and first_block.type == BlockType.TABLE:
                 if last_block.text and first_block.text:
@@ -136,8 +182,10 @@ def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
                                     source_pages.append(p)
                             last_block.metadata["source_pages"] = source_pages
 
-                            next_page.blocks.pop(0)
+                            next_page.blocks.pop(next_tbl_idx)
+                            _ensure_continuation_stub(next_page, current_page.page_num)
                             merged_any = True
                             break
 
     return pages
+

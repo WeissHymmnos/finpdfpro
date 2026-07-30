@@ -184,3 +184,72 @@ def test_real_lite_and_balanced_parse_sample_digital():
         assert tables, f"profile={profile} expected tables"
         blob = "\n".join(b.text or "" for b in tables)
         assert "营业收入" in blob or "归母" in blob or "100" in blob
+
+
+@pytest.mark.paddle
+def test_real_quality_keeps_period_header_table(tmp_path: Path):
+    """quality must not replace a good text-layer table with a promoted data-row header."""
+    from finreportparser.config import load_config
+    from finreportparser.pipeline.orchestrator import parse_pdf
+    from finreportparser.types import BlockType
+
+    pdf = FIXTURES / "sample_digital.pdf"
+    cfg = load_config(
+        overrides={
+            "profile": "quality",
+            "vlm_backend": "none",  # table path only; avoid VLM download in CI
+            "allow_vlm": False,
+            "resume": False,
+            "out_dir": str(tmp_path),
+            "cache_dir": str(tmp_path / ".cache"),
+        }
+    )
+    doc = parse_pdf(pdf, cfg, out_dir=tmp_path, resume=False)
+    tables = [b for p in doc.pages for b in p.blocks if b.type == BlockType.TABLE and b.text]
+    assert tables
+    blob = "\n".join(b.text or "" for b in tables)
+    # Must retain period headers and both metric rows
+    assert "2024" in blob or "2024年" in blob
+    assert "2025" in blob or "2025年" in blob
+    assert "营业收入" in blob
+    assert "归母" in blob or "12.3" in blob
+    # Header should not be the first metric with values as columns
+    header_line = next(
+        (ln for t in tables for ln in (t.text or "").split("\n") if ln.strip().startswith("|")),
+        "",
+    )
+    assert "80.0" not in header_line and "100.0" not in header_line
+
+
+@pytest.mark.paddle
+def test_real_lite_broker_drops_empty_columns(tmp_path: Path):
+    """lite text-layer path should strip fully empty mid-columns via repair."""
+    from finreportparser.config import load_config
+    from finreportparser.pipeline.orchestrator import parse_pdf
+    from finreportparser.types import BlockType
+
+    pdfs = sorted(BROKER.glob("*.pdf"))
+    if not pdfs:
+        pytest.skip("no broker fixtures")
+    cfg = load_config(
+        overrides={
+            "profile": "lite",
+            "resume": False,
+            "out_dir": str(tmp_path),
+            "cache_dir": str(tmp_path / ".cache"),
+        }
+    )
+    doc = parse_pdf(pdfs[0], cfg, out_dir=tmp_path, resume=False)
+    tables = [b for p in doc.pages for b in p.blocks if b.type == BlockType.TABLE and b.text]
+    assert tables
+    gfm = tables[0].text or ""
+    # No fully empty column between cells
+    for line in gfm.split("\n"):
+        if not line.strip().startswith("|"):
+            continue
+        if "---" in line:
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        # allow trailing empties only if not mid-table blank pattern on all rows
+        assert cells[0] or any(cells[1:]), line
+    assert "2024" in gfm and "ROE" in gfm

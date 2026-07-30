@@ -3,8 +3,35 @@
 from __future__ import annotations
 
 import re
+from typing import Sequence
 
 from finreportparser.fusion.table_repair import header_looks_glued
+
+# Period / year labels that make strong financial table headers
+_PERIOD_HEADER_RE = re.compile(
+    r"(?:"
+    r"20\d{2}\s*年?"
+    r"|FY\s*20\d{2}"
+    r"|20\d{2}[A-H]"
+    r"|[Qq][1-4]"
+    r"|[Hh][12]"
+    r"|[一二三四]季"
+    r"|上半年|下半年|全年"
+    r"|同比|环比|YOY|QoQ"
+    r")",
+    re.I,
+)
+# Values that should rarely appear as column *headers* (mis-promoted data row)
+_VALUE_HEADER_RE = re.compile(
+    r"(?:"
+    r"^\s*[+-]?\d+(?:\.\d+)?\s*(?:亿|万|元|%|倍|x)?\s*$"
+    r"|\d+(?:\.\d+)?\s*(?:亿元|万元|亿|万)"
+    r")",
+    re.I,
+)
+_METRIC_LABEL_RE = re.compile(
+    r"(?:营业收入|归母净利润|净利润|营收|ROE|ROA|毛利率|净利率|同比|指标|财务)",
+)
 
 
 def _parse_rows(gfm: str) -> list[list[str]]:
@@ -18,6 +45,17 @@ def _parse_rows(gfm: str) -> list[list[str]]:
             continue
         rows.append(cells)
     return rows
+
+
+def _empty_column_count(rows: list[list[str]]) -> int:
+    if not rows:
+        return 0
+    width = max(len(r) for r in rows)
+    empty = 0
+    for col in range(width):
+        if all(col >= len(r) or not (r[col] or "").strip() for r in rows):
+            empty += 1
+    return empty
 
 
 def score_table(gfm: str) -> float:
@@ -89,6 +127,13 @@ def score_table(gfm: str) -> float:
     empty_header = sum(1 for c in header_row if not c)
     if empty_header >= max(2, num_cols // 2):
         score -= 0.3
+    elif empty_header >= 1:
+        score -= 0.08 * empty_header
+
+    # Fully empty columns (text-layer misalignment)
+    empty_cols = _empty_column_count([header_row] + data_rows)
+    if empty_cols:
+        score -= 0.12 * empty_cols
 
     # Single header cell longer than 18 chars while many columns → likely glue
     for c in header_row:
@@ -141,9 +186,89 @@ def score_table(gfm: str) -> float:
     if any(re.search(r"(年化波动率\s*最大回撤|卡玛比率\s*因子IC|RankIC\s*超额)", c or "") for c in header_row):
         score -= 0.25
 
+    # --- Semantic header quality (period labels vs promoted data rows) ---
+    period_headers = sum(1 for c in header_row if c and _PERIOD_HEADER_RE.search(c))
+    value_headers = sum(1 for c in header_row if c and _VALUE_HEADER_RE.search(c))
+    if period_headers >= 1:
+        score += min(0.08, 0.04 * period_headers)
+    if value_headers >= 1:
+        # Data values used as headers → lost real header (e.g. years / 财务指标)
+        score -= min(0.35, 0.12 * value_headers)
+
+    # Metric-as-header without any period column while body still has values
+    # (classic: first data row promoted to header)
+    if (
+        value_headers == 0
+        and period_headers == 0
+        and num_cols >= 3
+        and _METRIC_LABEL_RE.search(header_row[0] or "")
+        and any(_VALUE_HEADER_RE.search(c or "") for c in header_row[1:])
+    ):
+        score -= 0.2
+
+    # Mild bonus for denser (but not huge) tables with clean headers
+    if num_data_rows >= 2 and empty_ratio < 0.15 and period_headers >= 1:
+        score += 0.02
+
     return max(0.0, min(1.0, score))
 
 
 def is_acceptable_table(gfm: str) -> bool:
     """Accept tables that clear a modest quality bar after repair."""
     return score_table(gfm) >= 0.35
+
+
+def table_richness(gfm: str) -> tuple[int, int, int, int]:
+    """Return (data_rows, cols, period_headers, non_empty_cells) for tie-breaks."""
+    rows = _parse_rows(gfm)
+    if len(rows) < 2:
+        return (0, 0, 0, 0)
+    header = rows[0]
+    data = rows[1:]
+    periods = sum(1 for c in header if c and _PERIOD_HEADER_RE.search(c))
+    nonempty = sum(1 for r in data for c in r if (c or "").strip())
+    return (len(data), len(header), periods, nonempty)
+
+
+def prefer_challenger_table(
+    incumbent_gfm: str,
+    challenger_gfm: str,
+    *,
+    margin: float = 0.03,
+) -> bool:
+    """True when *challenger* should replace *incumbent*.
+
+    Requires a clear score win (margin), or equal score with strictly better
+    richness (more period headers / rows / non-empty cells, fewer empty cols).
+    """
+    s_inc = score_table(incumbent_gfm)
+    s_ch = score_table(challenger_gfm)
+    if s_ch > s_inc + margin:
+        return True
+    if s_ch < s_inc - 1e-9:
+        return False
+    # Near-tie: prefer richer / cleaner table
+    r_inc = table_richness(incumbent_gfm)
+    r_ch = table_richness(challenger_gfm)
+    empty_inc = _empty_column_count(_parse_rows(incumbent_gfm))
+    empty_ch = _empty_column_count(_parse_rows(challenger_gfm))
+    # Higher periods, more rows, more content, fewer empty columns
+    key_inc = (r_inc[2], r_inc[0], r_inc[3], -empty_inc)
+    key_ch = (r_ch[2], r_ch[0], r_ch[3], -empty_ch)
+    return key_ch > key_inc
+
+
+def prefer_challenger_table_set(
+    incumbent: Sequence[str],
+    challenger: Sequence[str],
+    *,
+    margin: float = 0.03,
+) -> bool:
+    """Set-level comparison using best-scoring member of each set."""
+    if not challenger:
+        return False
+    if not incumbent:
+        return True
+    best_i = max(incumbent, key=score_table)
+    best_c = max(challenger, key=score_table)
+    return prefer_challenger_table(best_i, best_c, margin=margin)

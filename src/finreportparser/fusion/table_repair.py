@@ -580,6 +580,38 @@ def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
     return _pad_or_trim(cells, target_cols)
 
 
+def _drop_empty_columns(
+    header: list[str],
+    data_rows: list[list[str]],
+) -> tuple[list[str], list[list[str]], int]:
+    """Remove columns that are empty in header and every data row.
+
+    Keeps at least 2 columns. Returns (header, data_rows, n_dropped).
+    """
+    if not header:
+        return header, data_rows, 0
+    width = max([len(header)] + [len(r) for r in data_rows] or [0])
+    if width <= 2:
+        return header, data_rows, 0
+
+    # Normalize widths
+    header = list(header) + [""] * (width - len(header))
+    data_rows = [list(r) + [""] * (width - len(r)) for r in data_rows]
+
+    keep: list[int] = []
+    for col in range(width):
+        cells = [header[col]] + [r[col] for r in data_rows]
+        if any((c or "").strip() for c in cells):
+            keep.append(col)
+
+    if len(keep) < 2 or len(keep) == width:
+        return header[:width], [r[:width] for r in data_rows], 0
+
+    new_header = [header[i] for i in keep]
+    new_data = [[r[i] for i in keep] for r in data_rows]
+    return new_header, new_data, width - len(keep)
+
+
 def repair_table_gfm(gfm: str) -> TableRepairResult:
     """Main entry: return repaired GFM + audit trail."""
     if not gfm or not gfm.strip():
@@ -738,6 +770,12 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
         fixed_data = [r[:-1] for r in fixed_data]
         target_cols -= 1
         actions.append("trim_empty_trailing_col")
+
+    # Drop fully empty columns anywhere (text-layer misalignment mid-table)
+    header, fixed_data, dropped_mid = _drop_empty_columns(header, fixed_data)
+    if dropped_mid:
+        target_cols = len(header)
+        actions.append(f"drop_empty_cols→{dropped_mid}")
 
     # Rebuild GFM
     all_rows = [header] + fixed_data
