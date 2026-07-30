@@ -2,8 +2,8 @@
 
 Commands:
   parse INPUT  — parse a single PDF to markdown + JSON
-  batch DIR    — parse all PDFs in a directory (sequential, T28 will add multiprocessing)
-  doctor       — check environment and dependencies
+  batch DIR    — parse all PDFs in a directory (ProcessPool when workers > 1)
+  doctor       — check environment, dependencies, and effective config
 """
 
 import importlib
@@ -115,9 +115,6 @@ def parse(
 
     try:
         config = load_config(overrides=overrides)
-    except FileNotFoundError as e:
-        typer.echo(f"Error: {e}", err=True)
-        raise typer.Exit(code=1) from None
     except Exception as e:
         typer.echo(f"Error: invalid configuration: {e}", err=True)
         raise typer.Exit(code=1) from None
@@ -144,6 +141,7 @@ def parse(
 
     typer.echo(f"markdown: {md_path}")
     typer.echo(f"json:     {json_path}")
+    _echo_quality_summary(json_path)
     raise typer.Exit(code=0)
 
 
@@ -179,12 +177,67 @@ def batch(
     raise typer.Exit(code=0 if failed == 0 else 1)
 
 
+def _echo_quality_summary(json_path: str | Path) -> None:
+    """Print a one-line quality summary from parse JSON if present."""
+    try:
+        import json
+        from pathlib import Path as _Path
+
+        data = json.loads(_Path(json_path).read_text(encoding="utf-8"))
+        pages = data.get("pages") or []
+        n_pages = len(pages)
+        n_tables = 0
+        n_charts = 0
+        n_metrics = len(data.get("metrics") or [])
+        for page in pages:
+            for block in page.get("blocks") or []:
+                btype = block.get("type")
+                if btype == "table":
+                    n_tables += 1
+                elif btype == "chart":
+                    n_charts += 1
+        quality = data.get("quality") or {}
+        extra = ""
+        if quality:
+            extra = f"  quality_keys={list(quality)[:6]}"
+        typer.echo(f"summary: pages={n_pages} tables={n_tables} charts={n_charts} metrics={n_metrics}{extra}")
+    except Exception as e:
+        logger.debug("quality summary skipped: %s", e)
+
+
+def _echo_effective_config() -> None:
+    """Print resolved default config (profile-aware mode flags)."""
+    try:
+        from finreportparser.config import load_config
+
+        cfg = load_config(overrides={"profile": "balanced"})
+        typer.echo("---- effective config (profile=balanced) ----")
+        typer.echo(f"  mode={cfg.mode} workers={cfg.workers}")
+        typer.echo(
+            f"  ocr={cfg.ocr_backend} table={cfg.table_backend} vlm={cfg.vlm_backend} formula={cfg.formula_backend}"
+        )
+        typer.echo(
+            f"  allow_ocr={cfg.allow_ocr} allow_structure={cfg.allow_structure} "
+            f"allow_vlm={cfg.allow_vlm} prefer_text_tables={cfg.prefer_text_tables}"
+        )
+        typer.echo(
+            f"  structure_only_if_text_weak={cfg.structure_only_if_text_weak} "
+            f"strip_headers_footers={cfg.strip_headers_footers}"
+        )
+        typer.echo(f"  out_dir={cfg.out_dir} model_dir={cfg.model_dir}")
+    except Exception as e:
+        typer.echo(f"WARN  effective config: unable to load ({e})")
+
+
 @app.command()
 def doctor() -> None:
     """Check environment, dependencies, and configuration."""
+    from finreportparser import __version__
+
     issues = 0
     warnings = 0
 
+    typer.echo(f"OK    finreportparser: {__version__}")
     py_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     typer.echo(f"OK    python: {py_version}")
 
@@ -288,6 +341,10 @@ def doctor() -> None:
         typer.echo("WARN  pix2text: not installed (formula extraction will fallback to L1; uv sync --extra formula)")
         warnings += 1
 
+    typer.echo("INFO  unlimited-ocr backend: experimental (requires transformers+torch; may be incomplete)")
+
+    typer.echo("")
+    _echo_effective_config()
     typer.echo("")
     if issues > 0:
         typer.echo(f"FAIL  {issues} issue(s), {warnings} warning(s)")

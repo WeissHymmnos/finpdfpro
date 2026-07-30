@@ -97,7 +97,11 @@ def load_config(path: str | None = None, overrides: dict | None = None) -> Confi
         config_path = configs_dir / filename
 
     if not config_path.exists():
-        raise FileNotFoundError(f"Config file not found: {config_path}")
+        from finreportparser.exceptions import ConfigError
+
+        raise ConfigError(f"Config file not found: {config_path}") from FileNotFoundError(
+            f"Config file not found: {config_path}"
+        )
 
     with open(config_path, encoding="utf-8") as f:
         config_data = yaml.safe_load(f) or {}
@@ -106,4 +110,9 @@ def load_config(path: str | None = None, overrides: dict | None = None) -> Confi
     config_data.update(profile_data)
     config_data.update(overrides)
 
-    return Config(**config_data)
+    try:
+        return Config(**config_data)
+    except Exception as e:
+        from finreportparser.exceptions import ConfigError
+
+        raise ConfigError(f"Invalid configuration: {e}") from e

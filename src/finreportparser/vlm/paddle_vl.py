@@ -319,7 +319,7 @@ def _framework_to_mermaid(texts: list[str], title: str) -> list[str]:
 
 
 class PaddleVLProvider:
-    """OCR-centric chart helper (not a true vision LLM).
+    """OCR-centric chart helper (structural BaseVLMProvider; not a true VLM).
 
     Provides OCR text extraction + OCR prior classification. For real visual
     classification use EdgeHybridVLM / SmolVlmProvider.

@@ -154,6 +154,11 @@ cython_debug/
 /models/
 /smoke_output/
 .cache/
+# Local parse dumps at repo root (use docs/bench/ for committed samples)
+/*_lite.md
+/*_balanced.md
+/*_quality.md
+/*.local.md
 /data/*
 !/data/annual/
 /data/annual/*

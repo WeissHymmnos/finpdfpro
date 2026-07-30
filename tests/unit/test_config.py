@@ -1,7 +1,7 @@
 import pytest
-from pydantic import ValidationError
 
 from finreportparser.config import load_config
+from finreportparser.exceptions import ConfigError
 
 
 def test_load_config_default():
@@ -30,15 +30,15 @@ def test_load_config_max_quality():
 
 
 def test_load_config_invalid_mode():
-    with pytest.raises(ValidationError):
+    with pytest.raises(ConfigError):
         load_config(overrides={"mode": "turbo"})
 
 
 def test_load_config_invalid_workers():
-    with pytest.raises(ValidationError):
+    with pytest.raises(ConfigError):
         load_config(overrides={"workers": 0})
 
 
 def test_load_config_invalid_image_max_edge():
-    with pytest.raises(ValidationError):
+    with pytest.raises(ConfigError):
         load_config(overrides={"image_max_edge": 100})  # below minimum 512

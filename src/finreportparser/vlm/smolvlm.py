@@ -24,6 +24,8 @@ DEFAULT_MODEL_ID = os.environ.get(
 
 
 class SmolVlmProvider:
+    """Edge SmolVLM provider (structural :class:`BaseVLMProvider`)."""
+
     def __init__(self, model_client: Any | None = None, model_id: str | None = None):
         self.model_client = model_client
         self.model_id = model_id or DEFAULT_MODEL_ID

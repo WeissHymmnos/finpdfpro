@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-07-29
+
+### Added
+
+- GitHub Actions CI (ruff, mypy, unit/fusion/vlm tests, lite fixture gate).
+- Pre-commit config (ruff + mypy).
+- Domain exceptions (`exceptions.py`): `ConfigError`, `DocumentError`, `BackendUnavailable`, …
+- CLI: parse quality one-line summary; `doctor` prints version + effective balanced config.
+- Tests: CLI, batch runner, EdgeHybridVLM, formula_map, markdown output, quality gate.
+- `fusion/table_lexicon.py` extracted from `table_repair` (lexicons only).
+
+### Changed
+
+- Package `__version__` reads from install metadata (`importlib.metadata`).
+- Paddle extras use `opencv-python-headless` (drop dual opencv/contrib).
+- Unlimited-OCR marked **experimental** in docs/registry/doctor.
+- Root local parse dumps (`*_lite.md`) gitignored; `configs/README.md` documents package-local canonical YAMLs.
+
+### Fixed
+
+- CLI docstring: batch already supports multiprocessing when `workers > 1`.
+- PaddleVL OCR lines without bbox still feed chart descriptions / mermaid fallback.
+
 ## [0.3.1] - 2026-07-29
 
 ### Added

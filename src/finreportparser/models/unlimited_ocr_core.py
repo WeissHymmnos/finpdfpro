@@ -1,5 +1,9 @@
 """Shared Unlimited-OCR model manager (singleton).
 
+**Experimental.** The baidu/Unlimited-OCR integration uses generic VLM
+prompts and is not fully validated against the model's private API. Prefer
+``paddle`` / ``edge`` backends for production.
+
 Heavy transformers model is loaded once and reused across OCR/table/VLM adapters.
 """
 

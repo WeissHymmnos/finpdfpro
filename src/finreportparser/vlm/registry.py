@@ -27,6 +27,11 @@ def get_vlm(backend: str) -> BaseVLMProvider:
 
         return EdgeHybridVLM()
     if backend == "unlimited-ocr":
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "unlimited-ocr VLM backend is experimental and may return incomplete results"
+        )
         from finreportparser.vlm.unlimited_ocr import UnlimitedOcrProvider
 
         return UnlimitedOcrProvider()

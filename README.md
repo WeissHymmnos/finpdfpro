@@ -2,7 +2,7 @@
 
 FinReportParser is a CPU-first local Chinese financial research report PDF batch parser. It runs efficiently on standard laptops like a ThinkPad.
 
-**v0.3.1** targets the speed / quality / low-load triangle with named profiles:
+**v0.3.2** targets the speed / quality / low-load triangle with named profiles:
 
 | Profile | Goal | Typical 36-page digital research PDF |
 | :--- | :--- | :--- |
@@ -61,7 +61,18 @@ Override with `FINREPORTPARSER_EDGE_VLM_MODEL`.
 uv run finreportparser doctor
 ```
 
-Checks Python, PyMuPDF, paddleocr/paddlepaddle, transformers (SmolVLM), `llama-server` on PATH, free RAM, model_dir, OpenVINO/ONNX, and HPI config. Missing optional deps are warnings (exit 0).
+Checks Python, PyMuPDF, paddleocr/paddlepaddle, transformers (SmolVLM), `llama-server` on PATH, free RAM, model_dir, OpenVINO/ONNX, HPI config, and prints the **effective balanced config**. Missing optional deps are warnings (exit 0). The `unlimited-ocr` backend is experimental.
+
+## Development
+
+```bash
+uv sync --extra dev
+uv run ruff check src tests scripts
+uv run mypy src/finreportparser
+uv run pytest tests/unit tests/fusion tests/vlm -q
+```
+
+CI runs the same checks on push/PR (see `.github/workflows/ci.yml`).
 
 ## Model Management
 

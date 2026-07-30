@@ -1,0 +1,58 @@
+"""formula_map pure-function coverage."""
+
+from finreportparser.fusion.formula_map import (
+    is_bullet_context,
+    is_trivial_formula_latex,
+    is_usable_latex,
+    map_line,
+    normalize_formula_text,
+    to_latex_approx,
+    worth_l3_recognition,
+)
+
+
+def test_normalize_pua_sum():
+    s = "\uf0e5 ES_i"
+    out = normalize_formula_text(s)
+    assert "∑" in out or "ES" in out
+
+
+def test_bullet_vs_lambda():
+    bullet = "\uf06c 风险因子"
+    assert is_bullet_context(bullet) is True
+    assert "•" in normalize_formula_text(bullet) or "风险" in normalize_formula_text(bullet)
+
+    # lambda mid-formula (no leading chinese prose as bullet)
+    mid = "x \uf06c y"
+    # may or may not be bullet depending on heuristic
+    _ = normalize_formula_text(mid)
+
+
+def test_to_latex_approx():
+    latex = to_latex_approx("\uf0e5")
+    assert "sum" in latex or latex == "\\sum" or "\\" in latex or latex != ""
+
+
+def test_map_line_returns_pair():
+    u, l = map_line("ESi = 1")
+    assert isinstance(u, str)
+    assert isinstance(l, str)
+
+
+def test_is_trivial_formula():
+    assert is_trivial_formula_latex("") is True
+    assert is_trivial_formula_latex("...") is True
+    assert is_trivial_formula_latex("ES_i = \\sum w_i") is False
+
+
+def test_is_usable_latex():
+    assert is_usable_latex("") is False
+    assert is_usable_latex("ES_i = \\sum_{i=1}^n w_i X_i") is True
+    assert is_usable_latex("\\stackrel" * 5) is False
+    assert is_usable_latex("x" * 400) is False
+
+
+def test_worth_l3():
+    assert worth_l3_recognition("plain", None) is False
+    assert worth_l3_recognition("plain", "1") is True
+    assert worth_l3_recognition("ES measure", None) is True

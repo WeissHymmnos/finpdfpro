@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "finreportparser"
-version = "0.3.1"
+version = "0.3.2"
 description = "Local Chinese financial report PDF parser"
 requires-python = ">=3.11,<3.14"
 license = { text = "Apache-2.0" }
@@ -34,8 +34,7 @@ openvino = [
 ]
 paddle = [
     "paddleocr>=2.7",
-    "opencv-python>=4.8",
-    "opencv-contrib-python>=4.8",
+    "opencv-python-headless>=4.8",
     "scipy>=1.11",
     "setuptools>=69",
 ]
@@ -49,8 +48,7 @@ smolvlm = [
 # Edge hybrid: SmolVLM classify + Paddle OCR (recommended quality path)
 edge = [
     "paddleocr>=2.7",
-    "opencv-python>=4.8",
-    "opencv-contrib-python>=4.8",
+    "opencv-python-headless>=4.8",
     "scipy>=1.11",
     "setuptools>=69",
     "transformers>=4.45",

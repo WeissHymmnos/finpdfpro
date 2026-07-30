@@ -16,9 +16,20 @@ To avoid memory leaks and handle heavy model loads safely, we use a multiprocess
 
 Each worker process handles pages independently. When a worker finishes processing a page, it releases resources and triggers garbage collection.
 
-## Llama-Server Sidecar (Future)
+## Error taxonomy
 
-For VLM processing, we plan to run a single `llama-server` instance as a sidecar process.
+Public/library boundaries prefer `finreportparser.exceptions`:
+
+| Class | Use |
+| :--- | :--- |
+| `ConfigError` | Missing/invalid YAML or overrides |
+| `DocumentError` | Encrypted/corrupt PDF (also `EncryptedPdfError` / `CorruptPdfError`) |
+| `BackendUnavailable` | Optional OCR/VLM/structure not installed |
+| `ExtractionFailed` | Backend loaded but page/region failed |
+
+## Llama-Server Sidecar
+
+Optional VLM path: run a single `llama-server` instance as a sidecar process (`vlm/sidecar.py`, `vlm/llamacpp_http.py`).
 
 ```
 [CLI / Batch Runner] ── (HTTP) ──> [llama-server sidecar] (VLM model loaded)

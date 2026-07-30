@@ -32,7 +32,10 @@ _OCR_SKIP_VLM_THRESHOLD = 0.72
 
 
 class EdgeHybridVLM:
-    """Classify with edge VLM, describe with OCR, fuse both signals."""
+    """Classify with edge VLM, describe with OCR, fuse both signals.
+
+    Structural :class:`~finreportparser.vlm.base.BaseVLMProvider`.
+    """
 
     def __init__(
         self,
@@ -173,5 +176,5 @@ class EdgeHybridVLM:
             if eng is not None and hasattr(eng, "unload"):
                 try:
                     eng.unload()
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.debug("EdgeHybrid unload failed: %s", e)
