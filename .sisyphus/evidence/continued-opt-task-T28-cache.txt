@@ -1,5 +1,0 @@
-Implemented page-scoped caching of render_full_page in pipeline/orchestrator.py.
-- Added a local helper function `get_rendered_page()` inside the page loop of `parse_pdf` to lazily render and cache the page image bytes.
-- The cache is page-scoped and reset on every page iteration, preventing cross-page memory leaks.
-- Added a unit test `test_render_full_page_cached_when_both_active` in `tests/unit/test_orchestrator.py` to verify that `render_full_page` is called exactly once when both OCR and structure extraction are active.
-- All tests pass successfully.

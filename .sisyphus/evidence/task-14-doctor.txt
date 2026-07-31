@@ -1,8 +1,0 @@
-OK    python: 3.12.13
-OK    pymupdf: available
-WARN  paddleocr: not installed (OCR will be skipped)
-OK    free RAM: 24.2 GB
-WARN  model_dir: /home/wh/.cache/finreportparser/models (does not exist yet)
-INFO  openvino: not installed (optional, for accelerated inference)
-
-OK    0 issues, 2 warning(s)

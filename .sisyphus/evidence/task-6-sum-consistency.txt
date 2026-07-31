@@ -1,2 +1,0 @@
-src/finreportparser/fusion/quality.py:4:from finreportparser.fusion.rules_numbers import parse_numbers, check_table_sum_consistency
-src/finreportparser/fusion/quality.py:89:            if not check_table_sum_consistency(addend_vals, total_val):

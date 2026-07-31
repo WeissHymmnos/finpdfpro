@@ -1,8 +1,0 @@
-=== Scenario 5: Missing file → exit 1 ===
-
-Command: uv run finreportparser parse /nonexistent/file.pdf --mode fast --out /tmp/frp-missing
-
-Error: file not found: /nonexistent/file.pdf
-EXIT_CODE=1
-
-PASS: exit code 1 for missing file

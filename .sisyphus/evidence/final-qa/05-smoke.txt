@@ -1,5 +1,0 @@
-markdown: smoke_output/broker_01/broker_01.md
-json:     smoke_output/broker_01/broker_01.json
-Selected PDF for smoke test: /home/wh/Documents/finpdfpro/tests/fixtures/broker/broker_01.pdf
-Running: uv run finreportparser parse /home/wh/Documents/finpdfpro/tests/fixtures/broker/broker_01.pdf --mode fast --out smoke_output
-SUCCESS: Generated markdown file size: 559 bytes

@@ -168,5 +168,5 @@ cython_debug/
 !tests/fixtures/sample_digital.pdf
 !tests/fixtures/*.pdf
 !tests/fixtures/broker/*.pdf
-# Keep .sisyphus/evidence
-!.sisyphus/evidence/
+# Local agent/workbench artifacts (not product source)
+.sisyphus/

@@ -1,4 +1,0 @@
-Orchestrator gates VLM when backend is none:
-In `src/finreportparser/pipeline/orchestrator.py`, line 134:
-`if decision.run_vlm and config.vlm_backend != "none":`
-This ensures that even if the page router decides to run VLM (e.g. in max-quality mode), the VLM provider is not loaded and no VLM processing is performed if `vlm_backend` is set to "none".

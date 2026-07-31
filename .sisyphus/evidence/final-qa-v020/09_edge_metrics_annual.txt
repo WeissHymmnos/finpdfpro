@@ -1,7 +1,0 @@
-which: no ccache in (/home/wh/Documents/finpdfpro/.venv/bin:/home/wh/.local/bin:/home/wh/.grok/bin:/home/wh/.local/bin:/home/wh/.local/bin:/home/wh/.local/lib/hyde::/home/wh/.local/bin:/home/wh/.local/bin:/opt/miniconda3/condabin:/home/wh/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/opt/cuda/bin:/usr/lib/jvm/default/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/usr/lib/rustup/bin:/home/wh/.lmstudio/bin)
-target=data/annual/000001_2023年年度报告.pdf exists=True
-pages=3
-metrics_count=0
-text_chars=900
-EDGE_OK
-EXIT:0

@@ -1,1 +1,0 @@
-Digital PDF extraction successful. Blocks extracted with Chinese text and garbled detection works.

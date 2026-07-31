@@ -1,2 +1,0 @@
-Original 2000x1000 -> Resized: (768, 384)
-Original 100x50 -> Resized: (100, 50)

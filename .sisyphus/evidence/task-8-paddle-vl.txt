@@ -1,7 +1,0 @@
-Task 8: Replace VLM stubs (PaddleVL / smolvlm) with working providers
-
-- Implemented `PaddleVLProvider` in `src/finreportparser/vlm/paddle_vl.py` that implements `BaseVLMProvider` and gracefully handles missing `paddleocr` dependency.
-- Implemented `SmolVlmProvider` in `src/finreportparser/vlm/smolvlm.py` that implements `BaseVLMProvider` and gracefully handles missing backend.
-- Updated `src/finreportparser/vlm/registry.py` to return `SmolVlmProvider` for `smolvlm` backend.
-- Added tests for both providers in `tests/vlm/test_paddle_vl.py` and `tests/vlm/test_smolvlm.py` using mocks.
-- All tests pass successfully.
