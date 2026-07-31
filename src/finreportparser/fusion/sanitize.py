@@ -65,6 +65,18 @@ def strip_repeated_headers_footers(text: str) -> str:
     return strip_header_footer_lines(joined)
 
 
+def _collapse_cjk_latin_spacing(text: str) -> str:
+    """Light cleanup of ``年 5 月``-style digit/CJK spacing without breaking English."""
+    if not text:
+        return text
+    # CJK + space + digit / digit + space + CJK (common PDF extraction artifact)
+    text = re.sub(r"([\u4e00-\u9fff])\s+(\d)", r"\1\2", text)
+    text = re.sub(r"(\d)\s+([\u4e00-\u9fff])", r"\1\2", text)
+    # Collapse 3+ blank lines
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text
+
+
 def sanitize_document_text(text: str) -> str:
     if not text:
         return text
@@ -80,4 +92,5 @@ def sanitize_document_text(text: str) -> str:
     except Exception as e:
         logger.debug("OCR phrase fix skipped: %s", e)
 
+    text = _collapse_cjk_latin_spacing(text)
     return text

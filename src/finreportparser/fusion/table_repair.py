@@ -98,6 +98,8 @@ def apply_ocr_phrase_fixes(text: str) -> str:
     # Collapse residual 信用评级级…
     out = re.sub(r"信用评级级+", "信用评级", out)
     out = re.sub(r"信评级级+", "信用评级", out)
+    # OCR tail noise after 规模: 规模模模模…
+    out = re.sub(r"规模模+", "规模", out)
     # Numeric punctuation OCR: 1,16 → 1.16 when it looks like a ratio
     out = re.sub(r"\b(\d),(\d{2})\b", r"\1.\2", out)
     return out
@@ -577,6 +579,19 @@ def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
     while len(cells) > target_cols and "" in cells:
         cells.remove("")
 
+    # Mid-row empty placeholders that shift numeric columns:
+    # [YTM, 评级…, "", 14.17%, 11.99%, …] with target 9 → drop empties when
+    # nonempty already matches target width.
+    if "" in cells:
+        nonempty = [c for c in cells if c != ""]
+        empty_n = len(cells) - len(nonempty)
+        if (
+            empty_n <= 2
+            and len(nonempty) == target_cols
+            and any(any(ch.isdigit() for ch in c) for c in nonempty)
+        ):
+            cells = nonempty
+
     return _pad_or_trim(cells, target_cols)
 
 
@@ -679,8 +694,10 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
     def _token_width(r: list[str]) -> int:
         n = 0
         for c in r:
-            parts = _expand_cell_tokens(c) if c else None
-            n += len(parts) if parts else (1 if c is not None else 0)
+            if not (c or "").strip() or c == "---":
+                continue
+            parts = _expand_cell_tokens(c)
+            n += len(parts) if parts else 1
         return n
 
     median_cols = _median_data_cols([header] + data_rows) if data_rows else len(header)

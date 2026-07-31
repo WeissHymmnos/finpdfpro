@@ -1,3 +1,4 @@
+from finreportparser.extract.toc import filter_toc_entries
 from finreportparser.fusion.sanitize import sanitize_document_text
 from finreportparser.output.frontmatter import build_frontmatter
 from finreportparser.types import BlockType, DocumentResult
@@ -8,11 +9,18 @@ def render_markdown(doc: DocumentResult) -> str:
     parts.append(build_frontmatter(doc.metadata))
 
     if hasattr(doc, "toc") and doc.toc:
-        parts.append("## 目录\n\n")
-        for entry in doc.toc:
-            indent = "  " * (entry.level - 1)
-            parts.append(f"{indent}- [{entry.title}](#page-{entry.page})\n")
-        parts.append("\n")
+        toc = filter_toc_entries(list(doc.toc))
+        # Only emit a directory when we have real human titles (≥2 entries
+        # or a single meaningful Chinese/English title).
+        useful = [e for e in toc if e.title and len(e.title.strip()) >= 2]
+        if len(useful) >= 2 or (
+            len(useful) == 1 and any("\u4e00" <= ch <= "\u9fff" for ch in useful[0].title)
+        ):
+            parts.append("## 目录\n\n")
+            for entry in useful:
+                indent = "  " * max(0, int(entry.level) - 1)
+                parts.append(f"{indent}- [{entry.title}](#page-{entry.page})\n")
+            parts.append("\n")
 
     for page in doc.pages:
         parts.append(f"<!-- page: {page.page_num} -->\n\n")
@@ -29,6 +37,20 @@ def render_markdown(doc: DocumentResult) -> str:
                 else:
                     latex = block.text
                     parts.append(f"$$\n{latex}\n$$\n\n")
+                continue
+
+            # Final table gate at render time (covers cache / older pages)
+            if block.type == BlockType.TABLE:
+                from finreportparser.fusion.table_quality import is_acceptable_table
+                from finreportparser.fusion.table_repair import repair_table_gfm
+
+                repaired = repair_table_gfm(block.text)
+                if not is_acceptable_table(repaired.gfm):
+                    continue
+                sanitized = sanitize_document_text(repaired.gfm)
+                if sanitized:
+                    parts.append(sanitized)
+                    parts.append("\n\n")
                 continue
 
             # Skip blocks already classified as header/footer

@@ -58,6 +58,25 @@ def _empty_column_count(rows: list[list[str]]) -> int:
     return empty
 
 
+def _looks_like_author_card(rows: list[list[str]]) -> bool:
+    """Cover / author-info pseudo-tables (SAC/SFC + long 核心观点 prose)."""
+    blob = "|".join(c for r in rows[:8] for c in r)
+    signals = 0
+    if re.search(r"SFC\s*No\.|SAC\s*No\.", blob, re.I):
+        signals += 2
+    if re.search(r"@[\w.-]+\.(?:com|cn)", blob):
+        signals += 1
+    if "核心观点" in blob:
+        signals += 2
+    if "研究员" in blob and ("SAC" in blob.upper() or "SFC" in blob.upper()):
+        signals += 1
+    # Long prose cells in a "table" → almost always dual-column cover layout
+    long_cells = sum(1 for r in rows for c in r if len(c) >= 40)
+    if long_cells >= 3 and signals >= 1:
+        return True
+    return signals >= 3
+
+
 def score_table(gfm: str) -> float:
     if not gfm or not gfm.strip():
         return 0.0
@@ -72,6 +91,10 @@ def score_table(gfm: str) -> float:
     num_data_rows = len(data_rows)
 
     if num_data_rows < 1 or num_cols < 2:
+        return 0.0
+
+    # Cover author cards must never pass as data tables
+    if _looks_like_author_card([header_row] + data_rows):
         return 0.0
 
     total_cells = 0
@@ -99,6 +122,10 @@ def score_table(gfm: str) -> float:
 
     mean_cell_length = total_text_length / total_cells
     if mean_cell_length > 100:
+        return 0.0
+    # Soft reject: many long prose cells even if mean < 100
+    long_cells = sum(1 for r in data_rows for c in r if len(c) >= 35)
+    if long_cells >= max(3, num_data_rows) and mean_cell_length > 28:
         return 0.0
 
     empty_ratio = empty_cells / total_cells

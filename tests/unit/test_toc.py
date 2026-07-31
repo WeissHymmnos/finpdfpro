@@ -4,8 +4,28 @@ from pathlib import Path
 import fitz
 
 from finreportparser.config import load_config
-from finreportparser.extract.toc import extract_toc
+from finreportparser.extract.toc import extract_toc, filter_toc_entries, is_junk_toc_title
 from finreportparser.pipeline.orchestrator import parse_pdf
+from finreportparser.types import TocEntry
+
+
+def test_junk_toc_titles_filtered():
+    assert is_junk_toc_title("OLE_LINK6")
+    assert is_junk_toc_title("docStart")
+    assert is_junk_toc_title("_Toc12345")
+    assert is_junk_toc_title("  ")
+    assert not is_junk_toc_title("前言：因子投资的逻辑与演进")
+    assert not is_junk_toc_title("Chapter 1")
+
+    entries = [
+        TocEntry(level=1, title="OLE_LINK6", page=8),
+        TocEntry(level=1, title="docStart", page=5),
+        TocEntry(level=1, title="单因子篇：回测全景与结果分析", page=8),
+        TocEntry(level=2, title="YTM 因子", page=9),
+    ]
+    kept = filter_toc_entries(entries)
+    assert len(kept) == 2
+    assert kept[0].title.startswith("单因子")
 
 
 def test_extract_toc_no_bookmarks():
@@ -31,6 +51,8 @@ def test_extract_toc_with_bookmarks():
                 [1, "Chapter 1", 1],
                 [2, "Section 1.1", 1],
                 [3, "Subsection 1.1.1", 2],
+                [1, "OLE_LINK99", 2],  # junk — filtered
+                [1, "docStart", 1],
             ]
         )
         doc.save(str(pdf_path))
@@ -47,6 +69,7 @@ def test_extract_toc_with_bookmarks():
         assert toc[2].level == 3
         assert toc[2].title == "Subsection 1.1.1"
         assert toc[2].page == 2
+        assert all("OLE" not in e.title for e in toc)
 
 
 def test_orchestrator_populates_toc():

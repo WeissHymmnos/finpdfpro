@@ -188,7 +188,11 @@ def _is_tableish(grid: list[list[str]]) -> bool:
     if "电话" in blob and ("传真" in blob or "电子邮件" in blob):
         return False
     # Reject cover / author card tables (SFC/SAC/email + 核心观点)
-    if re.search(r"SFC\s*No\.|SAC\s*No\.|@htsc\.com|核心观点", blob):
+    if re.search(r"SFC\s*No\.|SAC\s*No\.|@[A-Za-z0-9._%+-]+\.[A-Za-z]{2,}|核心观点", blob):
+        return False
+    # Dual-column cover: many long sentence cells with analyst titles
+    long_cells = sum(1 for c in cells if len(c) >= 35)
+    if long_cells >= 3 and ("研究员" in blob or "分析师" in blob):
         return False
     # Reject orphan pure-code fragments without a label row (usually mid-split debris)
     codes = sum(1 for c in cells if re.search(r"\d{6}\.(?:SH|SZ)", c))

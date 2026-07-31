@@ -46,14 +46,23 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
             if not bbox or len(bbox) != 4:
                 continue
 
-            text_lines = []
-            font_sizes = []
+            text_lines: list[str] = []
+            font_sizes: list[float] = []
             for line in block.get("lines", []):
-                for span in line.get("spans", []):
-                    text_lines.append(span.get("text", ""))
-                    font_sizes.append(span.get("size", 0))
+                spans = line.get("spans") or []
+                if not spans:
+                    continue
+                # Preserve line breaks between PDF text lines (was "".join → one blob)
+                line_text = "".join(span.get("text", "") for span in spans).rstrip()
+                if line_text.strip():
+                    text_lines.append(line_text)
+                for span in spans:
+                    try:
+                        font_sizes.append(float(span.get("size") or 0))
+                    except (TypeError, ValueError):
+                        pass
 
-            text = "".join(text_lines).strip()
+            text = "\n".join(text_lines).strip()
             if not text:
                 continue
 
@@ -68,7 +77,13 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
                 )
             )
 
-    blocks.sort(key=lambda b: (round(b.bbox.y0 / 10) * 10 if b.bbox else 0, b.bbox.x0 if b.bbox else 0))
+    # Reading order: top→bottom, left→right with finer y buckets for dual-column covers
+    blocks.sort(
+        key=lambda b: (
+            round((b.bbox.y0 if b.bbox else 0) / 6) * 6,
+            b.bbox.x0 if b.bbox else 0,
+        )
+    )
 
     full_text = "\n".join(b.text for b in blocks if b.text)
     needs_ocr = False
