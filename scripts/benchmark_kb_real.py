@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Real KnowledgeBase broker PDF benchmark for FinReportParser.
 
-Reads a list of real broker PDF paths from `.sisyphus/evidence/kb-pdf-list.txt`,
-runs `parse_pdf` in **fast** mode (CPU-only) on each, collects per-PDF timing
-and extraction stats, and writes a JSON report + human-readable summary.
+Reads a list of real broker PDF paths from ``data/kb/pdf-list.txt``,
+runs ``parse_pdf`` in **fast** mode (CPU-only) on each, collects per-PDF timing
+and extraction stats, and writes a JSON report + human-readable summary under
+``output/bench/``.
 
 This is a production-style smoke benchmark — no ground-truth JSON required.
 
@@ -22,10 +23,10 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LIST_FILE = REPO_ROOT / ".sisyphus" / "evidence" / "kb-pdf-list.txt"
-REPORT_JSON = REPO_ROOT / ".sisyphus" / "evidence" / "kb-benchmark-report.json"
-SUMMARY_TXT = REPO_ROOT / ".sisyphus" / "evidence" / "kb-benchmark-summary.txt"
-OUT_DIR = Path("/tmp/opencode/kb-bench-out")
+LIST_FILE = REPO_ROOT / "data" / "kb" / "pdf-list.txt"
+REPORT_JSON = REPO_ROOT / "output" / "bench" / "kb-benchmark-report.json"
+SUMMARY_TXT = REPO_ROOT / "output" / "bench" / "kb-benchmark-summary.txt"
+OUT_DIR = Path("/tmp/finreportparser/kb-bench-out")
 
 SUCCESS_THRESHOLD = 0.80  # exit 0 if >=80% parse without exception
 
@@ -267,8 +268,8 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=str,
-        default="/tmp/opencode/kb-bench-out",
-        help="Base output directory (default: /tmp/opencode/kb-bench-out)",
+        default="/tmp/finreportparser/kb-bench-out",
+        help="Base output directory (default: /tmp/finreportparser/kb-bench-out)",
     )
     args = parser.parse_args()
 
@@ -311,8 +312,8 @@ def main() -> int:
         report_json_path = REPORT_JSON
         summary_txt_path = SUMMARY_TXT
     else:
-        report_json_path = REPO_ROOT / ".sisyphus" / "evidence" / f"kb-benchmark-{mode}-report.json"
-        summary_txt_path = REPO_ROOT / ".sisyphus" / "evidence" / f"kb-benchmark-{mode}-summary.txt"
+        report_json_path = REPO_ROOT / "output" / "bench" / f"kb-benchmark-{mode}-report.json"
+        summary_txt_path = REPO_ROOT / "output" / "bench" / f"kb-benchmark-{mode}-summary.txt"
 
     report_json_path.parent.mkdir(parents=True, exist_ok=True)
     report_json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

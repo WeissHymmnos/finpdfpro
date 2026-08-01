@@ -1,5 +1,6 @@
 {
-  "pdf": "/Users/weisshymmnos/Documents/reproagent/【转债专题报告】转债量化手册：因子投资实践.pdf",
+  "pdf": "【转债专题报告】转债量化手册：因子投资实践.pdf",
+  "pdf_note": "Local research sample (not shipped in-repo); metrics from docs/bench/out_* only",
   "results": [
     {
       "profile": "lite",
@@ -14,7 +15,7 @@
       "header_footer_disclaimer_standalone": 0,
       "ytm_row_ok": true,
       "ytm_sample": "| YTM | 评级、期限、规模 | 14.17% | 11.99% | -9.16% | 1.17 | 7.24% | 10.11% | 6.90% |",
-      "md": "/var/folders/3p/y1sqnhjd75n83tdg_rqkx2jc0000gn/T/grok-goal-e34262fa538c/implementer/lite_out/【转债专题报告】转债量化手册：因子投资实践/【转债专题报告】转债量化手册：因子投资实践.md",
+      "md": "docs/bench/out_lite/【转债专题报告】转债量化手册：因子投资实践/【转债专题报告】转债量化手册：因子投资实践.md",
       "allow_structure": false,
       "allow_vlm": false,
       "prefer_text_tables": true
@@ -32,7 +33,7 @@
       "header_footer_disclaimer_standalone": 0,
       "ytm_row_ok": true,
       "ytm_sample": "| YTM | 评级、期限、规模 | 14.17% | 11.99% | -9.16% | 1.17 | 7.24% | 10.11% | 6.90% |",
-      "md": "/var/folders/3p/y1sqnhjd75n83tdg_rqkx2jc0000gn/T/grok-goal-e34262fa538c/implementer/balanced_out/【转债专题报告】转债量化手册：因子投资实践/【转债专题报告】转债量化手册：因子投资实践.md",
+      "md": "docs/bench/out_balanced/【转债专题报告】转债量化手册：因子投资实践/【转债专题报告】转债量化手册：因子投资实践.md",
       "allow_structure": true,
       "allow_vlm": false,
       "prefer_text_tables": true

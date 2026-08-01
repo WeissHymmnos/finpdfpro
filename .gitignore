@@ -170,3 +170,19 @@ cython_debug/
 !tests/fixtures/broker/*.pdf
 # Local agent/workbench artifacts (not product source)
 .sisyphus/
+.cursor/
+.claude/
+.codex/
+.grok/
+.aider*
+.continue/
+.windsurf/
+.idea/
+AGENTS.md
+CLAUDE.md
+.cursorrules
+.copilot/
+
+# Bench parse caches (large; keep summary + sample md/json only)
+docs/bench/**/.cache/
+.articles_loop_scratch

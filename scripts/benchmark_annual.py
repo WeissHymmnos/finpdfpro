@@ -27,8 +27,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LIST_FILE = REPO_ROOT / "data" / "annual" / "pdf-list.txt"
 GROUND_TRUTH_FILE = REPO_ROOT / "data" / "annual" / "ground_truth.json"
-EVIDENCE_DIR = REPO_ROOT / ".sisyphus" / "evidence"
-OUT_DIR = Path("/tmp/opencode/annual-bench-out")
+EVIDENCE_DIR = REPO_ROOT / "output" / "bench"
+OUT_DIR = Path("/tmp/finreportparser/annual-bench-out")
 
 SUCCESS_THRESHOLD = 0.80
 VALUE_MATCH_TOLERANCE = 0.05
@@ -416,8 +416,8 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=str,
-        default="/tmp/opencode/annual-bench-out",
-        help="Base output directory (default: /tmp/opencode/annual-bench-out)",
+        default="/tmp/finreportparser/annual-bench-out",
+        help="Base output directory (default: /tmp/finreportparser/annual-bench-out)",
     )
     parser.add_argument(
         "--max-pages",

@@ -1,8 +1,8 @@
 """Broker fixture corpus checks and integration benchmark scoring.
 
 Runs parse_pdf (fast) on tests/fixtures/broker, scores tEDS proxy + metric
-recall against per-PDF ground-truth JSON, and writes
-.sisyphus/evidence/benchmark-report.json.
+recall against per-PDF ground-truth JSON, and writes a report under the
+pytest temp directory.
 """
 
 import json
@@ -179,7 +179,7 @@ def compute_metric_scores(gt_metrics: list, ext_metrics: list) -> tuple[float, f
 
 
 @pytest.fixture(scope="module")
-def benchmark_results(broker_corpus) -> dict:
+def benchmark_results(broker_corpus, tmp_path_factory) -> dict:
     if not broker_corpus:
         pytest.skip("Broker corpus is empty")
 
@@ -225,10 +225,10 @@ def benchmark_results(broker_corpus) -> dict:
         "fixtures": fixtures_data,
     }
 
-    report_path = Path(".sisyphus/evidence/benchmark-report.json")
-    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path = tmp_path_factory.mktemp("benchmark") / "benchmark-report.json"
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
+    report["_report_path"] = str(report_path)
 
     return report
 
@@ -239,7 +239,7 @@ class TestBenchmarkEvaluation:
             pytest.skip("Broker corpus is empty")
 
     def test_benchmark_produces_report(self, benchmark_results):
-        report_path = Path(".sisyphus/evidence/benchmark-report.json")
+        report_path = Path(benchmark_results["_report_path"])
         assert report_path.exists(), "Benchmark report JSON was not written"
         with open(report_path, encoding="utf-8") as f:
             report = json.load(f)
