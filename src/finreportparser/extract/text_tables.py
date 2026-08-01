@@ -186,15 +186,23 @@ def _is_tableish(grid: list[list[str]]) -> bool:
     if len(grid) < 2:
         return False
     cols = [len(r) for r in grid]
-    if max(cols) < 3:
+    max_cols = max(cols)
+    if max_cols < 2:
         return False
     # Majority of rows should have similar width
     from collections import Counter
 
     c = Counter(cols)
     mode_c, hits = c.most_common(1)[0]
-    if mode_c < 3 or hits < max(2, len(grid) // 2):
+    # 3+ columns is the common financial layout; dense 2-col metric tables
+    # (Metric|Value) are allowed when numeric density is high enough.
+    if mode_c < 2 or hits < max(2, len(grid) // 2):
         return False
+    if mode_c < 3 and max_cols < 3:
+        cells_pre = [cell for r in grid for cell in r if cell]
+        num_pre = sum(1 for cell in cells_pre if any(ch.isdigit() for ch in cell))
+        if not cells_pre or num_pre / len(cells_pre) < 0.4:
+            return False
     # Numeric density helps distinguish tables from prose
     cells = [cell for r in grid for cell in r if cell]
     if not cells:

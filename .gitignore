@@ -190,3 +190,6 @@ docs/bench/**/.cache/
 # Local scratch / permission probes
 test_write_perm*
 *_v043.md
+
+# Large generated eval PDFs (regenerate via scripts/generate_eval_corpus.py)
+data/eval_corpus/

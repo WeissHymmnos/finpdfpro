@@ -78,3 +78,12 @@ Expect markdown containing financial table tokens such as `营业收入` / `归�
 - English academic PDF leaderboards
 - Full OCR/VLM quality matrix (optional; see `tests/integration/test_paddle_real.py`)
 - Training or model fine-tuning
+
+## Large corpus (≥200 zh + ≥200 en)
+
+```bash
+uv run python scripts/generate_eval_corpus.py --out data/eval_corpus --zh 200 --en 200
+uv run python scripts/eval_large_corpus.py --corpus data/eval_corpus --profile lite --out output/large_eval --workers 2
+```
+
+Accuracy = `vertical_pass / non_blank` with expects_table ⇒ n_tables≥1. Target ≥99.99%.

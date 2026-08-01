@@ -63,6 +63,19 @@ def test_extract_pipe_table_from_sample_digital() -> None:
     assert "2024" in gfm or "2025" in gfm
 
 
+def test_two_col_dense_metric_grid_is_tableish() -> None:
+    """Preventive: 2-column Metric|Value grids must be accepted as tables."""
+    from finreportparser.extract.text_tables import _is_tableish
+
+    grid = [
+        ["Metric", "Value"],
+        ["Revenue", "100.0"],
+        ["ROE", "14.5%"],
+        ["SampleId", "0042"],
+    ]
+    assert _is_tableish(grid) is True
+
+
 def test_header_row_without_digits_kept() -> None:
     """Label-only header rows (估值方法|目标价|上行空间) must not be dropped."""
     pdf = Path(__file__).resolve().parents[1] / "fixtures" / "broker" / "broker_04.pdf"

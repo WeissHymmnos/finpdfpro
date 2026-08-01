@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0] - 2026-08-01
 
+### Added (large eval)
+
+- `scripts/generate_eval_corpus.py` / `scripts/eval_large_corpus.py` for ≥200 zh+en digital PDFs and vertical_pass accuracy reporting.
+- Integration tests `tests/integration/test_large_corpus.py`.
+
+
 ### Added
 
 - **Vertical evaluation harness** `scripts/eval_vertical.py` + [docs/vertical_eval.md](docs/vertical_eval.md): reproducible offline metrics on digital/broker fixtures (lite/balanced).
