@@ -35,6 +35,10 @@ def classify_page(page: PageResult, images: list[ImageRegion] | None = None) -> 
     if pipe_count > 5 or digit_heavy_lines > 3:
         return PageClass.TABLE_CANDIDATE
 
+    # Explicit TABLE/表 captions even when body is sparse (image tables)
+    if re.search(r"(?i)\btable\s*\d+|表\s*\d+", full_text):
+        return PageClass.TABLE_CANDIDATE
+
     has_precise_chart_keyword = (
         "图表" in full_text.lower()
         or "figure" in full_text.lower()

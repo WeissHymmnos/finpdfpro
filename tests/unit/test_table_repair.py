@@ -264,3 +264,13 @@ def test_prefer_period_header_over_promoted_data_row() -> None:
     assert prefer_challenger_table(good, bad) is False
     assert prefer_challenger_table(bad, good) is True
     assert is_acceptable_table(good)
+
+
+def test_reject_english_prose_as_table() -> None:
+    """Long English sentences mis-aligned into columns must fail the quality gate."""
+    gfm = """| To complete the analysis, we rerun Models | (1) to (3) during the COVID-19 crisis period. It | is important to note that there is no exact |
+| --- | --- | --- |
+| and universal definition for the period of the | crisis. In this paper, the COVID-19 crisis is | defined as January 2020 through December 2020. |
+"""
+    assert score_table(gfm) < 0.42
+    assert not is_acceptable_table(gfm)

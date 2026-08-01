@@ -40,6 +40,11 @@ jobs:
       - name: Lite fixture regression gate
         run: uv run pytest tests/unit/test_lite_e2e.py tests/unit/test_quality_gate.py -q --tb=short
 
+      - name: Vertical Chinese fixture eval
+        run: |
+          uv run python scripts/eval_vertical.py --profiles lite --out ./output/vertical_eval_ci
+          uv run pytest tests/integration/test_vertical_eval.py tests/unit/test_vertical_quality_gates.py -q --tb=short
+
   rust:
     name: Rust core
     runs-on: ubuntu-latest

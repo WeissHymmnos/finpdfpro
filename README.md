@@ -1,10 +1,16 @@
 # FinReportParser
 
-FinReportParser is a CPU-first local Chinese financial research report PDF batch parser. It runs efficiently on standard laptops like a ThinkPad.
+**CPU-first Chinese financial research report PDF parser** — vertical open-source dual-stack for broker/digital PDFs on a laptop.
 
-**License:** [Apache-2.0](LICENSE) · **Python** full stack + **Rust** lite core
+**License:** [Apache-2.0](LICENSE) · **Python** full product + **Rust** lite core · **v0.5.0**
 
-**v0.4.1** is a dual-stack release: Python remains the full-featured product (tables/OCR/VLM hardened with real Paddle verification); Rust ships a **lite** digital-PDF path (text layer → tables → markdown/JSON) with no OCR/GPU deps.
+| Stack | Role |
+| :--- | :--- |
+| **Python** | `lite` / `balanced` / `quality` profiles, text-layer tables, OCR, PP-StructureV3, edge VLM |
+| **Rust** | OCR-free lite path: digital text layer → tables → markdown/JSON |
+
+**Vertical focus:** Chinese digital & broker research PDFs (tables, headers/footers, metrics).  
+**Reproducible eval:** [docs/vertical_eval.md](docs/vertical_eval.md) · `scripts/eval_vertical.py`
 
 ### Python profiles
 
@@ -122,10 +128,25 @@ Models download lazily on first use. Pre-download:
 ./scripts/download_models.sh --dry-run
 ```
 
+## Vertical evaluation (offline fixtures)
+
+Defines what “good” means for this project and runs only the shipped parse path:
+
+```bash
+uv sync --extra dev
+uv run python scripts/eval_vertical.py --profiles lite,balanced --out ./output/vertical_eval
+# → vertical_metrics.json + vertical_summary.md
+uv run pytest tests/integration/test_vertical_eval.py tests/unit/test_vertical_quality_gates.py -q
+```
+
+Details: [docs/vertical_eval.md](docs/vertical_eval.md).
+
 ## Smoke Testing
 
 ```bash
 ./scripts/smoke_real_sample.py
+# CLI on digital fixture
+uv run finreportparser parse tests/fixtures/sample_digital.pdf --profile lite --out ./output/cli_smoke
 ```
 
 ## Usage Examples

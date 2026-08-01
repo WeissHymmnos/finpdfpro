@@ -133,6 +133,25 @@ _TABLE_ROW_KEYWORDS = (
     "DCF",
     "亿元",
     "万元",
+    # English academic finance
+    "Return",
+    "Std",
+    "Mean",
+    "Market",
+    "Ticker",
+    "ETF",
+    "CAPM",
+    "Excess",
+    "Factor",
+    "Alpha",
+    "Beta",
+    "Sharpe",
+    "t-stat",
+    "p-value",
+    "Panel",
+    "Intercept",
+    "Decile",
+    "Volatility",
 )
 
 
@@ -146,13 +165,19 @@ def _row_looks_tabular(row: list[_Word]) -> bool:
         return False
     cells = [w.text for w in row]
     row_text = "".join(cells)
+    # Long English prose lines often contain years / R2 / p-values — do not
+    # treat a single long sentence as a table row just because it has digits.
+    if len(cells) >= 12 and sum(len(c) for c in cells) >= 60:
+        digit_tokens = sum(1 for c in cells if any(ch.isdigit() for ch in c))
+        if digit_tokens / max(1, len(cells)) < 0.35:
+            return False
     if any(ch.isdigit() for ch in row_text):
         return True
     if any(k in row_text for k in _TABLE_ROW_KEYWORDS):
         return True
     # Short multi-cell header-like rows (no sentence punctuation)
     if len(cells) >= 3 and all(len(c) <= 16 for c in cells):
-        if not any(("。" in c or "；" in c or "：" in c or "，" in c) for c in cells):
+        if not any(("。" in c or "；" in c or "：" in c or "，" in c or "." in c) for c in cells):
             return True
     return False
 
@@ -176,6 +201,10 @@ def _is_tableish(grid: list[list[str]]) -> bool:
         return False
     numish = sum(1 for c in cells if any(ch.isdigit() for ch in c))
     if numish / len(cells) < 0.25:
+        return False
+    # Reject grids whose cells are mostly long English sentences
+    long_spacey = sum(1 for c in cells if len(c) >= 28 and c.count(" ") >= 4)
+    if long_spacey >= max(2, len(cells) // 3):
         return False
     blob = "".join(cells[:40])
     # Reject pure chart-legend residue
@@ -237,6 +266,10 @@ def _looks_like_dual_chart_region(region: list[list[_Word]]) -> bool:
 
 def _maybe_split_region_x(region: list[list[_Word]], min_gap: float = 40.0) -> list[list[list[_Word]]]:
     """Split dual side-by-side *chart* panels only (not code lists / factor tables)."""
+    # Academic dual regression panels (Intercept | Intercept) become garbage if split
+    blob = _region_blob(region)
+    if "Intercept" in blob and ("Panel" in blob or "r1" in blob or "R2" in blob):
+        return [region]
     if not _looks_like_dual_chart_region(region):
         return [region]
     words = [w for row in region for w in row]
@@ -383,6 +416,13 @@ def extract_tables_from_page(
                     ):
                         grid = grid[1:]
                         continue
+                    # Journal running headers / author lines
+                    if re.search(
+                        r"(?i)(pacific-basin|finance journal|ieee access|et al\.|science ?direct|elsevier)",
+                        head,
+                    ) and not re.search(r"(?i)(return|market|mean|std|panel|table \d)", head):
+                        grid = grid[1:]
+                        continue
                     break
                 if not _is_tableish(grid):
                     continue
@@ -404,4 +444,59 @@ def extract_tables_from_page(
     # Always try pipe-text fallback (catches digital PDFs with embedded ``|``)
     if not extracts:
         extracts.extend(_extract_pipe_text_tables(page))
+
+    # PyMuPDF lattice/stream tables (IEEE / image-adjacent digital tables)
+    extracts.extend(_extract_pymupdf_find_tables(page))
+    return extracts
+
+
+def _extract_pymupdf_find_tables(page: fitz.Page) -> list[TableExtract]:
+    """Use PyMuPDF's table finder when word-gap clustering misses wired tables."""
+    extracts: list[TableExtract] = []
+    try:
+        finder = page.find_tables()
+    except Exception:
+        return extracts
+    if not finder:
+        return extracts
+    try:
+        tables = list(finder.tables)
+    except Exception:
+        return extracts
+    for tab in tables:
+        try:
+            raw = tab.extract()
+        except Exception:
+            continue
+        if not raw or len(raw) < 2:
+            continue
+        grid: list[list[str]] = []
+        for row in raw:
+            if not row:
+                continue
+            cells = [("" if c is None else str(c).strip()) for c in row]
+            if any(cells):
+                grid.append(cells)
+        if len(grid) < 2:
+            continue
+        if not _is_tableish(grid):
+            # still accept dense numeric grids with 2+ cols
+            cols = max(len(r) for r in grid)
+            if cols < 2:
+                continue
+            cells = [c for r in grid for c in r if c]
+            numish = sum(1 for c in cells if any(ch.isdigit() for ch in c))
+            if not cells or numish / len(cells) < 0.3:
+                continue
+        gfm = _rows_to_gfm(grid)
+        if not gfm:
+            continue
+        bbox = None
+        try:
+            b = tab.bbox  # type: ignore[attr-defined]
+            if b and len(b) == 4:
+                bbox = BBox(x0=float(b[0]), y0=float(b[1]), x1=float(b[2]), y1=float(b[3]))
+        except Exception:
+            bbox = None
+        extracts.append(TableExtract(gfm=gfm, bbox=bbox, html=None))
     return extracts

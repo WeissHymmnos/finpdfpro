@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-08-01
+
+### Added
+
+- **Vertical evaluation harness** `scripts/eval_vertical.py` + [docs/vertical_eval.md](docs/vertical_eval.md): reproducible offline metrics on digital/broker fixtures (lite/balanced).
+- Integration `tests/integration/test_vertical_eval.py` and unit gates `tests/unit/test_vertical_quality_gates.py` (dual-panel junk reject, TABLE caption routing, broker table integrity).
+- Stronger table quality gates for English dual-panel Intercept debris; English metric names / YoY snippets; PyMuPDF `find_tables` text-layer fallback; same-page table dedup and per-page table cap.
+- English digital pages no longer false-positive `needs_ocr` solely from low CJK ratio (was skipping all text-layer tables).
+
+### Changed
+
+- Package version **0.5.0** — vertical OSS flagship surface (eval docs, dual-stack story, CI vertical gate).
+- `is_acceptable_table` score floor raised to **0.42** to drop marginal dual-panel scraps.
+- README: install / profiles / vertical eval / CLI smoke aligned with shipped behavior.
+
+### Fixed
+
+- Text-layer tables skipped on pure English pages (`needs_ocr` misuse).
+- Dual-panel academic Intercept/Panel r1 junk tables accepted as high-score GFM.
+- Structure vs text-layer table selection prefers clearer period headers (earlier 0.4.x).
+
 ## [0.4.1] - 2026-07-30
 
 ### Added

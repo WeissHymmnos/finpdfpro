@@ -1,4 +1,5 @@
 import logging
+import re
 from pathlib import Path
 
 from finreportparser.batch.cache import (
@@ -255,8 +256,14 @@ def parse_pdf(
                     return accepted
 
                 # --- Zero-load path: text-layer tables (digital PDFs) ---
+                # Still try when needs_ocr if the page has substantial text (English
+                # papers used to be mis-flagged needs_ocr and skipped tables entirely).
                 text_table_ok = False
-                if getattr(config, "prefer_text_tables", True) and not page_result.needs_ocr:
+                text_chars_page = sum(len((b.text or "").strip()) for b in page_result.blocks)
+                run_text_tables = getattr(config, "prefer_text_tables", True) and (
+                    not page_result.needs_ocr or text_chars_page >= 40
+                )
+                if run_text_tables:
                     try:
                         from finreportparser.extract.text_tables import (
                             extract_tables_from_page,
@@ -472,6 +479,8 @@ def parse_pdf(
 
     for page in pages:
         kept: list = []
+        table_candidates: list = []
+        seen_table_sigs: set[str] = set()
         for block in page.blocks:
             if block.type == BlockType.TABLE and block.text:
                 repaired = repair_table_gfm(block.text)
@@ -479,16 +488,33 @@ def parse_pdf(
                 meta = dict(block.metadata or {})
                 if repaired.repaired:
                     meta["table_repair_actions"] = repaired.actions
-                meta["table_score"] = score_table(block.text)
+                sc = score_table(block.text)
+                meta["table_score"] = sc
                 block.metadata = meta
                 if not is_acceptable_table(block.text):
                     logger.debug(
                         "Dropping low-quality table on page %d score=%.2f",
                         page.page_num,
-                        meta["table_score"],
+                        sc,
                     )
                     continue
-            kept.append(block)
+                # Dedup near-identical tables on the same page (dual-panel echo)
+                sig = re.sub(r"\s+", "", block.text)[:240]
+                if sig in seen_table_sigs:
+                    logger.debug("Dropping duplicate table on page %d", page.page_num)
+                    continue
+                seen_table_sigs.add(sig)
+                table_candidates.append(block)
+            else:
+                kept.append(block)
+        # When a page has many weak tables, keep top-scoring ones (noise control)
+        if len(table_candidates) > 6:
+            table_candidates.sort(
+                key=lambda b: float((b.metadata or {}).get("table_score") or 0.0),
+                reverse=True,
+            )
+            table_candidates = table_candidates[:6]
+        kept.extend(table_candidates)
         page.blocks = kept
     recognizer = None
     if config.formula_backend in ("pix2text", "auto"):

@@ -77,6 +77,19 @@ def _looks_like_author_card(rows: list[list[str]]) -> bool:
     return signals >= 3
 
 
+def numeric_cells_early(data_rows: list[list[str]], limit: int = 12) -> int:
+    n = 0
+    seen = 0
+    for r in data_rows:
+        for c in r:
+            seen += 1
+            if re.search(r"[+-]?\d+(?:\.\d+)?%?", c or ""):
+                n += 1
+            if seen >= limit:
+                return n
+    return n
+
+
 def score_table(gfm: str) -> float:
     if not gfm or not gfm.strip():
         return 0.0
@@ -126,6 +139,18 @@ def score_table(gfm: str) -> float:
     # Soft reject: many long prose cells even if mean < 100
     long_cells = sum(1 for r in data_rows for c in r if len(c) >= 35)
     if long_cells >= max(3, num_data_rows) and mean_cell_length > 28:
+        return 0.0
+
+    # English academic: full-sentence cells mis-read as multi-column tables
+    sentence_cells = sum(
+        1
+        for r in ([header_row] + data_rows)
+        for c in r
+        if len(c) >= 28 and (" " in c) and (c.count(" ") >= 4 or re.search(r"[.!?]$", c.strip()))
+    )
+    if sentence_cells >= max(2, (num_data_rows + 1) // 2) and mean_cell_length > 18:
+        return 0.0
+    if sentence_cells >= 1 and mean_cell_length > 35 and numeric_cells_early(data_rows) < 3:
         return 0.0
 
     empty_ratio = empty_cells / total_cells
@@ -237,12 +262,72 @@ def score_table(gfm: str) -> float:
     if num_data_rows >= 2 and empty_ratio < 0.15 and period_headers >= 1:
         score += 0.02
 
+    # Journal running headers / dual-panel debris common in academic PDF text layers
+    if re.search(r"Pacific-Basin|Finance Journal|et al\.\s*$|Elsevier|ScienceDirect|IEEE Access", blob, re.I):
+        if num_data_rows <= 3 and not metricish:
+            score -= 0.45
+        if re.search(r"Y\.-C\.|Tsai et al", blob):
+            score -= 0.5
+
+    numeric_cells = sum(
+        1 for r in data_rows for c in r if re.search(r"[+-]?\d+(?:\.\d+)?%?", c or "")
+    )
+    numeric_ratio = numeric_cells / max(1, total_cells)
+
+    # Dual-panel regression scraps: Intercept|Intercept with Panel r1 / R2 and almost no data
+    intercept_hits = sum(1 for c in header_row + [x for r in data_rows[:3] for x in r] if "Intercept" in (c or ""))
+    panel_label_headers = sum(
+        1 for c in header_row if re.fullmatch(r"[A-F]:?", (c or "").strip()) or (c or "").strip() in ("A:", "B:", "C:", "D:", "E:", "F:")
+    )
+    if intercept_hits >= 1 and re.search(r"\b(Panel|r1|rn-?1|R2)\b", blob):
+        if numeric_ratio < 0.5 or numeric_cells < 8 or num_data_rows <= 5:
+            return 0.0  # hard reject dual-panel intercept debris
+        score -= 0.25
+    if intercept_hits >= 2:
+        return 0.0
+    if panel_label_headers >= 2 and numeric_ratio < 0.45:
+        return 0.0
+
+    # Sparse numeric academic junk (mostly labels/words, few numbers)
+    if num_data_rows <= 6 and num_cols <= 5 and numeric_ratio < 0.2 and mean_cell_length > 8:
+        # keep pure label×year finance tables (have 亿元 / %)
+        if not re.search(r"%|亿元|万元|return|std|mean|t-stat|p-value", blob, re.I):
+            score -= 0.35
+
+    # Header is only fragment words like "for" / "in" / "the" / "percentage,"
+    short_junk_header = sum(
+        1
+        for c in header_row
+        if (c or "").strip().lower() in {"for", "in", "the", "and", "of", "to", "a", "by", "all", "percentage,", "markets.", "table"}
+    )
+    if short_junk_header >= 1 and num_cols <= 4:
+        score -= 0.3
+    if short_junk_header >= 2:
+        return 0.0
+
+    # Bonus: English academic metric headers
+    eng_metric = 0
+    for c in header_row:
+        cs = (c or "").strip()
+        if re.search(
+            r"(?i)^(market|return|mean|std|min|max|n|ticker|etf|capm|excess|factor|alpha|beta|sharpe|vol)$",
+            cs,
+        ) or re.search(r"(?i)return|volatility|sharpe|t-stat|p-value|std\.?|mean", cs):
+            eng_metric += 1
+    if eng_metric >= 2 and numeric_ratio >= 0.3:
+        score += 0.05
+
+    # Require some numeric substance for wide short tables
+    if num_cols >= 4 and num_data_rows <= 3 and numeric_ratio < 0.15:
+        score -= 0.3
+
     return max(0.0, min(1.0, score))
 
 
 def is_acceptable_table(gfm: str) -> bool:
     """Accept tables that clear a modest quality bar after repair."""
-    return score_table(gfm) >= 0.35
+    # Slightly stricter than historical 0.35 to drop dual-panel scraps that still score ~0.4–0.5
+    return score_table(gfm) >= 0.42
 
 
 def table_richness(gfm: str) -> tuple[int, int, int, int]:

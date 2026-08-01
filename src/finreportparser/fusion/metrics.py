@@ -35,6 +35,18 @@ METRIC_NAMES = [
     r"滚动市盈率",
     r"PE(?:_TTM)?",
     r"TTM",
+    # English research / filings (Articles corpus)
+    r"Revenue",
+    r"Net\s+Income",
+    r"Net\s+Profit",
+    r"Operating\s+Income",
+    r"Gross\s+Margin",
+    r"Net\s+Margin",
+    r"EPS",
+    r"ROA",
+    r"Sharpe(?:\s+Ratio)?",
+    r"Max(?:imum)?\s+Drawdown",
+    r"Annual(?:ized)?\s+Return",
 ]
 
 METRIC_PATTERN = re.compile(
@@ -45,6 +57,13 @@ METRIC_PATTERN = re.compile(
     r"([+-]?\d+(?:\.\d+)?)\s*(?:(?:-|~|至)\s*(?:(?:¥|￥|RMB|CNY|USD|\$)\s*)?[+-]?\d+(?:\.\d+)?\s*)?"
     r"(亿元|万元|万|元|%)?",
     re.IGNORECASE,
+)
+
+
+_EN_YOY_PATTERN = re.compile(
+    r"(?i)\b(revenue|net\s+income|net\s+profit|operating\s+income|eps|roe|roa)\b"
+    r"[^\n]{0,40}?(?:of\s+)?([+-]?\d+(?:\.\d+)?)\s*(%|billion|million|bn|mn|m|b)?"
+    r"[^\n]{0,30}?(?:yoy|year[- ]over[- ]year|y/y)",
 )
 
 
@@ -128,6 +147,26 @@ def extract_metrics(text: str, page_num: int | None = None) -> list[MetricItem]:
                 raw_value=match.group(0),
                 yoy=yoy,
                 qoq=qoq,
+                page_num=page_num,
+            )
+        )
+    # English YoY-style snippets common in research PDFs
+    for match in _EN_YOY_PATTERN.finditer(text or ""):
+        raw_name = match.group(1)
+        try:
+            value = float(match.group(2))
+        except (TypeError, ValueError):
+            continue
+        unit = match.group(3)
+        metrics.append(
+            MetricItem(
+                name=canonicalize(raw_name),
+                raw_name=raw_name,
+                value=value,
+                unit=unit if unit and unit != "%" else (unit or None),
+                raw_value=match.group(0),
+                yoy=value if unit == "%" else None,
+                qoq=None,
                 page_num=page_num,
             )
         )
