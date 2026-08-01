@@ -201,7 +201,7 @@ def _is_tableish(grid: list[list[str]]) -> bool:
     if mode_c < 3 and max_cols < 3:
         cells_pre = [cell for r in grid for cell in r if cell]
         num_pre = sum(1 for cell in cells_pre if any(ch.isdigit() for ch in cell))
-        if not cells_pre or num_pre / len(cells_pre) < 0.4:
+        if not cells_pre or num_pre / len(cells_pre) < 0.35:
             return False
     # Numeric density helps distinguish tables from prose
     cells = [cell for r in grid for cell in r if cell]
