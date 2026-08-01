@@ -89,9 +89,7 @@ def test_noise_chart_filter():
             title="logo",
             description="x",
             data_points=[],
-            classification=ChartClassification(
-                chart_type=ChartType.OTHER, confidence=0.1, source="vlm"
-            ),
+            classification=ChartClassification(chart_type=ChartType.OTHER, confidence=0.1, source="vlm"),
         )
     )
     assert not _is_noise_chart(

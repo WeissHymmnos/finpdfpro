@@ -13,9 +13,7 @@ def render_markdown(doc: DocumentResult) -> str:
         # Only emit a directory when we have real human titles (≥2 entries
         # or a single meaningful Chinese/English title).
         useful = [e for e in toc if e.title and len(e.title.strip()) >= 2]
-        if len(useful) >= 2 or (
-            len(useful) == 1 and any("\u4e00" <= ch <= "\u9fff" for ch in useful[0].title)
-        ):
+        if len(useful) >= 2 or (len(useful) == 1 and any("\u4e00" <= ch <= "\u9fff" for ch in useful[0].title)):
             parts.append("## 目录\n\n")
             for entry in useful:
                 indent = "  " * max(0, int(entry.level) - 1)

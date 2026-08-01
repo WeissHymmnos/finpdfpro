@@ -188,4 +188,3 @@ def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
                             break
 
     return pages
-

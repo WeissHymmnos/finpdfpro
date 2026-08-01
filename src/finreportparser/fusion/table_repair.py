@@ -585,11 +585,7 @@ def repair_data_row_merges(row: list[str], target_cols: int) -> list[str]:
     if "" in cells:
         nonempty = [c for c in cells if c != ""]
         empty_n = len(cells) - len(nonempty)
-        if (
-            empty_n <= 2
-            and len(nonempty) == target_cols
-            and any(any(ch.isdigit() for ch in c) for c in nonempty)
-        ):
+        if empty_n <= 2 and len(nonempty) == target_cols and any(any(ch.isdigit() for ch in c) for c in nonempty):
             cells = nonempty
 
     return _pad_or_trim(cells, target_cols)

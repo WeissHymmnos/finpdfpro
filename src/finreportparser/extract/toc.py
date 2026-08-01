@@ -80,9 +80,7 @@ def extract_toc(pdf_path: str | Path) -> list[TocEntry]:
                 # doc.get_toc() returns [[level, title, page], ...]
                 if len(item) >= 3:
                     level, title, page = item[0], item[1], item[2]
-                    entries.append(
-                        TocEntry(level=int(level), title=str(title), page=int(page))
-                    )
+                    entries.append(TocEntry(level=int(level), title=str(title), page=int(page)))
             cleaned = filter_toc_entries(entries)
             if len(cleaned) < len(entries):
                 logger.debug(

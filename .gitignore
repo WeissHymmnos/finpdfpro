@@ -186,3 +186,7 @@ CLAUDE.md
 # Bench parse caches (large; keep summary + sample md/json only)
 docs/bench/**/.cache/
 .articles_loop_scratch
+
+# Local scratch / permission probes
+test_write_perm*
+*_v043.md

@@ -493,8 +493,8 @@ def _extract_pymupdf_find_tables(page: fitz.Page) -> list[TableExtract]:
             continue
         bbox = None
         try:
-            b = tab.bbox  # type: ignore[attr-defined]
-            if b and len(b) == 4:
+            b = getattr(tab, "bbox", None)
+            if b is not None and len(b) == 4:
                 bbox = BBox(x0=float(b[0]), y0=float(b[1]), x1=float(b[2]), y1=float(b[3]))
         except Exception:
             bbox = None

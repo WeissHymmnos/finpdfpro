@@ -47,13 +47,20 @@ class SmolVlmProvider:
             from transformers import AutoProcessor
 
             # transformers ≥5: Vision2Seq renamed; prefer SmolVLM / ImageTextToText
+            _AutoVLM: Any
             try:
-                from transformers import AutoModelForImageTextToText as _AutoVLM
+                from transformers import AutoModelForImageTextToText
+
+                _AutoVLM = AutoModelForImageTextToText
             except ImportError:  # pragma: no cover
                 try:
-                    from transformers import AutoModelForVision2Seq as _AutoVLM
+                    from transformers import AutoModelForVision2Seq  # type: ignore[attr-defined]
+
+                    _AutoVLM = AutoModelForVision2Seq
                 except ImportError:
-                    from transformers import SmolVLMForConditionalGeneration as _AutoVLM
+                    from transformers import SmolVLMForConditionalGeneration
+
+                    _AutoVLM = SmolVLMForConditionalGeneration
 
             logger.info("Loading edge VLM: %s", self.model_id)
             self._processor = AutoProcessor.from_pretrained(self.model_id)

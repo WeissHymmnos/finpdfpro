@@ -134,9 +134,9 @@ class PaddleStructureExtractor(BaseTableExtractor):
 
         # PaddleOCR ≥3: PPStructureV3 only (legacy PPStructure removed)
         try:
-            from paddleocr import PPStructureV3  # type: ignore
+            from paddleocr import PPStructureV3
         except ImportError:
-            PPStructureV3 = None  # type: ignore
+            PPStructureV3 = None
 
         if PPStructureV3 is not None:
             try:
@@ -159,7 +159,7 @@ class PaddleStructureExtractor(BaseTableExtractor):
 
         # Legacy PaddleOCR 2.x
         try:
-            from paddleocr import PPStructure  # type: ignore
+            from paddleocr import PPStructure
         except ImportError as e:
             raise ImportError(install_hint) from e
 

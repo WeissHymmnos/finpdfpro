@@ -143,9 +143,7 @@ def merge_page_content(
     # Prefer OCR when scanned / empty, or text layer is a stub while OCR is rich
     # (image-heavy pages with partial text extract).
     use_ocr = bool(ocr_blocks) and (
-        needs_ocr
-        or text_chars == 0
-        or (text_chars < 15 and ocr_chars >= max(25, text_chars * 3))
+        needs_ocr or text_chars == 0 or (text_chars < 15 and ocr_chars >= max(25, text_chars * 3))
     )
 
     if use_ocr:

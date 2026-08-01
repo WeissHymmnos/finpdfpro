@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Sequence
+from collections.abc import Sequence
 
 from finreportparser.fusion.table_repair import header_looks_glued
 
@@ -269,15 +269,15 @@ def score_table(gfm: str) -> float:
         if re.search(r"Y\.-C\.|Tsai et al", blob):
             score -= 0.5
 
-    numeric_cells = sum(
-        1 for r in data_rows for c in r if re.search(r"[+-]?\d+(?:\.\d+)?%?", c or "")
-    )
+    numeric_cells = sum(1 for r in data_rows for c in r if re.search(r"[+-]?\d+(?:\.\d+)?%?", c or ""))
     numeric_ratio = numeric_cells / max(1, total_cells)
 
     # Dual-panel regression scraps: Intercept|Intercept with Panel r1 / R2 and almost no data
-    intercept_hits = sum(1 for c in header_row + [x for r in data_rows[:3] for x in r] if "Intercept" in (c or ""))
+    early_cells = header_row + [x for r in data_rows[:3] for x in r]
+    intercept_hits = sum(1 for c in early_cells if "Intercept" in (c or ""))
+    _panel_labels = {"A:", "B:", "C:", "D:", "E:", "F:"}
     panel_label_headers = sum(
-        1 for c in header_row if re.fullmatch(r"[A-F]:?", (c or "").strip()) or (c or "").strip() in ("A:", "B:", "C:", "D:", "E:", "F:")
+        1 for c in header_row if re.fullmatch(r"[A-F]:?", (c or "").strip()) or (c or "").strip() in _panel_labels
     )
     if intercept_hits >= 1 and re.search(r"\b(Panel|r1|rn-?1|R2)\b", blob):
         if numeric_ratio < 0.5 or numeric_cells < 8 or num_data_rows <= 5:
@@ -295,11 +295,21 @@ def score_table(gfm: str) -> float:
             score -= 0.35
 
     # Header is only fragment words like "for" / "in" / "the" / "percentage,"
-    short_junk_header = sum(
-        1
-        for c in header_row
-        if (c or "").strip().lower() in {"for", "in", "the", "and", "of", "to", "a", "by", "all", "percentage,", "markets.", "table"}
-    )
+    _junk_hdr = {
+        "for",
+        "in",
+        "the",
+        "and",
+        "of",
+        "to",
+        "a",
+        "by",
+        "all",
+        "percentage,",
+        "markets.",
+        "table",
+    }
+    short_junk_header = sum(1 for c in header_row if (c or "").strip().lower() in _junk_hdr)
     if short_junk_header >= 1 and num_cols <= 4:
         score -= 0.3
     if short_junk_header >= 2:
