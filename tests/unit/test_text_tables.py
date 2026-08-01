@@ -11,9 +11,10 @@ from finreportparser.fusion.table_repair import repair_table_gfm
 
 
 def _sample_pdf() -> Path:
+    """Optional large local research PDF for manual/e2e table checks."""
     candidates = [
-        Path.home() / "Documents/reproagent/【转债专题报告】转债量化手册：因子投资实践.pdf",
         Path.home() / "Documents/finpdfpro/【转债专题报告】转债量化手册：因子投资实践.pdf",
+        Path(__file__).resolve().parents[2] / "【转债专题报告】转债量化手册：因子投资实践.pdf",
     ]
     for p in candidates:
         if p.is_file():

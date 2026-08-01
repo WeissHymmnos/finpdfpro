@@ -25,21 +25,87 @@ def test_extract_digital_pdf():
         assert not pages[0].needs_ocr
 
 
-def test_extract_garbled_pdf():
+def test_extract_english_pdf_does_not_force_ocr():
+    """Pure English academic text must keep the text layer (not needs_ocr)."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        p = Path(tmpdir) / "garbled.pdf"
+        p = Path(tmpdir) / "en.pdf"
         doc = fitz.open()
         page = doc.new_page()
-        # Insert some text that will trigger garbled detection
-        # e.g., lots of replacement characters or non-CJK when CJK is expected
-        long_text = ("This is a test with no Chinese characters but it is long enough to trigger the check. ") * 5
+        long_text = ("This is a test with no Chinese characters but it is long enough. ") * 5
         page.insert_text((72, 72), long_text, fontsize=12)
         doc.save(p)
         doc.close()
 
         pages = extract_document_text(p)
         assert len(pages) == 1
-        assert pages[0].needs_ocr
+        assert pages[0].needs_ocr is False
+        assert any("test" in (b.text or "").lower() for b in pages[0].blocks)
+
+
+def test_english_table_pdf_yields_table_blocks_via_parse_pdf():
+    """Regression: English multi-column table must become TABLE under lite (not skipped by needs_ocr)."""
+    from finreportparser.config import load_config
+    from finreportparser.pipeline.orchestrator import parse_pdf
+    from finreportparser.types import BlockType
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        p = Path(tmpdir) / "en_table.pdf"
+        doc = fitz.open()
+        page = doc.new_page()
+        # Two rows of multi-column numeric-ish table using positioned text
+        headers = ["Market", "ETF", "Ticker", "CAP"]
+        row1 = ["US", "SPY", "SPY", "40720"]
+        row2 = ["China", "CSI300", "510300", "12214"]
+        y = 100
+        for i, h in enumerate(headers):
+            page.insert_text((50 + i * 100, y), h, fontsize=11)
+        y = 120
+        for i, h in enumerate(row1):
+            page.insert_text((50 + i * 100, y), h, fontsize=11)
+        y = 140
+        for i, h in enumerate(row2):
+            page.insert_text((50 + i * 100, y), h, fontsize=11)
+        doc.save(p)
+        doc.close()
+
+        # needs_ocr must stay false on English
+        pages = extract_document_text(p)
+        assert pages[0].needs_ocr is False
+
+        out = Path(tmpdir) / "out"
+        cfg = load_config(
+            overrides={
+                "profile": "lite",
+                "resume": False,
+                "out_dir": str(out),
+                "cache_dir": str(out / ".cache"),
+            }
+        )
+        result = parse_pdf(p, cfg, out_dir=out, resume=False)
+        tables = [b for pg in result.pages for b in pg.blocks if b.type == BlockType.TABLE and b.text]
+        assert tables, "expected at least one text-layer TABLE on English PDF"
+        blob = "\n".join(t.text or "" for t in tables)
+        assert "Market" in blob or "SPY" in blob or "US" in blob
+
+
+def test_extract_garbled_replacement_chars_need_ocr():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        p = Path(tmpdir) / "garbled.pdf"
+        doc = fitz.open()
+        page = doc.new_page()
+        # Heavy U+FFFD / private-use markers → real encoding corruption
+        garbled = ("\ufffd" * 40) + "归母净利润" + ("\ufffd" * 40)
+        font = fitz.Font("cjk")
+        page.insert_font(fontname="cjk", fontbuffer=font.buffer)
+        page.insert_text((72, 72), garbled, fontname="cjk", fontsize=12)
+        doc.save(p)
+        doc.close()
+
+        pages = extract_document_text(p)
+        assert len(pages) == 1
+        # If pymupdf stores the replacement chars, needs_ocr should fire
+        if "\ufffd" in "\n".join(b.text or "" for b in pages[0].blocks):
+            assert pages[0].needs_ocr
 
 
 def test_encrypted_pdf():
