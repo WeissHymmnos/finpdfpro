@@ -23,6 +23,33 @@
 Also: classify-first charts, table repair, optional header/footer strip
 (`--no-strip-headers-footers` to keep), shared engines.
 
+### Benchmark Snapshot / Benchmark 快照
+
+The parser is not just fast on toy examples; it has been pushed through
+large-scale document and layout stress tests:
+
+解析器不只是在玩具样例上跑得快，也经受了大规模文档与复杂版式压力测试：
+
+| Benchmark / 基准 | FinReportParser | Baseline / reference / 基线与参考 |
+| :--- | ---: | ---: |
+| **olmOCR-Bench overall / 总分** | **54.32%** | PyMuPDF 16.57% · Marker 6.61% |
+| **Large corpus, document accuracy / 大语料逐文档准确率** | **100% (407/407)** | 200 Chinese + 200 English PDFs / 中英文各 200 份 |
+| **Large corpus, mean token recall / 平均 token 召回率** | **1.00** | 0 crashes · 0 failed documents / 0 崩溃 · 0 失败文档 |
+
+That is **+27.49 percentage points** over the initial olmOCR-Bench baseline,
+roughly **3.3x PyMuPDF** and **8.2x Marker** on the same evaluation suite.
+The large-corpus score is strict per-document token matching, not merely
+“the process did not crash”; table-bearing documents must also emit a table.
+See the [benchmark breakdown](docs/bench/olmocr_bench_stage_summary.md) and
+[large-corpus report](docs/bench/large_eval_summary.md) for methodology and
+reproduction commands.
+
+相对初始 olmOCR-Bench 基线提升 **27.49 个百分点**，在同一评测套件上约为
+**PyMuPDF 的 3.3 倍**、**Marker 的 8.2 倍**。大语料结果采用严格的逐文档
+token 匹配，而不是只看“进程没有崩溃”；包含表格的文档还必须输出表格。
+详见 [benchmark 分项结果](docs/bench/olmocr_bench_stage_summary.md) 与
+[大语料报告](docs/bench/large_eval_summary.md)。
+
 **Ideas from MinerU / Marker (not vendored code):** staged pipeline,
 `--parse-method auto|txt|ocr`, multi-column `--reading-order columns`,
 JSON `content_list` + optional `table_backend=mineru` CLI adapter. See
@@ -233,6 +260,31 @@ Use the CLI flag form **`max-quality`** (hyphen), not `max_quality`.
 `paddle_vl` needs no cloud API or llama-server. `smolvlm` and `llama-server` degrade gracefully if missing.
 
 ## Benchmarks
+
+### Headline results / 核心结果
+
+The current quality work is measured on two complementary tracks:
+
+当前质量工作由两条互补评测线衡量：
+
+- **Layout and extraction stress:** `olmOCR-Bench` overall **54.32%**, up from
+  **26.83%** initially, with especially strong header/footer filtering at
+  **92.06%** and table handling at **52.70%**.
+- **Vertical production gate:** **407/407** non-exempt documents pass strict
+  token-level checks on a 400-document Chinese/English corpus, with zero
+  crashes and mean token recall **1.00**.
+
+- **版式与抽取压力测试：** `olmOCR-Bench` 总分 **54.32%**，初始基线为
+  **26.83%**；页眉页脚过滤达到 **92.06%**，表格处理达到 **52.70%**。
+- **垂直生产门禁：** 在 400 份中英文文档语料上，**407/407** 份非豁免文档
+  通过严格 token 检查，0 崩溃，平均 token 召回率 **1.00**。
+
+The olmOCR-Bench score is a macro average across seven test files; the large
+corpus score is per-document ground-truth matching. They measure different
+failure modes and should not be conflated.
+
+olmOCR-Bench 分数是 7 个测试文件的宏平均；大语料分数是逐文档 ground-truth
+匹配结果。两者衡量不同类型的失败模式，不能混为一谈。
 
 ### Strategy / KB corpus
 
