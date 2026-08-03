@@ -4,7 +4,7 @@
 
 ## 1. 目标与硬约束
 
-提升 FinReportParser 在 **olmOCR-Bench**（512 个单元测试，7 个 jsonl 文件）上的表现，在 `max_quality` 与 `balanced` 模式下大幅超越 PyMuPDF 与 Marker 基线，同时维持 CPU/RAM 低开销。
+提升 FinReportParser 在 **olmOCR-Bench**（512 个单元测试，7 个 jsonl 文件）上的表现，在 `max_quality` 与 `balanced` 模式下大幅超越 PyMuPDF，同时维持 CPU/RAM 低开销。Marker 仅作为待补全的可选参考。
 
 - **性能硬约束**：不做全页重型 VLM 推理；Pix2Text 仅针对公式与扫描页；OCR 仅对必要图表与无框表格。
 - **禁用 minerU**：用户明确禁用，系统内置轻量 PaddleOCR / PP-Structure / Pix2Text 实现。
@@ -21,7 +21,8 @@
 
 ## 3. 基线与历次迭代数据
 
-**初始基线 overall = 26.83%**（finreportparser），pymupdf = 16.57%，marker = 6.61%。
+**初始基线 overall = 26.83%**（finreportparser），PyMuPDF = 16.57%。
+Marker 本地候选输出不完整（仅 20/512 份文档），因此不作为可比基线报告。
 
 - **第 1 轮**：43.68% (+16.85%) — 表格数字清空修复与页眉页脚激进过滤
 - **第 2 轮**：46.82% (+19.99%) — 扫描件空文本层 OCR 触发与文本表保留
@@ -36,7 +37,8 @@
 执行 `scripts/olmocr_bench_parse.py` (`--profile max_quality`) + `scripts/olmocr_bench_score.py` 得到最新评分：
 
 - **overall = 54.32%**（相比初始基线 26.83% 提升 **+27.49** 个百分点！）
-- **压倒性优势**：**finreportparser (54.32%) vs pymupdf (16.57%) vs marker (6.61%)**。
+- **明显优势**：**finreportparser (54.32%) vs PyMuPDF (16.57%)**。
+  Marker 因候选集不完整（20/512）暂不纳入横向比较。
 
 ### 按测试 JSONL 细分对比
 
