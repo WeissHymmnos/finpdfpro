@@ -78,6 +78,25 @@ def parse(
         "--image-max-edge",
         help="Maximum edge length for rendered page images (512–1024).",
     ),
+    strip_headers_footers: bool | None = typer.Option(
+        None,
+        "--strip-headers-footers/--no-strip-headers-footers",
+        help=(
+            "Drop detected page headers/footers (geometry, patterns, cross-page "
+            "repeats) and residual lines in markdown. Default: config "
+            "(usually true). Use --no-strip-headers-footers to keep them."
+        ),
+    ),
+    parse_method: str | None = typer.Option(
+        None,
+        "--parse-method",
+        help="MinerU-style method: auto | txt | ocr (default: config auto).",
+    ),
+    reading_order: str | None = typer.Option(
+        None,
+        "--reading-order",
+        help="Block order: simple | columns (Marker/MinerU multi-col; default columns).",
+    ),
 ) -> None:
     """Parse a single PDF file into markdown and JSON."""
     from finreportparser.config import load_config
@@ -112,6 +131,12 @@ def parse(
         overrides["formula_backend"] = formula_backend
     if image_max_edge is not None:
         overrides["image_max_edge"] = image_max_edge
+    if strip_headers_footers is not None:
+        overrides["strip_headers_footers"] = strip_headers_footers
+    if parse_method is not None:
+        overrides["parse_method"] = parse_method
+    if reading_order is not None:
+        overrides["reading_order"] = reading_order
 
     try:
         config = load_config(overrides=overrides)
@@ -151,6 +176,14 @@ def batch(
     mode: str = typer.Option("balanced", "--mode", help="Quality mode."),
     out: str | None = typer.Option(None, "--out", help="Output directory."),
     resume: bool = typer.Option(True, "--resume/--no-resume", help="Resume from cache."),
+    strip_headers_footers: bool | None = typer.Option(
+        None,
+        "--strip-headers-footers/--no-strip-headers-footers",
+        help=(
+            "Drop detected page headers/footers. Default: config (usually true). "
+            "Use --no-strip-headers-footers to keep them."
+        ),
+    ),
 ) -> None:
     """Parse all PDFs in a directory."""
     dir_path = Path(directory)
@@ -164,6 +197,8 @@ def batch(
     overrides: dict = {"mode": mode, "resume": resume}
     if out is not None:
         overrides["out_dir"] = out
+    if strip_headers_footers is not None:
+        overrides["strip_headers_footers"] = strip_headers_footers
 
     try:
         config = load_config(overrides=overrides)

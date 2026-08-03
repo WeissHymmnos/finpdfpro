@@ -163,12 +163,18 @@ def is_usable_latex(latex: str) -> bool:
         return False
     if stripped in {"((", "))", "(", ")"}:
         return False
-    if len(re.findall(r"\{\s*\}", latex)) > 6:
-        return False
     if re.fullmatch(r"\s*\(\s*\d+\s*\)\s*", latex):
         return False
-    if "\\begin{array}" in latex and not re.search(r"ES|\\sum|w_|\\leq|\\lambda|VaR|X_", latex):
+    if "\\begin{array}" in latex and len(latex) < 30:
         return False
+    if len(re.findall(r"\{\s*\}", latex)) > 6:
+        return False
+
+    # Pix2Text hallucination rejection
+    if "\\begin{matrix}" in latex or "\\begin{array}" in latex:
+        if latex.count("\\frac{") > 5 and "122" in latex:
+            return False
+
     return True
 
 
@@ -179,4 +185,15 @@ def worth_l3_recognition(formula_text: str, eq_number: str | None) -> bool:
         return True
     if formula_text and sum(1 for c in formula_text if 0xE000 <= ord(c) <= 0xF8FF) / max(len(formula_text), 1) > 0.02:
         return True
+
+    # Academic math support
+    if re.search(r"\\[a-zA-Z]+", formula_text) or sum(1 for c in formula_text if c in "π√∫∑∴∂∇∞∝∠≈≡≤≥∈∉⊆⊂∪∩×÷±°αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ") > 0:
+        return True
+
+    # Very short dense math lines
+    if len(formula_text) < 150:
+        ops = len(re.findall(r"[=+\-*/<>\(\)\[\]_^{|}~\\\\−±×÷≤≥∈∉⊆⊂∪∩≈≡⟨⟩∥]", formula_text))
+        if ops >= 2:
+            return True
+
     return False

@@ -12,6 +12,24 @@ def test_load_config_default():
     assert config.vlm_backend == "none"
     assert config.image_max_edge == 640
     assert config.prefer_text_tables is True
+    assert config.strip_headers_footers is True
+
+
+def test_strip_headers_footers_override():
+    on = load_config(overrides={"strip_headers_footers": True})
+    off = load_config(overrides={"strip_headers_footers": False})
+    assert on.strip_headers_footers is True
+    assert off.strip_headers_footers is False
+
+
+def test_mineru_marker_style_options():
+    cfg = load_config()
+    assert cfg.parse_method == "auto"
+    assert cfg.reading_order == "columns"
+    assert cfg.emit_content_list is True
+    ocr = load_config(overrides={"parse_method": "ocr", "reading_order": "simple"})
+    assert ocr.parse_method == "ocr"
+    assert ocr.reading_order == "simple"
 
 
 def test_load_config_fast():

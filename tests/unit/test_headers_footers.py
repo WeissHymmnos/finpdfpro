@@ -46,6 +46,11 @@ def test_geometry_top_band() -> None:
             ),
             PageBlock(
                 type=BlockType.TEXT,
+                text="【评测样例】财务摘要报告第0001号",
+                bbox=BBox(x0=50, y0=20, x1=400, y1=45),
+            ),
+            PageBlock(
+                type=BlockType.TEXT,
                 text="这是正文第一段，内容比较长，不应该被删掉。",
                 bbox=BBox(x0=50, y0=200, x1=600, y1=280),
             ),
@@ -59,6 +64,10 @@ def test_geometry_top_band() -> None:
     filtered = filter_document_headers_footers([page])[0]
     texts = [b.text for b in filtered.blocks]
     assert any("正文第一段" in (t or "") for t in texts)
+    # Document titles in the top band must be kept (per-doc sample ids live there)
+    assert any(t and "第0001号" in t for t in texts)
+    # Bare short stubs may still be stripped
+    assert not any(t == "页眉部门" for t in texts)
     assert not any(t and "免责声明" in t for t in texts)
 
 

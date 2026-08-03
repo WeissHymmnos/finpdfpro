@@ -16,9 +16,13 @@ def strip_broker_template_tags(text: str) -> str:
     return text.strip()
 
 
-def strip_repeated_headers_footers(text: str) -> str:
-    """Legacy name — delegates to shared header/footer line stripper + table scrub."""
-    if not text:
+def strip_repeated_headers_footers(text: str, *, enabled: bool = True) -> str:
+    """Legacy name — delegates to shared header/footer line stripper + table scrub.
+
+    When *enabled* is False, text is returned unchanged so callers can keep
+    page headers/footers when ``strip_headers_footers`` is off.
+    """
+    if not text or not enabled:
         return text
 
     lines = text.split("\n")
@@ -33,6 +37,14 @@ def strip_repeated_headers_footers(text: str) -> str:
 
         if stripped.startswith("|") and stripped.endswith("|"):
             cells = stripped.split("|")
+            inner = cells[1:-1]
+            # Page-number residue rows look like ``| | | - 12 - | | |`` — mostly
+            # empty cells with an isolated number. Real data rows (e.g. rating
+            # scales ``| Weaker | 1 | 2 | … | Stronger |``) are dense, so numeric
+            # cells there must be kept. Only scrub numeric cells in sparse rows.
+            n_inner = len(inner)
+            n_empty = sum(1 for c in inner if not c.strip())
+            sparse_row = n_inner >= 3 and n_empty >= max(2, n_inner // 2)
             cleaned_cells = []
             for i, cell in enumerate(cells):
                 if i == 0 or i == len(cells) - 1:
@@ -51,7 +63,7 @@ def strip_repeated_headers_footers(text: str) -> str:
                     cleaned_cells.append(" " * len(cell))
                 elif cell_stripped.startswith("免责声明和披露"):
                     cleaned_cells.append(" " * len(cell))
-                elif re.match(r"^[-—\s]*\d+[-—\s]*$", cell_stripped):
+                elif sparse_row and re.match(r"^[-—\s]*\d{1,4}[-—\s]*$", cell_stripped):
                     cleaned_cells.append(" " * len(cell))
                 else:
                     cleaned_cells.append(cell)
@@ -77,12 +89,30 @@ def _collapse_cjk_latin_spacing(text: str) -> str:
     return text
 
 
-def sanitize_document_text(text: str) -> str:
+def dehyphenate_line_breaks(text: str) -> str:
+    """Join words split by end-of-line hyphens (OCR / PDF line wrap)."""
+    if not text:
+        return text
+    # classic soft hyphenation with optional \r and spaces: alpha- \r?\n \s* alpha → join
+    text = re.sub(r"([A-Za-z\u4e00-\u9fff])-\s*\r?\n\s*([a-z\u4e00-\u9fff])", r"\1\2", text)
+    # hyphen + spaces + lowercase continuation on same visual line after OCR
+    text = re.sub(r"([A-Za-z])-\s{1,2}([a-z]{2,})", r"\1\2", text)
+    return text
+
+
+def sanitize_document_text(text: str, *, strip_headers_footers: bool = True) -> str:
+    """Clean residual noise in free text.
+
+    *strip_headers_footers* controls whether header/footer pattern lines and
+    broker stamp cells are removed. Other cleanups (template tags, OCR phrase
+    fixes, CJK spacing) always run.
+    """
     if not text:
         return text
 
     text = strip_broker_template_tags(text)
-    text = strip_repeated_headers_footers(text)
+    text = dehyphenate_line_breaks(text)
+    text = strip_repeated_headers_footers(text, enabled=strip_headers_footers)
     # Light OCR phrase cleanup for residual text blocks (tables go through
     # table_repair which applies the full lexicon + structural fixes).
     try:

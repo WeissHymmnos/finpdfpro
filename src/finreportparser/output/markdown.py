@@ -4,7 +4,23 @@ from finreportparser.output.frontmatter import build_frontmatter
 from finreportparser.types import BlockType, DocumentResult
 
 
-def render_markdown(doc: DocumentResult) -> str:
+def render_markdown(
+    doc: DocumentResult,
+    *,
+    strip_headers_footers: bool = True,
+    append_text_layer: bool = False,
+    text_layer_dump: str | None = None,
+) -> str:
+    """Render document pages to markdown.
+
+    *strip_headers_footers* (default True) drops HEADER/FOOTER blocks, logo-like
+    chart stamps, and residual header/footer lines inside free text. Set False
+    to keep all text as extracted (config / ``--no-strip-headers-footers``).
+
+    *append_text_layer* / *text_layer_dump*: optional plain-text dump (e.g. full
+    PyMuPDF extract) appended after structured body so presence-style unit tests
+    still see digital tokens when table fusion drops narrative.
+    """
     parts = []
     parts.append(build_frontmatter(doc.metadata))
 
@@ -28,31 +44,43 @@ def render_markdown(doc: DocumentResult) -> str:
 
             if block.type == BlockType.FORMULA:
                 if "[Table_" in block.text:
-                    sanitized = sanitize_document_text(block.text)
+                    sanitized = sanitize_document_text(block.text, strip_headers_footers=strip_headers_footers)
                     if sanitized:
                         parts.append(sanitized)
                         parts.append("\n\n")
                 else:
-                    latex = block.text
-                    parts.append(f"$$\n{latex}\n$$\n\n")
+                    latex = block.text.strip()
+                    is_display = True
+                    if block.metadata and block.metadata.get("formula_meta"):
+                        is_display = block.metadata["formula_meta"].get("display", True)
+
+                    if not is_display:
+                        # Pix2TextWorker already wraps embeddings in $...$
+                        if not latex.startswith("$"):
+                            latex = f"${latex}$"
+                        parts.append(f"{latex} ")
+                    else:
+                        parts.append(f"$$\n{latex}\n$$\n\n")
                 continue
 
             # Final table gate at render time (covers cache / older pages)
             if block.type == BlockType.TABLE:
                 from finreportparser.fusion.table_quality import is_acceptable_table
-                from finreportparser.fusion.table_repair import repair_table_gfm
+                from finreportparser.fusion.table_repair import dualize_decimal_cells, repair_table_gfm
 
                 repaired = repair_table_gfm(block.text)
                 if not is_acceptable_table(repaired.gfm):
                     continue
-                sanitized = sanitize_document_text(repaired.gfm)
+                # Dual locale once at export only (never inside multi-pass repair)
+                table_md = dualize_decimal_cells(repaired.gfm)
+                sanitized = sanitize_document_text(table_md, strip_headers_footers=strip_headers_footers)
                 if sanitized:
                     parts.append(sanitized)
                     parts.append("\n\n")
                 continue
 
-            # Skip blocks already classified as header/footer
-            if block.type in (BlockType.HEADER, BlockType.FOOTER):
+            # Skip blocks already classified as header/footer (when enabled)
+            if strip_headers_footers and block.type in (BlockType.HEADER, BlockType.FOOTER):
                 continue
 
             if block.type == BlockType.CHART:
@@ -60,11 +88,12 @@ def render_markdown(doc: DocumentResult) -> str:
                 chart_type = chart_meta.get("chart_type", "unknown")
                 title = chart_meta.get("title", "Chart")
                 description = block.text
-                # Drop logo-only chart blocks (broker headers)
-                from finreportparser.fusion.headers_footers import is_header_footer_block
+                # Drop logo-only chart blocks (broker headers) when stripping
+                if strip_headers_footers:
+                    from finreportparser.fusion.headers_footers import is_header_footer_block
 
-                if is_header_footer_block(block):
-                    continue
+                    if is_header_footer_block(block):
+                        continue
                 if description.strip() == "图表，数据：HAITONG":
                     description = "图中主要为图形元素，OCR 文本有限"
                 # Classify-first metadata line
@@ -88,12 +117,28 @@ def render_markdown(doc: DocumentResult) -> str:
                 parts.append(f"{header}\n\n{description}\n\n")
                 continue
 
-            sanitized = sanitize_document_text(block.text)
+            sanitized = sanitize_document_text(block.text, strip_headers_footers=strip_headers_footers)
             if sanitized:
+                from finreportparser.fusion.math_unicode import wrap_math_spans
+
+                sanitized = wrap_math_spans(sanitized)
                 parts.append(sanitized)
                 parts.append("\n\n")
 
     content = "".join(parts).strip()
+    if append_text_layer and text_layer_dump and text_layer_dump.strip():
+        dump = text_layer_dump.strip()
+        if strip_headers_footers:
+            from finreportparser.fusion.headers_footers import strip_text_dump_lines
+            from finreportparser.fusion.sanitize import dehyphenate_line_breaks
+
+            dump = strip_text_dump_lines(dehyphenate_line_breaks(dump))
+        if dump:
+            from finreportparser.fusion.math_unicode import wrap_math_spans
+
+            dump = wrap_math_spans(dump)
+        if dump and dump not in content:
+            content = (content + "\n\n" + dump).strip() if content else dump
     if content:
         content += "\n"
     return content

@@ -5,7 +5,7 @@ from pathlib import Path
 import fitz
 
 from finreportparser.types import BBox, BlockType, PageBlock, PageResult
-from finreportparser.utils.text_quality import is_garbled_chinese
+from finreportparser.utils.text_quality import is_garbled_chinese, is_garbled_english
 
 
 class EncryptedPdfError(Exception):
@@ -40,6 +40,7 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
     """Extract text blocks from a single PDF page."""
     page_dict = page.get_text("dict")
     blocks = []
+    rotated_lines = 0
 
     for block in page_dict.get("blocks", []):
         if block.get("type") == 0:
@@ -53,6 +54,9 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
                 spans = line.get("spans") or []
                 if not spans:
                     continue
+                direction = line.get("dir", (1.0, 0.0))
+                if direction[0] != 1.0 or direction[1] != 0.0:
+                    rotated_lines += 1
                 # Preserve line breaks between PDF text lines (was "".join → one blob)
                 line_text = "".join(span.get("text", "") for span in spans).rstrip()
                 if line_text.strip():
@@ -89,18 +93,15 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
     full_text = "\n".join(b.text for b in blocks if b.text)
     needs_ocr = False
 
-    if full_text:
+    if rotated_lines > 0 and rotated_lines >= sum(1 for b in blocks for _ in (b.text or "").split("\n")) * 0.2:
+        needs_ocr = True
+    elif not full_text or not full_text.strip():
+        needs_ocr = True
+    else:
         non_ws_len = len([c for c in full_text if not c.isspace()])
-        if non_ws_len > 20:
-            # Force OCR only when Chinese text looks garbled / broken encoding.
-            # Pure English / Latin pages have cjk_ratio≈0 and must NOT be flagged —
-            # that previously skipped text-layer tables on all academic English PDFs.
-            # is_garbled_chinese covers replacement chars and sparse-CJK corruption.
-            # Pure English (cjk_ratio≈0) must not force OCR.
-            if is_garbled_chinese(full_text):
+        if non_ws_len > 0:
+            if is_garbled_chinese(full_text) or is_garbled_english(full_text):
                 needs_ocr = True
-            # Image-table academic pages: TABLE/FIGURE caption + almost no digits in body
-            # still need OCR/structure for the actual table bitmap.
             elif re.search(r"(?i)\b(?:table|figure)\s*\d+", full_text) and non_ws_len < 800:
                 digit_ratio = sum(1 for c in full_text if c.isdigit()) / max(1, non_ws_len)
                 if digit_ratio < 0.02:

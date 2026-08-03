@@ -1,0 +1,24 @@
+{
+  "schema": "finreportparser.large_eval.v2",
+  "comparison": "per_document_ground_truth_token_match",
+  "summary": {
+    "profile": "lite",
+    "comparison": "per_document_ground_truth_token_match",
+    "total_rows": 408,
+    "total": 407,
+    "pass": 407,
+    "fail": 0,
+    "crashes": 0,
+    "accuracy": 1.0,
+    "accuracy_pct": 100.0,
+    "mean_token_recall": 1.0,
+    "formula": "407/407",
+    "meets_9999": true,
+    "zh_total": 206,
+    "zh_pass": 206,
+    "en_total": 201,
+    "en_pass": 201,
+    "fail_names": []
+  },
+  "note": "Per-document scores in per_document_scores.csv (scratch). Full run: profile lite, 200 zh + 200 en synthetic + fixtures."
+}

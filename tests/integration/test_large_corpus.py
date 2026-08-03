@@ -72,10 +72,9 @@ def test_synthetic_zh_en_parse_tables_via_shipped_path(gen_mod, tmp_path: Path) 
             assert n_tables >= 1, f"{pdf.name} expected table"
 
 
-def test_large_eval_runner_smoke(gen_mod, eval_mod, tmp_path: Path) -> None:
+def test_large_eval_runner_smoke_per_document_gold(gen_mod, eval_mod, tmp_path: Path) -> None:
     corpus = tmp_path / "corpus"
     gen_mod.generate(corpus, zh=2, en=2)
-    # Limit to generated only by rewriting manifest without fixtures for speed
     import json
 
     man = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
@@ -83,7 +82,14 @@ def test_large_eval_runner_smoke(gen_mod, eval_mod, tmp_path: Path) -> None:
     (corpus / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
     report = eval_mod.run_eval(corpus, profile="lite", out_dir=tmp_path / "eval", workers=1)
     s = report["summary"]
+    assert s["comparison"] == "per_document_ground_truth_token_match"
     assert s["crashes"] == 0
     assert s["fail"] == 0
     assert s["total"] >= 4
     assert s["accuracy"] >= 0.9999
+    for r in report["results"]:
+        if r.get("exempt"):
+            continue
+        assert r.get("doc_match") is True
+        assert float(r.get("token_recall") or 0) >= 1.0
+        assert Path(r["path"]).is_file()

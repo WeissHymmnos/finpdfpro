@@ -10,6 +10,33 @@ This document describes the system architecture and design decisions for FinRepo
 | `crates/finreportparser/` | Rust | **Lite core**: digital text layer → page blocks → GFM repair → md/json CLI |
 | `tests/fixtures/` | Shared | Regression PDFs used by both stacks |
 
+## Design borrowed from MinerU / Marker
+
+We do **not** vendor MinerU or Marker code (license/size). We integrate their
+**architectural ideas** into the native Apache-2.0 pipeline:
+
+| Idea | Source | Our module |
+| :--- | :--- | :--- |
+| `auto \| txt \| ocr` method | MinerU CLI `-m` | `pipeline/method_select.py`, config `parse_method` |
+| Multi-stage pipeline + backends | MinerU pipeline / VLM | `pipeline/stages.py`; `table_backend` paddle\|mineru |
+| Multi-column reading order | Marker / MinerU layout sort | `pipeline/reading_order.py`, config `reading_order` |
+| Flat `content_list` intermediate | MinerU `content_list.json` | `pipeline/content_list.py` → `DocumentResult.content_list` |
+| Optional heavy table engine | MinerU subprocess | `ocr/mineru_backend.py` (CLI adapter only) |
+| Coarse route then fine extract | MinerU2.5 / Marker stages | `page_router` then text tables → OCR → structure → VLM |
+
+```text
+method_select → text_layer → layout_route → tables_text
+    → ocr? → tables_structure? → vlm_charts? → reading_order
+    → postprocess (HF strip, repair) → emit (md/json/content_list)
+```
+
+CLI:
+
+```bash
+uv run finreportparser parse report.pdf --parse-method auto --reading-order columns
+uv run finreportparser parse scan.pdf --parse-method ocr --table-backend mineru
+```
+
 The Rust binary is `finreportparser-rs`. It does **not** call into Python; both stacks share fixture expectations (page markers, non-empty text/tables), not byte-identical markdown.
 
 ## Process Topology

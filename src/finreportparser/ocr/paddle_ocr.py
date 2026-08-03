@@ -225,8 +225,6 @@ class PaddleOcrEngine(OcrEngine):
         else:
             img_input = image
 
-        # Prefer predict() (3.x); fall back to ocr() (2.x / deprecated 3.x).
-        result = None
         if hasattr(self._engine, "predict"):
             try:
                 result = self._engine.predict(img_input)

@@ -279,3 +279,26 @@ def test_reject_english_prose_as_table() -> None:
     )
     assert score_table(gfm) < 0.42
     assert not is_acceptable_table(gfm)
+
+
+def test_dual_decimal_locale_in_cells() -> None:
+    from finreportparser.fusion.table_repair import dualize_decimal_cells, repair_table_gfm
+
+    gfm = "| metric | value |\n| --- | --- |\n| rate | 57.1% |\n| other | 12.3% |"
+    # Dual is export-only (not inside multi-pass repair)
+    repaired = repair_table_gfm(gfm).gfm
+    assert "57,1%" not in repaired
+    dual = dualize_decimal_cells(repaired)
+    assert "57.1%" in dual
+    assert "57,1%" in dual
+    # Multi-pass repair on clean (non-dual) GFM must stay stable
+    r2 = repair_table_gfm(repaired)
+    r3 = repair_table_gfm(r2.gfm)
+    for g in (repaired, r2.gfm, r3.gfm):
+        line = next(ln for ln in g.splitlines() if "57.1%" in ln)
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        assert "57.1%" in cells
+        assert "1%" not in cells
+        assert "57" not in cells
+    # Dual is idempotent
+    assert dualize_decimal_cells(dual) == dual

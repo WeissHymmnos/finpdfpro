@@ -88,12 +88,14 @@ class BBox(BaseModel):
 class TableExtract(BaseModel):
     gfm: str
     bbox: BBox | None = None
+    type: str = "text"
     html: str | None = None
 
 
 class PageBlock(BaseModel):
     type: BlockType
     bbox: BBox | None = None
+    type: str = "text"
     text: str | None = None
     confidence: float | None = None
     metadata: dict[str, Any] | None = None
@@ -101,6 +103,7 @@ class PageBlock(BaseModel):
 
 class TableBlock(BaseModel):
     bbox: BBox | None = None
+    type: str = "text"
     markdown: str
     confidence: float | None = None
     backend: TableBackend | None = None
@@ -117,6 +120,7 @@ class ImageRegion(BaseModel):
 
 class ChartMeta(BaseModel):
     bbox: BBox | None = None
+    type: str = "text"
     chart_type: str | None = None
     description: str
     title: str | None = None
@@ -127,6 +131,7 @@ class ChartMeta(BaseModel):
 
 class MermaidBlock(BaseModel):
     bbox: BBox | None = None
+    type: str = "text"
     code: str
     fallback_text: str | None = None
 
@@ -191,3 +196,7 @@ class DocumentResult(BaseModel):
     mermaid: list[MermaidBlock] = Field(default_factory=list)
     toc: list[TocEntry] = Field(default_factory=list)
     quality: dict[str, Any] | None = None
+    # MinerU-inspired flat reading-order list for RAG / secondary tools
+    content_list: list[dict[str, Any]] = Field(default_factory=list)
+    # Optional pipeline stage trace (method_select, reading_order, …)
+    pipeline: dict[str, Any] | None = None

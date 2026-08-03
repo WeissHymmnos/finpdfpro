@@ -17,7 +17,7 @@ def mock_shutil_which():
 
 def test_mineru_init_missing_binary():
     with patch("finreportparser.ocr.mineru_backend.shutil.which", return_value=None):
-        with pytest.raises(RuntimeError, match="MinerU \\(magic-pdf\\) is not installed"):
+        with pytest.raises(RuntimeError, match="MinerU is not installed|magic-pdf|not in PATH"):
             MinerUTableExtractor()
 
 

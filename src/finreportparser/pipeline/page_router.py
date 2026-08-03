@@ -25,7 +25,7 @@ def classify_page(page: PageResult, images: list[ImageRegion] | None = None) -> 
     if not has_text and not has_images:
         return PageClass.BLANK
 
-    if (page.needs_ocr and has_images) or (not has_text and has_images):
+    if page.needs_ocr or (not has_text and has_images):
         return PageClass.SCANNED
 
     lines = full_text.split("\n")
@@ -103,7 +103,4 @@ def route_page(
                 run_ocr = True
         if page_class in (PageClass.TABLE_CANDIDATE, PageClass.MIXED):
             run_structure = True
-        if page_class in (PageClass.CHART_CANDIDATE, PageClass.MIXED):
-            run_vlm = True
-
     return RouteDecision(run_ocr=run_ocr, run_structure=run_structure, run_vlm=run_vlm, page_class=page_class)

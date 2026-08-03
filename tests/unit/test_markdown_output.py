@@ -48,6 +48,22 @@ def test_render_skips_header_footer():
     assert "正文内容" in md
 
 
+def test_render_keeps_header_footer_when_disabled():
+    md = render_markdown(
+        _doc(
+            [
+                PageBlock(type=BlockType.HEADER, text="固收研究"),
+                PageBlock(type=BlockType.FOOTER, text="第1页 共10页"),
+                PageBlock(type=BlockType.TEXT, text="正文内容"),
+            ]
+        ),
+        strip_headers_footers=False,
+    )
+    assert "固收研究" in md
+    assert "第1页" in md
+    assert "正文内容" in md
+
+
 def test_render_formula_block():
     md = render_markdown(_doc([PageBlock(type=BlockType.FORMULA, text="ES_i = \\sum w_i")]))
     assert "$$" in md

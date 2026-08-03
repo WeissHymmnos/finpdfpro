@@ -16,5 +16,12 @@ allow_structure: true
 structure_only_if_text_weak: true
 allow_ocr: true
 allow_vlm: false
+# Drop headers/footers (geometry + patterns + repeats). CLI: --no-strip-headers-footers
 strip_headers_footers: true
 text_table_min_score: 0.45
+# MinerU-style: auto | txt | ocr
+parse_method: auto
+# Marker/MinerU-style multi-column reading order: simple | columns
+reading_order: columns
+# Emit flat content_list (MinerU content_list.json style) in JSON
+emit_content_list: true

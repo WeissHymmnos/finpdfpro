@@ -73,6 +73,31 @@ uv run finreportparser parse tests/fixtures/sample_digital.pdf \
 
 Expect markdown containing financial table tokens such as `营业收入` / `归母` / year headers.
 
+## Large corpus (per-document ground truth)
+
+For scale (≥200 Chinese + ≥200 English), accuracy is measured **document by document**
+against each PDF’s gold tokens — not crash/table-presence alone.
+
+```bash
+# Build corpus with sidecar .gold.json per PDF
+uv run python scripts/generate_eval_corpus.py --out ./data/eval_corpus --zh 200 --en 200
+
+# Parse each PDF via load_config + parse_pdf; compare output text to gold
+uv run python scripts/eval_large_corpus.py \
+  --corpus ./data/eval_corpus --profile lite --out ./output/large_eval
+```
+
+| File | Content |
+| :--- | :--- |
+| `per_document_scores.csv` | One row per article: `doc_match`, `token_recall`, misses |
+| `large_eval_metrics.json` | Aggregate accuracy + fail names |
+| `large_eval_summary.md` | Human summary |
+
+**Pass rule (strict):** every `required_tokens` entry appears in the parse blob
+(whitespace-normalized), and `must_have_table` implies ≥1 table block.
+
+See `docs/bench/large_eval_summary.md` for the latest offline run numbers.
+
 ## Non-goals of this eval
 
 - English academic PDF leaderboards

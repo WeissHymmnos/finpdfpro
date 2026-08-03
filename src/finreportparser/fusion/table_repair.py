@@ -102,6 +102,8 @@ def apply_ocr_phrase_fixes(text: str) -> str:
     out = re.sub(r"规模模+", "规模", out)
     # Numeric punctuation OCR: 1,16 → 1.16 when it looks like a ratio
     out = re.sub(r"\b(\d),(\d{2})\b", r"\1.\2", out)
+    # GenBank accession number OCR: 0Q453597 -> DQ453597
+    out = re.sub(r"\b0Q(\d{6})\b", r"DQ\1", out)
     return out
 
 
@@ -407,6 +409,23 @@ def _pad_or_trim(row: list[str], n: int) -> list[str]:
     return row + [""] * (n - len(row))
 
 
+# Number token: optional sign, digits, optional . or , fraction, optional %.
+_NUM_TOKEN_RE = re.compile(r"[+-]?\d+(?:[.,]\d+)?%?")
+# Locale dual annotation produced by dualize_decimal_cells (export-only).
+_LOCALE_DUAL_RE = re.compile(r"^([+-]?\d+)([.,])(\d+)(%?)\s+\1([.,])\3\4$")
+
+
+def _is_locale_dual_cell(cell: str) -> bool:
+    """True for dual-locale cells like ``14.09% 14,09%`` (same digits, both seps)."""
+    m = _LOCALE_DUAL_RE.fullmatch((cell or "").strip())
+    return bool(m and m.group(2) != m.group(5))
+
+
+def _is_single_numeric_token(cell: str) -> bool:
+    """Single US/EU decimal number (``1.17``, ``14,09%``) — never expand."""
+    return bool(re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?%?", (cell or "").strip()))
+
+
 def _split_merged_numeric_cell(cell: str) -> list[str] | None:
     """Split glued numeric cells into two values.
 
@@ -414,18 +433,26 @@ def _split_merged_numeric_cell(cell: str) -> list[str] | None:
       - ``13.41% -17.69%`` (space-separated)
       - ``7.24%10.11%`` (no separator, common OCR glue)
       - ``8.08%12.83%``
+
+    Does **not** split locale dual annotations or single EU-comma decimals.
     """
     cell = cell.strip()
-    # two percentages/numbers separated by space
+    if _is_locale_dual_cell(cell) or _is_single_numeric_token(cell):
+        return None
+    # two percentages/numbers separated by space (US or EU fraction)
     m = re.match(
-        r"^([+-]?\d+(?:\.\d+)?%?)\s+([+-]?\d+(?:\.\d+)?%?)$",
+        r"^([+-]?\d+(?:[.,]\d+)?%?)\s+([+-]?\d+(?:[.,]\d+)?%?)$",
         cell,
     )
-    if m:
-        return [m.group(1), m.group(2)]
+    if m and not _is_locale_dual_cell(cell):
+        # Reject dual-locale pair (same magnitude, different sep)
+        a, b = m.group(1), m.group(2)
+        if _is_locale_dual_cell(f"{a} {b}"):
+            return None
+        return [a, b]
     # glued percentages without separator
     m = re.match(
-        r"^([+-]?\d+(?:\.\d+)?%)([+-]?\d+(?:\.\d+)?%)$",
+        r"^([+-]?\d+(?:[.,]\d+)?%)([+-]?\d+(?:[.,]\d+)?%)$",
         cell,
     )
     if m:
@@ -437,23 +464,33 @@ def _split_all_numbers(cell: str) -> list[str] | None:
     """Split a cell into all numeric tokens if ≥2 numbers present.
 
     Also handles benchmark placeholders: ``0.31 0.18 -`` / ``- -10.29% -0.97%``.
+
+    Multi-pass safe: never expands locale dual cells (``14.09% 14,09%``) or
+    single European-style decimals (``14,09%``).
     """
     cell = (cell or "").strip()
     if not cell:
         return None
-    parts = re.findall(r"[+-]?\d+(?:\.\d+)?%?", cell)
-    if len(parts) >= 2 and "".join(parts) == re.sub(r"[\s,，、;/|]+", "", cell):
+    if _is_locale_dual_cell(cell) or _is_single_numeric_token(cell):
+        return None
+    parts = _NUM_TOKEN_RE.findall(cell)
+    # Compact cell by dropping only whitespace/list seps — keep decimal commas
+    # inside numbers so EU singles cannot be "reassembled" from two int parts.
+    compact = re.sub(r"[\s，、;/|]+", "", cell)
+    if len(parts) >= 2 and "".join(parts) == compact:
         return parts
     # also allow separators between numbers
-    if len(parts) >= 2 and re.fullmatch(r"[+-]?\d+(?:\.\d+)?%?(?:\s+[+-]?\d+(?:\.\d+)?%?)+", cell):
+    if len(parts) >= 2 and re.fullmatch(
+        r"[+-]?\d+(?:[.,]\d+)?%?(?:\s+[+-]?\d+(?:[.,]\d+)?%?)+",
+        cell,
+    ):
         return parts
     # Numbers + lone "-" placeholders (中证转债 / 沪深300 benchmark rows)
-    mixed = re.findall(r"[+-]?\d+(?:\.\d+)?%?|(?<![\d.])-(?![\d.])", cell)
+    mixed = re.findall(r"[+-]?\d+(?:[.,]\d+)?%?|(?<![\d.,])-(?![\d.,])", cell)
     if len(mixed) >= 2:
-        compact = re.sub(r"[\s,，、;/|]+", "", cell)
         joined = "".join(mixed)
         if joined == compact or re.fullmatch(
-            r"(?:[+-]?\d+(?:\.\d+)?%?|-|\s)+",
+            r"(?:[+-]?\d+(?:[.,]\d+)?%?|-|\s)+",
             cell,
         ):
             return mixed
@@ -800,5 +837,58 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
         actions.append("final_phrase_fix")
         new_gfm = final
 
+    # NOTE: dual_decimal_locale is intentionally NOT applied here.
+    # repair_table_gfm may run multiple times (accept → second-pass → markdown).
+    # Dual annotations use a space-separated EU form that phrase-fix converts
+    # back to ``.`` and then re-expands into duplicate columns. Apply dual once
+    # at final export via ``dualize_decimal_cells`` instead.
+
     repaired = bool(actions) and new_gfm.strip() != gfm.strip()
     return TableRepairResult(gfm=new_gfm, repaired=repaired, actions=list(dict.fromkeys(actions)))
+
+
+def dualize_decimal_cells(gfm: str) -> str:
+    """Annotate locale-sensitive numeric cells with both '.' and ',' forms.
+
+    Only dualizes:
+    - percentages (``57.1%`` / ``57,1%``)
+    - European-style comma decimals (``57,1`` → also ``57.1``)
+
+    Bare US-style ratios like ``1.17`` / ``0.31`` (common in CN financial
+    factor tables) are left unchanged so existing GFM assertions stay stable.
+
+    Call once at final markdown/export — never inside multi-pass repair.
+    Idempotent: cells already dualized are left alone.
+    """
+
+    def _dual_cell(cell: str) -> str:
+        c = cell.strip()
+        if not c or c == "---":
+            return c
+        if _is_locale_dual_cell(c):
+            return c
+        m = re.fullmatch(r"([+-]?\d{1,3}(?:[ \u00a0]\d{3})*|\d+)([.,])(\d+)(%?)", c)
+        if not m:
+            return c
+        whole, sep, frac, pct = m.groups()
+        # Skip bare period decimals without % (factor IC / Sharpe style)
+        if sep == "." and pct != "%":
+            return c
+        other = "," if sep == "." else "."
+        alt = f"{whole}{other}{frac}{pct}"
+        if alt == c:
+            return c
+        return f"{c} {alt}"
+
+    lines_out: list[str] = []
+    for line in gfm.split("\n"):
+        if not line.strip().startswith("|"):
+            lines_out.append(line)
+            continue
+        if re.match(r"^\|\s*---", line.strip()):
+            lines_out.append(line)
+            continue
+        parts = line.strip().split("|")
+        mid = [_dual_cell(p) for p in parts[1:-1]]
+        lines_out.append("| " + " | ".join(mid) + " |")
+    return "\n".join(lines_out)

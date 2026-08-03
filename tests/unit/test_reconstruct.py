@@ -58,6 +58,37 @@ def test_merge_text_tables_images():
     assert [b.text for b in result] == ["T", "| t |", "[img]"]
 
 
+def test_reconcile_keeps_narrative_next_to_table():
+    """Body sentences that share metric names with a table must not be dropped."""
+    from finreportparser.pipeline.reconstruct import reconcile_text_with_tables
+
+    body = _block(
+        BlockType.TEXT,
+        y0=10,
+        x0=0,
+        text="2025年度，公司实现营业收入100.0亿元，归母净利润12.3亿元，样本编号0001。",
+    )
+    title = _block(BlockType.TEXT, y0=5, x0=0, text="【评测样例】财务摘要报告第0001号")
+    row_echo = _block(BlockType.TEXT, y0=50, x0=0, text="营业收入\n80.0亿元\n100.0亿元")
+    table = _block(
+        BlockType.TABLE,
+        y0=100,
+        x0=0,
+        text=(
+            "| 财务指标 | 2024年 | 2025年 |\n"
+            "| --- | --- | --- |\n"
+            "| 营业收入 | 80.0亿元 | 100.0亿元 |\n"
+            "| 归母净利润 | 10.0亿元 | 12.3亿元 |"
+        ),
+    )
+    kept = reconcile_text_with_tables([title, body, row_echo], [table])
+    texts = [b.text for b in kept]
+    assert any("第0001号" in (t or "") for t in texts)
+    assert any("样本编号0001" in (t or "") for t in texts)
+    # pure table-row echoes may still be suppressed
+    assert not any(t == "营业收入\n80.0亿元\n100.0亿元" for t in texts)
+
+
 def test_merge_ocr_replaces_text_when_no_text():
     ocr = _block(BlockType.TEXT, y0=10, x0=0, text="OCR")
     table = _block(BlockType.TABLE, y0=100, x0=0, text="| t |")

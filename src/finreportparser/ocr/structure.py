@@ -110,11 +110,12 @@ def _bbox_from_box_data(box_data) -> BBox | None:
 class PaddleStructureExtractor(BaseTableExtractor):
     estimated_ram_gb: float = 9.0
 
-    def __init__(self, lang: str = "ch", cpu_threads: int = 4):
+    def __init__(self, lang: str = "ch", cpu_threads: int = 4, use_pix2text_tables: bool = False):
         self.lang = lang
         self.cpu_threads = cpu_threads
         self._engine = None
         self._api = "v2"  # "v2" (PPStructure) or "v3" (PPStructureV3)
+        self._use_pix2text_tables = use_pix2text_tables
         self._ensure_engine()
 
     def _ensure_engine(self):
@@ -222,15 +223,37 @@ class PaddleStructureExtractor(BaseTableExtractor):
                         html = table.get("pred_html") or table.get("html")
                     if not html:
                         continue
-                    gfm = self._html_table_to_gfm(html)
-                    if not gfm:
-                        continue
                     box_data = None
                     if hasattr(table, "get"):
                         box_data = table.get("cell_box_list")
                     elif isinstance(table, dict):
                         box_data = table.get("cell_box_list")
                     bbox = _bbox_from_box_data(box_data)
+
+                    gfm = None
+                    if self._use_pix2text_tables and bbox is not None:
+                        # Use Pix2Text strictly for the cropped table region!
+                        try:
+                            from finreportparser.ocr.pix2text_worker import Pix2TextClient
+                            client = Pix2TextClient.get_instance()
+                            # Crop the image using the bounding box
+                            import numpy as np
+                            if isinstance(img_input, np.ndarray):
+                                x0, y0, x1, y1 = int(bbox.x0), int(bbox.y0), int(bbox.x1), int(bbox.y1)
+                                crop = img_input[y0:y1, x0:x1]
+                                from PIL import Image as _PILImage
+                                crop_pil = _PILImage.fromarray(crop)
+                                buf = io.BytesIO()
+                                crop_pil.save(buf, format="JPEG")
+                                gfm = client.call("recognize_page_markdown", buf.getvalue())
+                        except Exception:
+                            pass
+
+                    if not gfm:
+                        gfm = self._html_table_to_gfm(html)
+
+                    if not gfm:
+                        continue
                     extracts.append(TableExtract(gfm=gfm, bbox=bbox, html=html))
                 if extracts:
                     return extracts

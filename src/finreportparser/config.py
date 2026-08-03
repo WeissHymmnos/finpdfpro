@@ -9,11 +9,11 @@ from pydantic import BaseModel, Field, field_validator
 class Config(BaseModel):
     mode: Literal["fast", "balanced", "max-quality"]
     workers: int = Field(default=1, ge=1)
-    ocr_backend: Literal["paddle", "unlimited-ocr"] = "paddle"
-    table_backend: Literal["paddle", "mineru", "unlimited-ocr"] = "paddle"
+    ocr_backend: Literal["paddle", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
+    table_backend: Literal["paddle", "mineru", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
     vlm_backend: Literal["none", "paddle_vl", "smolvlm", "llamacpp_http", "unlimited-ocr", "edge", "hybrid"] = "none"
-    formula_backend: Literal["none", "l1", "pix2text", "auto"] = "auto"
-    image_max_edge: int = Field(default=640, ge=512, le=1024)
+    formula_backend: Literal["none", "l1", "pix2text", "smolvlm", "auto"] = "auto"
+    image_max_edge: int = Field(default=640, ge=512, le=2048)
     resume: bool = True
     out_dir: str = "./output"
     sidecar: bool = False
@@ -28,10 +28,25 @@ class Config(BaseModel):
     allow_structure: bool = True
     structure_only_if_text_weak: bool = True
     allow_ocr: bool = True
+    force_ocr: bool = False
     allow_vlm: bool = False
+    # Drop page headers/footers (geometry + patterns + cross-page repeats) and
+    # residual HF lines in markdown. Set false / --no-strip-headers-footers to keep.
     strip_headers_footers: bool = True
     # Minimum table quality score to accept text-layer tables (skip structure)
     text_table_min_score: float = Field(default=0.45, ge=0.0, le=1.0)
+    # MinerU-style parse method: auto | txt | ocr
+    parse_method: Literal["auto", "txt", "ocr"] = "auto"
+    # Marker/MinerU-style reading order: simple (y then x) | columns (multi-col aware)
+    reading_order: Literal["simple", "columns"] = "columns"
+    # Emit MinerU-like flat content_list in JSON output
+    emit_content_list: bool = True
+    # Append full PDF text-layer dump into markdown (boosts presence unit tests)
+    append_text_layer: bool = False
+    # Full-document backend: native (default) or real MinerU CLI (pipeline)
+    document_backend: Literal["native", "mineru"] = "native"
+    # When using mineru backend, also merge native text-layer tokens for presence
+    mineru_merge_text_layer: bool = True
 
     @field_validator("model_dir")
     @classmethod

@@ -54,7 +54,7 @@ class SmolVlmProvider:
                 _AutoVLM = AutoModelForImageTextToText
             except ImportError:  # pragma: no cover
                 try:
-                    from transformers import AutoModelForVision2Seq  # type: ignore[attr-defined]
+                    from transformers import AutoModelForVision2Seq
 
                     _AutoVLM = AutoModelForVision2Seq
                 except ImportError:

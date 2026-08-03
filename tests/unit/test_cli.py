@@ -50,6 +50,36 @@ def test_parse_success_mocked(tmp_path: Path):
     assert "summary:" in result.stdout
 
 
+def test_parse_no_strip_headers_footers_override(tmp_path: Path):
+    pdf = tmp_path / "sample.pdf"
+    pdf.write_bytes(b"%PDF-1.4 fake")
+    md = tmp_path / "out.md"
+    js = tmp_path / "out.json"
+    js.write_text("{}", encoding="utf-8")
+    captured: dict = {}
+
+    def _fake_parse(pdf_path, config, **kwargs):
+        captured["strip"] = config.strip_headers_footers
+        return str(md), str(js)
+
+    with patch("finreportparser.pipeline.orchestrator.parse_pdf_to_files", side_effect=_fake_parse):
+        result = runner.invoke(
+            app,
+            [
+                "parse",
+                str(pdf),
+                "--profile",
+                "lite",
+                "--out",
+                str(tmp_path),
+                "--no-resume",
+                "--no-strip-headers-footers",
+            ],
+        )
+    assert result.exit_code == 0
+    assert captured.get("strip") is False
+
+
 def test_batch_success_mocked(tmp_path: Path):
     with patch("finreportparser.batch.runner.run_batch", return_value=(2, 0)):
         result = runner.invoke(app, ["batch", str(tmp_path), "--mode", "fast"])

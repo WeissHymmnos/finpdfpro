@@ -70,7 +70,7 @@ def reconcile_text_with_tables(
     text_blocks: list[PageBlock],
     table_blocks: list[PageBlock],
     *,
-    overlap_threshold: float = 0.5,
+    overlap_threshold: float = 0.75,
 ) -> list[PageBlock]:
     """Suppress text blocks that duplicate accepted table content.
 

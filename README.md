@@ -20,7 +20,13 @@
 | `balanced` | Default production | text tables first; structure only if text weak; VLM off by default |
 | `quality` | Max fidelity | text tables + structure + edge VLM charts |
 
-Also: classify-first charts, table repair, header/footer strip, shared engines.
+Also: classify-first charts, table repair, optional header/footer strip
+(`--no-strip-headers-footers` to keep), shared engines.
+
+**Ideas from MinerU / Marker (not vendored code):** staged pipeline,
+`--parse-method auto|txt|ocr`, multi-column `--reading-order columns`,
+JSON `content_list` + optional `table_backend=mineru` CLI adapter. See
+[docs/architecture.md](docs/architecture.md).
 
 ## Installation
 
@@ -192,7 +198,7 @@ uv run python scripts/bench_profiles.py report.pdf --profiles lite,balanced --ou
 | :--- | :--- |
 | **Classify-first charts** | OCR prior + optional edge VLM; skip VLM when OCR is confident |
 | **Table repair** | Glued header split, financial OCR phrase fixes, column realign |
-| **Header/footer strip** | Geometry + pattern + cross-page frequency |
+| **Header/footer strip** | Geometry + pattern + cross-page frequency; toggle with `strip_headers_footers` / `--no-strip-headers-footers` |
 | **Shared engines** | Load Paddle/VLM once per document (avoids OOM reload) |
 | **Faster balanced** | Table pages skip VLM; cap charts/page; lazy image decode |
 

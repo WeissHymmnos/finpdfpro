@@ -11,6 +11,9 @@ def write_document(
     stem: str | None = None,
     sidecar: bool = False,
     pdf_path: Path | None = None,
+    *,
+    strip_headers_footers: bool = True,
+    append_text_layer: bool = False,
 ) -> tuple[Path, Path]:
     if not stem:
         if pdf_path:
@@ -35,7 +38,22 @@ def write_document(
     md_path = target_dir / f"{stem}.md"
     json_path = target_dir / f"{stem}.json"
 
-    md_content = render_markdown(doc)
+    text_dump = None
+    if append_text_layer and pdf_path is not None:
+        try:
+            import fitz
+
+            with fitz.open(pdf_path) as fdoc:
+                text_dump = "\n".join(p.get_text("text") or "" for p in fdoc)
+        except Exception:
+            text_dump = None
+
+    md_content = render_markdown(
+        doc,
+        strip_headers_footers=strip_headers_footers,
+        append_text_layer=append_text_layer,
+        text_layer_dump=text_dump,
+    )
     json_content = render_json(doc)
 
     md_path.write_text(md_content, encoding="utf-8")

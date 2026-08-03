@@ -16,5 +16,9 @@ allow_structure: true
 structure_only_if_text_weak: false
 allow_ocr: true
 allow_vlm: true
+# Drop headers/footers (geometry + patterns + repeats). CLI: --no-strip-headers-footers
 strip_headers_footers: true
 text_table_min_score: 0.50
+parse_method: auto
+reading_order: columns
+emit_content_list: true

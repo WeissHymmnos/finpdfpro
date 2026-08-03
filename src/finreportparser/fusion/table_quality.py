@@ -234,6 +234,17 @@ def score_table(gfm: str) -> float:
     if re.search(r"图表\s*\d+", blob) and not metricish and num_data_rows <= 4:
         score -= 0.35
 
+    # Math formulas masquerading as tables (PP-Structure hallucinates tables on sparse equations)
+    # Penalize if we see calculus/trig/geometry symbols that are rare in financial tables
+    blob_full = "|".join(header_row + [c for r in data_rows for c in r])
+    math_symbols = sum(1 for c in blob_full if c in "π√∫∑∴∂∇∞∝∠≈≡≤≥⌊⌋⌈⌉∈⊆∪∩⊕⊗→⇒∀∃≠±αβγδελμσθφωΔΣΩ")
+    math_keywords = len(re.findall(r"\b(?:cos|sin|tan|log|lim|max|min|exp)\b", blob_full, re.I))
+    equals_count = blob_full.count("=")
+    if math_symbols >= 3 or math_keywords >= 3 or (math_symbols >= 1 and equals_count >= 1) or equals_count >= 2:
+        # If it looks like heavy math, penalize heavily so it falls back to text/OCR where Pix2Text can handle it
+        if not re.search(r"收益率|波动率|回撤|胜率|IC|IR|夏普", blob_full):
+            score -= 0.6
+
     # Still-glued metric pairs after repair
     if any(re.search(r"(年化波动率\s*最大回撤|卡玛比率\s*因子IC|RankIC\s*超额)", c or "") for c in header_row):
         score -= 0.25

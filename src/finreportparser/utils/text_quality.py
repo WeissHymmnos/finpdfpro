@@ -7,7 +7,6 @@ def cjk_ratio(text: str) -> float:
     cjk_count = sum(1 for char in non_whitespace_chars if "\u4e00" <= char <= "\u9fff")
     return cjk_count / len(non_whitespace_chars)
 
-
 def is_garbled_chinese(text: str, threshold: float = 0.30) -> bool:
     if not text:
         return False
@@ -26,6 +25,23 @@ def is_garbled_chinese(text: str, threshold: float = 0.30) -> bool:
 
     ratio = cjk_ratio(text)
     if ratio > 0.0 and ratio < threshold:
+        return True
+
+    return False
+
+
+def is_garbled_english(text: str, threshold: float = 0.15) -> bool:
+    if not text:
+        return False
+    garbled_count = sum(
+        1 for char in text if char == "\ufffd" or "\ue000" <= char <= "\uf8ff" or (not char.isprintable() and char not in "\n\r\t")
+    )
+    if (garbled_count / len(text)) > threshold:
+        return True
+
+    import re
+    tex_noise = len(re.findall(r"\{\}\^|\{\}\_|\^\{\}-|\{\}\^-\{\}|\(\^\{\d+\}", text))
+    if tex_noise >= 2:
         return True
 
     return False

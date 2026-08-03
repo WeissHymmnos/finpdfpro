@@ -38,3 +38,29 @@ Prioritizes extraction accuracy over speed. Uses advanced table backends and opt
 *   **Concurrency**: 1 worker for table and VLM tasks.
 
 MinerU is optional; without it, max-quality still runs but advanced MinerU table path is unavailable.
+
+## Header / footer stripping (optional)
+
+By default the pipeline **drops** detected page headers and footers (geometry
+bands, broker patterns, cross-page repeats) and also cleans residual HF lines
+when writing markdown.
+
+| Control | How |
+| :--- | :--- |
+| Config YAML | `strip_headers_footers: true` / `false` |
+| Python API | `load_config(overrides={"strip_headers_footers": False})` |
+| CLI | `--strip-headers-footers` / **`--no-strip-headers-footers`** |
+
+```bash
+# Keep headers/footers and section-like top lines as extracted
+uv run finreportparser parse report.pdf --profile lite \
+  --no-strip-headers-footers --out ./output/keep_hf
+```
+
+When off:
+
+1. Orchestrator does **not** run `filter_document_headers_footers`
+2. Markdown render keeps `HEADER`/`FOOTER` blocks and does not scrub HF lines
+
+Default remains **on** for research PDFs where broker stamps and disclaimers
+are usually noise.
