@@ -103,6 +103,53 @@ def reconcile_text_with_tables(
         result.append(block)
     return result
 
+def is_fake_formula(latex: str) -> bool:
+    """Detect if a formula extracted by a vision model is actually just plain text (e.g. Figure captions)."""
+    if not latex:
+        return True
+    
+    text_version = latex.replace(" ", "")
+    # Pix2Text often wraps captions in \mathrm
+    if "mathrm{Fig" in text_version or "text{Fig" in text_version:
+        return True
+    if "mathrm{Table" in text_version or "text{Table" in text_version:
+        return True
+    if "mathrm{Note" in text_version or "text{Note" in text_version:
+        return True
+        
+    # Remove all latex commands and braces
+    clean = re.sub(r'\\[a-zA-Z]+', '', latex)
+    clean = re.sub(r'[\{\}\~\\\^_]', '', clean)
+    clean = clean.strip()
+    
+    # Count alphabet characters
+    alphas = sum(1 for c in clean if c.isalpha())
+    if len(clean) > 0 and (alphas / len(clean)) > 0.85:
+        # Mostly alphabetical, no math operators?
+        if not re.search(r'[=<>≈≠\+\-\*/\^]', latex) and len(latex) > 20:
+            return True
+            
+    return False
+
+def is_likely_formula(text: str) -> bool:
+    """Heuristic to detect if a text string is highly mathematical."""
+    if not text:
+        return False
+    t = text.strip()
+    if len(t) > 200 or len(t) < 3: 
+        return False
+        
+    math_symbols = set("=+-*/<>~^_|∑∏∫∂∆∇∈∉⊂⊃∪∩×÷±∞≈≠≤≥()[]{}")
+    math_chars = sum(1 for c in t if c in math_symbols or ('\u0370' <= c <= '\u03ff') or c.isdigit())
+    
+    ratio = math_chars / len(t)
+    has_eq = bool(re.search(r'[=≈≠≤≥<>]', t))
+    
+    # if it's very dense in math symbols
+    if ratio > 0.35 and has_eq:
+        return True
+    return False
+
 def reconcile_text_with_bboxes(
     text_blocks: list[PageBlock],
     target_blocks: list[PageBlock],
@@ -221,19 +268,21 @@ def merge_page_content(
     ocr_blocks: list[PageBlock] | None = None,
     table_blocks: list[PageBlock] | None = None,
     image_placeholders: list[PageBlock] | None = None,
+    layout_formulas: list[PageBlock] | None = None,
     needs_ocr: bool = False,
     force_ocr: bool = False,
 ) -> list[PageBlock]:
-    """Merge text/OCR/table/image blocks into a single reading-order list.
+    """Merge text/OCR/table/image/formula blocks into a single reading-order list.
 
     Policy:
     - If ocr_blocks non-empty and (no text_blocks OR needs_ocr OR force_ocr):
-      use ocr_blocks + tables + images, sorted.
-    - Else: text_blocks + tables + images, sorted by bbox.
+      use ocr_blocks + tables + images + formulas, sorted.
+    - Else: text_blocks + tables + images + formulas, sorted by bbox.
     """
     ocr_blocks = ocr_blocks or []
     table_blocks = table_blocks or []
     image_placeholders = image_placeholders or []
+    layout_formulas = layout_formulas or []
 
     text_chars = sum(len((b.text or "").strip()) for b in text_blocks)
     ocr_chars = sum(len((b.text or "").strip()) for b in ocr_blocks)
@@ -270,15 +319,15 @@ def merge_page_content(
             if not overlap:
                 valid_ocr.append(ocr_block)
         
-        merged = valid_ocr + list(table_blocks) + list(image_placeholders)
+        merged = valid_ocr + list(table_blocks) + list(image_placeholders) + list(layout_formulas)
     else:
         formula_blocks = [
             b for b in ocr_blocks 
             if b.type == BlockType.FORMULA and (not b.metadata or b.metadata.get("formula_meta", {}).get("display", True))
         ]
         reconciled_text = reconcile_text_with_tables(list(text_blocks), list(table_blocks))
-        reconciled_text = reconcile_text_with_bboxes(reconciled_text, list(table_blocks) + formula_blocks)
-        merged = reconciled_text + formula_blocks + list(table_blocks) + list(image_placeholders)
+        reconciled_text = reconcile_text_with_bboxes(reconciled_text, list(table_blocks) + formula_blocks + list(layout_formulas))
+        merged = reconciled_text + formula_blocks + list(table_blocks) + list(image_placeholders) + list(layout_formulas)
 
     return sort_blocks_reading_order(merged)
 
@@ -288,10 +337,63 @@ def promote_formulas(
     recognizer: FormulaRecognizer | None = None,
     crop_callback: Callable[[BBox], bytes] | None = None,
 ) -> list[PageBlock]:
-    """Promote formula lines within TEXT blocks to FORMULA blocks."""
+    """Promote formula lines within TEXT blocks to FORMULA blocks, and OCR existing FORMULA blocks."""
     new_blocks = []
     for block in blocks:
+        if block.type == BlockType.FORMULA:
+            if not block.text and recognizer and crop_callback and block.bbox:
+                try:
+                    img_bytes = crop_callback(block.bbox)
+                    meta = recognizer.recognize(img_bytes)
+                    if meta:
+                        if is_fake_formula(meta.latex):
+                            logger.info("Detected fake formula from layout model: %s", meta.latex)
+                            # Downgrade to TEXT
+                            block.type = BlockType.TEXT
+                            # Clean up the math formatting slightly for text
+                            clean_text = re.sub(r'\\[a-zA-Z]+', '', meta.latex)
+                            clean_text = re.sub(r'[\{\}\~\\\^_]', '', clean_text)
+                            block.text = clean_text.strip()
+                        else:
+                            block.text = meta.latex
+                            block.confidence = meta.confidence
+                            block.metadata = block.metadata or {}
+                            block.metadata["formula_meta"] = FormulaMeta(
+                                latex=meta.latex,
+                                source=meta.source or "paddle_formula",
+                                display=True,
+                                eq_number=None,
+                            ).model_dump()
+                    else:
+                        block.text = "$$ \\text{Failed to extract formula} $$"
+                except Exception as e:
+                    logger.warning("Layout formula OCR failed: %s", e)
+                    block.text = "$$ \\text{Failed to extract formula} $$"
+            elif not block.text:
+                block.text = "$$ \\text{Formula placeholder} $$"
+            new_blocks.append(block)
+            continue
+
         if block.type != BlockType.TEXT or not block.text:
+            new_blocks.append(block)
+            continue
+
+        if is_likely_formula(block.text):
+            # Promote whole block to formula if not caught by layout
+            block.type = BlockType.FORMULA
+            # Re-process it in the next loop or just handle it here
+            if recognizer and crop_callback and block.bbox:
+                try:
+                    img_bytes = crop_callback(block.bbox)
+                    meta = recognizer.recognize(img_bytes)
+                    if meta and not is_fake_formula(meta.latex):
+                        block.text = meta.latex
+                        block.metadata = block.metadata or {}
+                        block.metadata["formula_meta"] = FormulaMeta(
+                            latex=meta.latex, source=meta.source or "paddle_formula", display=True, eq_number=None
+                        ).model_dump()
+                except Exception as e:
+                    logger.warning("Heuristic formula OCR failed: %s", e)
             new_blocks.append(block)
             continue
 
@@ -640,7 +742,7 @@ def reconstruct_document_pages(
     result: list[PageResult] = []
     for page in pages:
         valid_blocks = page.blocks
-        if formula_backend in ("l1", "auto", "pix2text"):
+        if formula_backend in ("l0", "l1", "auto", "pix2text"):
             page_crop_cb = None
             if crop_callback:
                 page_crop_cb = lambda bbox, p=page.page_num: crop_callback(p, bbox)
