@@ -53,7 +53,16 @@ def ocr_lines_to_blocks(lines: list, *, min_confidence: float = 0.25) -> list[Pa
                     bbox = BBox(x0=min(xs), y0=min(ys), x1=max(xs), y1=max(ys))
             except (TypeError, ValueError, IndexError):
                 bbox = None
-        blocks.append(PageBlock(type=BlockType.TEXT, text=text, confidence=conf, bbox=bbox))
+        block_type = BlockType.TEXT
+        meta = None
+        etype = getattr(line, "type", "text")
+        if etype in ("isolated", "embedding"):
+            block_type = BlockType.FORMULA
+            is_display = etype == "isolated"
+            meta = {"formula_meta": {"latex": text, "source": "pix2text", "display": is_display, "eq_number": None}}
+        elif etype == "table":
+            block_type = BlockType.TABLE
+        blocks.append(PageBlock(type=block_type, text=text, confidence=conf, bbox=bbox, metadata=meta))
     return blocks
 
 
@@ -135,11 +144,12 @@ def parse_pdf(
         if shared_ocr_engine is None:
             if getattr(config, "ocr_backend", "paddle") == "unlimited-ocr":
                 from finreportparser.ocr.unlimited_ocr import UnlimitedOcrEngine
-
                 shared_ocr_engine = UnlimitedOcrEngine()
+            elif getattr(config, "ocr_backend", "paddle") == "pix2text":
+                from finreportparser.ocr.pix2text_ocr import Pix2TextOcrEngine
+                shared_ocr_engine = Pix2TextOcrEngine()
             else:
                 from finreportparser.ocr.paddle_ocr import PaddleOcrEngine
-
                 shared_ocr_engine = PaddleOcrEngine(enable_hpi=config.enable_hpi)
         return shared_ocr_engine
 
@@ -150,7 +160,7 @@ def parse_pdf(
                 from finreportparser.ocr.unlimited_ocr import UnlimitedOcrTableExtractor
 
                 shared_structure_extractor = UnlimitedOcrTableExtractor()
-            elif config.table_backend == "mineru":
+            if getattr(config, "table_backend", "paddle") == "mineru":
                 from finreportparser.ocr.mineru_backend import MinerUTableExtractor
 
                 shared_structure_extractor = MinerUTableExtractor()
@@ -210,6 +220,9 @@ def parse_pdf(
                 else:
                     images = []
                     decision = pre
+
+                if getattr(config, "force_ocr", False):
+                    decision.run_ocr = True
 
                 ocr_blocks = None
                 table_blocks = None
@@ -449,6 +462,7 @@ def parse_pdf(
                     table_blocks,
                     None,  # image_placeholders
                     page_result.needs_ocr,
+                    getattr(config, "force_ocr", False)
                 )
 
                 page_result.blocks = merged_blocks

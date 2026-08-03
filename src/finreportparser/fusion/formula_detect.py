@@ -41,15 +41,50 @@ def is_formula_line(line: str) -> bool:
     if re.search(r"。\s*\(\d+\)$", line) or re.search(r"\(\d+\)\s*$", line):
         score += 5
 
-    # 4. Short lines heavy in operators + Latin math letters
-    operators_count = len(re.findall(r"[=+\-*/<>\(\)\[\]]", line))
-    latin_count = len(re.findall(r"[a-zA-Z]", line))
-    if len(line) < 50 and (operators_count > 0 or pua_count > 0) and latin_count > 0:
+    # 4. Short lines heavy in operators + Latin/Greek math letters
+    # Strip normal hyphens between letters to avoid treating hyphenated words as math
+    clean_line = re.sub(r"(?<=[a-zA-Z])-(?=[a-zA-Z])", "", line)
+    operators_count = len(re.findall(r"[=+\-*/<>\(\)\[\]_^{|}~\\\\−±×÷≤≥∈∉⊆⊂∪∩≈≡⟨⟩∥]", clean_line))
+    latin_count = len(re.findall(r"[a-zA-Zα-ωΑ-Ω]", clean_line))
+    if len(clean_line) < 100 and (operators_count > 0 or pua_count > 0) and latin_count > 0:
         score += min(5, operators_count + pua_count)
 
     # 5. Reject long pure Chinese prose paragraphs without operators/PUA
     if len(line) > 30 and cjk_count > len(line) * 0.5 and operators_count == 0 and pua_count == 0:
         score -= 10
+
+    # 5.5 Penalize English prose heavily (so text lines with inline math don't become block formulas)
+    prose_words = len(re.findall(r"\b(the|and|for|that|this|with|from|have|has|are|was|were|all|any|each|every|such|let|then|when|where|which|while|proof|theorem|lemma|corollary|proposition|definition|remark|example|section|figure|table|equation|find|show|shows|shown|given|gives|follows|note|also|thus|hence|therefore|since|because|implies|we|is|in|it|an|or|of|to|be|by|on|at|as|if|so|set|unit|vector|vectors|matrix|matrices|space|function|value|values|number|numbers|sequence|sequences)\b", line, re.IGNORECASE))
+    if prose_words >= 2:
+        score -= prose_words * 5
+
+    # 5.8 Penalize English-like lines (high letters, low operators)
+    latex_cmds = len(re.findall(r"\\[a-zA-Z]+", line))
+    num_count = sum(1 for c in line if c.isdigit())
+    if cjk_count == 0 and latin_count > operators_count * 3 and latex_cmds == 0:
+        score -= 5
+
+    # 6. Academic math symbols / calculus / sets
+    math_symbols = sum(1 for c in line if c in "π√∫∑∴∂∇∞∝∠≈≡≤≥∈∉⊆⊂∪∩×÷±°")
+    if math_symbols > 0:
+        score += math_symbols * 3
+
+    # 7. Common math keywords
+    if re.search(r"\b(?:cos|sin|tan|log|lim|max|min|exp)\b", line, re.I):
+        score += 3
+
+    # 7.5. LaTeX math commands
+    if latex_cmds > 0:
+        score += latex_cmds * 2
+
+    # 8. High density of non-alphanumeric math-like characters in sparse lines
+    if len(line) < 120 and cjk_count == 0:
+        # English/math line. If a significant chunk is operators and numbers
+        math_chars = num_count + operators_count + latex_cmds * 3
+        if operators_count >= 2 and math_chars > len(line) * 0.3:
+            score += 3
+        if operators_count >= 2 and math_chars > len(line) * 0.5:
+            score += 5
 
     return score >= 5
 
@@ -58,12 +93,43 @@ def find_formula_lines(text: str) -> list[FormulaSpan]:
     lines = text.split("\n")
     spans = []
 
+    # Pre-pass: Detect "vertical scatter" formulas
+    # PyMuPDF sometimes extracts complex formulas with super/subscripts as single characters per line.
+    scatter_flags = [False] * len(lines)
+    i = 0
+    while i < len(lines):
+        if len(lines[i].strip()) > 10:
+            i += 1
+            continue
+            
+        # Look for a run of short lines
+        j = i
+        while j < len(lines) and len(lines[j].strip()) <= 15:
+            j += 1
+            
+        run_len = j - i
+        if run_len >= 4:
+            run_text = "".join(lines[i:j])
+            cjk_count = len(re.findall(r"[\u4e00-\u9fff]", run_text))
+            operators_count = len(re.findall(r"[=+\-*/<>\(\)\[\]_^{|}~\\\\−±×÷≤≥∈∉⊆⊂∪∩≈≡⟨⟩∥]", run_text))
+            latin_count = len(re.findall(r"[a-zA-Zα-ωΑ-Ω]", run_text))
+            num_count = sum(1 for c in run_text if c.isdigit())
+            
+            # If it's mostly math characters and has at least some operators or letters, it's a scattered formula
+            if cjk_count == 0 and (operators_count > 0 or latin_count > 0):
+                math_chars = operators_count + latin_count + num_count
+                # Allow some whitespace or other chars
+                if math_chars >= len(run_text.replace(" ", "")) * 0.4:
+                    for k in range(i, j):
+                        scatter_flags[k] = True
+        i = j if j > i else i + 1
+
     in_formula = False
     start_idx = -1
     formula_lines = []
 
     for i, line in enumerate(lines):
-        if is_formula_line(line):
+        if is_formula_line(line) or scatter_flags[i]:
             if not in_formula:
                 in_formula = True
                 start_idx = i
@@ -76,5 +142,31 @@ def find_formula_lines(text: str) -> list[FormulaSpan]:
 
     if in_formula:
         spans.append(FormulaSpan(start_idx, len(lines) - 1, formula_lines))
+
+    # Merge nearby spans (e.g. separated by a single non-formula line like 'P' or brackets)
+    if len(spans) > 1:
+        merged = []
+        curr = spans[0]
+        for next_span in spans[1:]:
+            gap = next_span.start_idx - curr.end_idx - 1
+            if gap <= 2:
+                # Check if the gap lines are short and not heavy prose
+                gap_lines = lines[curr.end_idx + 1:next_span.start_idx]
+                gap_ok = True
+                for gl in gap_lines:
+                    if len(gl.strip()) > 30 or len(gl.split()) >= 4:
+                        gap_ok = False
+                        break
+                if gap_ok:
+                    new_lines = lines[curr.start_idx:next_span.end_idx + 1]
+                    curr = FormulaSpan(curr.start_idx, next_span.end_idx, new_lines)
+                else:
+                    merged.append(curr)
+                    curr = next_span
+            else:
+                merged.append(curr)
+                curr = next_span
+        merged.append(curr)
+        spans = merged
 
     return spans

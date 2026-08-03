@@ -49,8 +49,8 @@ def _table_plain_text(gfm: str) -> str:
 def _content_overlap_ratio(text: str, table_text: str) -> float:
     """Return fraction of *text*'s non-whitespace characters found in *table_text*.
 
-    Uses character-level matching (suitable for Chinese text where word
-    tokenisation is non-trivial).  Returns 0.0 if *text* is empty.
+    Uses SequenceMatcher to ensure contiguous sequence matches rather than 
+    falsely matching characters from a set.
     """
     text_chars = re.sub(r"\s+", "", text)
     if not text_chars:
@@ -58,8 +58,11 @@ def _content_overlap_ratio(text: str, table_text: str) -> float:
     table_chars = re.sub(r"\s+", "", table_text)
     if not table_chars:
         return 0.0
-    table_set = set(table_chars)
-    matched = sum(1 for ch in text_chars if ch in table_set)
+        
+    import difflib
+    matcher = difflib.SequenceMatcher(None, text_chars, table_chars)
+    # Get total matching characters in identical sequences
+    matched = sum(match.size for match in matcher.get_matching_blocks())
     return matched / len(text_chars)
 
 
@@ -100,24 +103,117 @@ def reconcile_text_with_tables(
         result.append(block)
     return result
 
+def reconcile_text_with_bboxes(
+    text_blocks: list[PageBlock],
+    target_blocks: list[PageBlock],
+    *,
+    overlap_threshold: float = 0.4,
+) -> list[PageBlock]:
+    """Suppress text blocks that overlap heavily with target blocks (e.g. formulas/tables) by bbox."""
+    if not target_blocks:
+        return list(text_blocks)
+        
+    result: list[PageBlock] = []
+    for block in text_blocks:
+        if not block.bbox:
+            result.append(block)
+            continue
+            
+        overlap = False
+        o_bbox = block.bbox
+        o_area = (o_bbox.x1 - o_bbox.x0) * (o_bbox.y1 - o_bbox.y0)
+        
+        if o_area > 0:
+            for tgt in target_blocks:
+                if not tgt.bbox:
+                    continue
+                t_bbox = tgt.bbox
+                ix0 = max(o_bbox.x0, t_bbox.x0)
+                iy0 = max(o_bbox.y0, t_bbox.y0)
+                ix1 = min(o_bbox.x1, t_bbox.x1)
+                iy1 = min(o_bbox.y1, t_bbox.y1)
+                if ix1 > ix0 and iy1 > iy0:
+                    inter_area = (ix1 - ix0) * (iy1 - iy0)
+                    if inter_area > overlap_threshold * o_area:
+                        overlap = True
+                        break
+                        
+        if not overlap:
+            result.append(block)
+            
+    return result
+
 
 def sort_blocks_reading_order(blocks: list[PageBlock]) -> list[PageBlock]:
-    """Sort blocks by (rounded_y_band, x0) reading order.
-
-    Blocks without a bbox are placed at the end, preserving their
-    relative order (stable sort).
-    """
+    """Sort blocks by reading order using recursive XY-cut."""
     with_bbox = [b for b in blocks if b.bbox is not None]
     without_bbox = [b for b in blocks if b.bbox is None]
 
-    def _reading_key(b: PageBlock) -> tuple[float, float]:
-        bbox = b.bbox
-        assert bbox is not None
-        return (round(bbox.y0 / 10) * 10, bbox.x0)
+    def xycut_sort(items: list[PageBlock], x_gap=5.0, y_gap=5.0) -> list[PageBlock]:
+        if not items:
+            return []
+        if len(items) == 1:
+            return items
 
-    with_bbox.sort(key=_reading_key)
+        # 1. Horizontal cuts (split by Y gaps into rows)
+        y_intervals = sorted([(b.bbox.y0, b.bbox.y1) for b in items])
+        y_merged = []
+        for start, end in y_intervals:
+            if not y_merged:
+                y_merged.append([start, end])
+            else:
+                last = y_merged[-1]
+                # Allow a small negative gap (overlap) to be merged, require actual gap to cut
+                if start <= last[1] + y_gap:
+                    last[1] = max(last[1], end)
+                else:
+                    y_merged.append([start, end])
+        
+        if len(y_merged) > 1:
+            bands = [[] for _ in y_merged]
+            for b in items:
+                for i, (start, end) in enumerate(y_merged):
+                    if b.bbox.y0 <= end + y_gap and b.bbox.y1 >= start - y_gap:
+                        bands[i].append(b)
+                        break
+            # Items could theoretically miss due to floats, safeguard:
+            if sum(len(b) for b in bands) == len(items):
+                result = []
+                for band in bands:
+                    result.extend(xycut_sort(band, x_gap, y_gap))
+                return result
 
-    return with_bbox + without_bbox
+        # 2. Vertical cuts (split by X gaps into columns)
+        x_intervals = sorted([(b.bbox.x0, b.bbox.x1) for b in items])
+        x_merged = []
+        for start, end in x_intervals:
+            if not x_merged:
+                x_merged.append([start, end])
+            else:
+                last = x_merged[-1]
+                if start <= last[1] + x_gap:
+                    last[1] = max(last[1], end)
+                else:
+                    x_merged.append([start, end])
+        
+        if len(x_merged) > 1:
+            columns = [[] for _ in x_merged]
+            for b in items:
+                for i, (start, end) in enumerate(x_merged):
+                    if b.bbox.x0 <= end + x_gap and b.bbox.x1 >= start - x_gap:
+                        columns[i].append(b)
+                        break
+            if sum(len(c) for c in columns) == len(items):
+                result = []
+                for col in columns:
+                    result.extend(xycut_sort(col, x_gap, y_gap))
+                return result
+
+        # 3. No clean cuts, fallback to row-major
+        return sorted(items, key=lambda b: (round(b.bbox.y0 / 5) * 5, b.bbox.x0))
+
+    sorted_with = xycut_sort(with_bbox)
+    return sorted_with + without_bbox
 
 
 def merge_page_content(
@@ -126,11 +222,12 @@ def merge_page_content(
     table_blocks: list[PageBlock] | None = None,
     image_placeholders: list[PageBlock] | None = None,
     needs_ocr: bool = False,
+    force_ocr: bool = False,
 ) -> list[PageBlock]:
     """Merge text/OCR/table/image blocks into a single reading-order list.
 
     Policy:
-    - If ocr_blocks non-empty and (no text_blocks OR needs_ocr):
+    - If ocr_blocks non-empty and (no text_blocks OR needs_ocr OR force_ocr):
       use ocr_blocks + tables + images, sorted.
     - Else: text_blocks + tables + images, sorted by bbox.
     """
@@ -143,14 +240,45 @@ def merge_page_content(
     # Prefer OCR when scanned / empty, or text layer is a stub while OCR is rich
     # (image-heavy pages with partial text extract).
     use_ocr = bool(ocr_blocks) and (
-        needs_ocr or text_chars == 0 or (text_chars < 15 and ocr_chars >= max(25, text_chars * 3))
+        needs_ocr or force_ocr or text_chars == 0 or (text_chars < 15 and ocr_chars >= max(25, text_chars * 3))
     )
 
     if use_ocr:
-        merged = list(ocr_blocks) + list(table_blocks) + list(image_placeholders)
+        # Reconcile ocr_blocks with table_blocks using bbox intersection
+        valid_ocr = []
+        for ocr_block in ocr_blocks:
+            if not ocr_block.bbox:
+                valid_ocr.append(ocr_block)
+                continue
+            
+            overlap = False
+            for tbl in table_blocks:
+                if tbl.bbox:
+                    o_bbox = ocr_block.bbox
+                    t_bbox = tbl.bbox
+                    # intersection
+                    ix0 = max(o_bbox.x0, t_bbox.x0)
+                    iy0 = max(o_bbox.y0, t_bbox.y0)
+                    ix1 = min(o_bbox.x1, t_bbox.x1)
+                    iy1 = min(o_bbox.y1, t_bbox.y1)
+                    if ix1 > ix0 and iy1 > iy0:
+                        inter_area = (ix1 - ix0) * (iy1 - iy0)
+                        o_area = (o_bbox.x1 - o_bbox.x0) * (o_bbox.y1 - o_bbox.y0)
+                        if o_area > 0 and inter_area > 0.4 * o_area:
+                            overlap = True
+                            break
+            if not overlap:
+                valid_ocr.append(ocr_block)
+        
+        merged = valid_ocr + list(table_blocks) + list(image_placeholders)
     else:
+        formula_blocks = [
+            b for b in ocr_blocks 
+            if b.type == BlockType.FORMULA and (not b.metadata or b.metadata.get("formula_meta", {}).get("display", True))
+        ]
         reconciled_text = reconcile_text_with_tables(list(text_blocks), list(table_blocks))
-        merged = reconciled_text + list(table_blocks) + list(image_placeholders)
+        reconciled_text = reconcile_text_with_bboxes(reconciled_text, list(table_blocks) + formula_blocks)
+        merged = reconciled_text + formula_blocks + list(table_blocks) + list(image_placeholders)
 
     return sort_blocks_reading_order(merged)
 
@@ -339,6 +467,165 @@ def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
 
     return merged
 
+def _is_formula_fragment(block: PageBlock, *, max_text_len: int = 60) -> bool:
+    """Check if a block looks like a formula fragment (very short, math-heavy)."""
+    if not block.bbox:
+        return False
+    text = (block.text or "").strip()
+    if not text:
+        return False
+    # Already a formula block — it's a fragment candidate
+    if block.type == BlockType.FORMULA:
+        return True
+    # Short text block with math-like content
+    if block.type != BlockType.TEXT:
+        return False
+    if len(text) > max_text_len:
+        return False
+    # Count math signals
+    import re as _re
+    math_chars = len(_re.findall(r"[=+\-*/<>\(\)\[\]_^{|}~\\−±×÷≤≥∈∉⊆⊂∪∩≈≡⟨⟩∥∑∏∫√∂∇∞⊤αβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩ]", text))
+    latin_count = len(_re.findall(r"[a-zA-Z]", text))
+    digit_count = sum(1 for c in text if c.isdigit())
+    # Check for prose words that indicate it's not a formula
+    prose_words = len(_re.findall(r"\b(the|and|for|that|this|with|from|have|are|was|where|which|while|however|also|thus|hence|therefore|since|because|we|is|in|it|an|or|of|to|be|by|on|at|as|if|so)\b", text, _re.IGNORECASE))
+    if prose_words >= 2:
+        return False
+    # If it's very short and has math-like characters, treat as fragment
+    total_meaningful = math_chars + latin_count + digit_count
+    if total_meaningful > 0 and len(text) <= 30:
+        return True
+    if math_chars >= 2 and len(text) <= max_text_len:
+        return True
+    return False
+
+
+def _bboxes_nearby(a: BBox, b: BBox, *, h_gap: float = 30.0, v_gap: float = 15.0) -> bool:
+    """Check if two bboxes are spatially close enough to be part of the same equation."""
+    # They should overlap vertically (same row) or be very close vertically
+    v_overlap = min(a.y1, b.y1) - max(a.y0, b.y0)
+    v_dist = max(a.y0, b.y0) - min(a.y1, b.y1) if v_overlap < 0 else 0
+    h_dist = max(a.x0, b.x0) - min(a.x1, b.x1)
+    if h_dist < 0:
+        h_dist = 0
+    return v_dist <= v_gap and h_dist <= h_gap
+
+
+def _cluster_formula_fragments(
+    blocks: list[PageBlock],
+    recognizer: FormulaRecognizer,
+    crop_callback: Callable[[BBox], bytes],
+) -> list[PageBlock]:
+    """Detect clusters of small adjacent blocks that form a single equation.
+    
+    Merge their bboxes and re-OCR the combined region with Pix2Text.
+    Uses a greedy approach: once a fragment cluster starts, it absorbs
+    nearby fragments even if separated by a non-fragment block, as long
+    as that non-fragment is spatially contained within the growing cluster.
+    """
+    if len(blocks) < 2:
+        return blocks
+    
+    # Identify fragment blocks
+    frag_flags = [_is_formula_fragment(b) for b in blocks]
+    
+    consumed = [False] * len(blocks)
+    result: list[PageBlock] = []
+    i = 0
+    while i < len(blocks):
+        if consumed[i]:
+            i += 1
+            continue
+        if not frag_flags[i]:
+            result.append(blocks[i])
+            i += 1
+            continue
+        
+        # Start of a potential cluster — greedily absorb nearby fragments
+        cluster_indices = [i]
+        # Compute the running envelope bbox of the cluster
+        cb = blocks[i].bbox
+        if not cb:
+            result.append(blocks[i])
+            i += 1
+            continue
+        env_x0, env_y0, env_x1, env_y1 = cb.x0, cb.y0, cb.x1, cb.y1
+        
+        j = i + 1
+        skipped_non_frags = []  # indices of non-fragment blocks we skipped over
+        while j < len(blocks) and not consumed[j]:
+            b = blocks[j]
+            if not b.bbox:
+                j += 1
+                continue
+            
+            bb = b.bbox
+            # Check proximity to the cluster envelope (generous thresholds)
+            v_dist = max(0, max(bb.y0, env_y0) - min(bb.y1, env_y1))
+            h_dist = max(0, max(bb.x0, env_x0) - min(bb.x1, env_x1))
+            
+            if v_dist > 50 or h_dist > 120:
+                # Too far — stop extending
+                break
+            
+            if frag_flags[j]:
+                cluster_indices.append(j)
+                env_x0 = min(env_x0, bb.x0)
+                env_y0 = min(env_y0, bb.y0)
+                env_x1 = max(env_x1, bb.x1)
+                env_y1 = max(env_y1, bb.y1)
+                j += 1
+            else:
+                # Non-fragment block — check if it's small and contained
+                text = (b.text or "").strip()
+                if len(text) <= 80:
+                    # Allow skipping — it might be a label like "(4)" or prose fragment
+                    skipped_non_frags.append(j)
+                    j += 1
+                else:
+                    break
+        
+        if len(cluster_indices) >= 3:
+            # Build merged bbox
+            merged_bbox = BBox(x0=env_x0, y0=env_y0, x1=env_x1, y1=env_y1)
+            # Try to OCR the merged region
+            try:
+                img_bytes = crop_callback(merged_bbox)
+                meta = recognizer.recognize(img_bytes)
+                if meta and is_usable_latex(meta.latex):
+                    logger.info("Clustered %d fragments into formula: %s", len(cluster_indices), meta.latex[:120])
+                    result.append(
+                        PageBlock(
+                            type=BlockType.FORMULA,
+                            bbox=merged_bbox,
+                            text=meta.latex,
+                            confidence=meta.confidence,
+                            metadata={
+                                "formula_meta": FormulaMeta(
+                                    latex=meta.latex,
+                                    source=meta.source or "pix2text",
+                                    display=True,
+                                    eq_number=None,
+                                ).model_dump()
+                            },
+                        )
+                    )
+                    # Mark all cluster + skipped blocks as consumed
+                    for k in cluster_indices:
+                        consumed[k] = True
+                    for k in skipped_non_frags:
+                        consumed[k] = True
+                    i = j
+                    continue
+            except Exception as e:
+                logger.warning("Fragment cluster OCR failed: %s", e)
+        
+        # Fallback: emit the first block and advance by 1
+        result.append(blocks[i])
+        i += 1
+    
+    return result
+
 
 def reconstruct_document_pages(
     pages: list[PageResult],
@@ -352,14 +639,61 @@ def reconstruct_document_pages(
     """
     result: list[PageResult] = []
     for page in pages:
-        blocks = page.blocks
+        valid_blocks = page.blocks
         if formula_backend in ("l1", "auto", "pix2text"):
             page_crop_cb = None
             if crop_callback:
                 page_crop_cb = lambda bbox, p=page.page_num: crop_callback(p, bbox)
-            blocks = promote_formulas(blocks, recognizer=recognizer, crop_callback=page_crop_cb)
-
-        sorted_blocks = sort_blocks_reading_order(blocks)
+            valid_blocks = promote_formulas(valid_blocks, recognizer=recognizer, crop_callback=page_crop_cb)
+        
+        # Post-process: PyMuPDF sometimes generates multiple overlapping text blocks for a single equation.
+        # This causes promote_formulas to generate overlapping FORMULA and TEXT blocks.
+        # 1. Apply NMS to FORMULA blocks
+        formula_blocks = [b for b in valid_blocks if b.type == BlockType.FORMULA]
+        other_blocks = [b for b in valid_blocks if b.type != BlockType.FORMULA]
+        
+        kept_formulas = []
+        for fb in formula_blocks:
+            if not fb.bbox:
+                kept_formulas.append(fb)
+                continue
+            is_redundant = False
+            for kb in kept_formulas:
+                if not kb.bbox:
+                    continue
+                # If fb is heavily contained in kb, or vice versa, keep the larger one
+                ix0 = max(fb.bbox.x0, kb.bbox.x0)
+                iy0 = max(fb.bbox.y0, kb.bbox.y0)
+                ix1 = min(fb.bbox.x1, kb.bbox.x1)
+                iy1 = min(fb.bbox.y1, kb.bbox.y1)
+                if ix1 > ix0 and iy1 > iy0:
+                    inter_area = (ix1 - ix0) * (iy1 - iy0)
+                    fb_area = (fb.bbox.x1 - fb.bbox.x0) * (fb.bbox.y1 - fb.bbox.y0)
+                    kb_area = (kb.bbox.x1 - kb.bbox.x0) * (kb.bbox.y1 - kb.bbox.y0)
+                    # If they overlap by more than 50% of the smaller one's area
+                    if inter_area > 0.5 * min(fb_area, kb_area):
+                        is_redundant = True
+                        # If fb is larger, replace kb with fb
+                        if fb_area > kb_area:
+                            kept_formulas.remove(kb)
+                            kept_formulas.append(fb)
+                        break
+            if not is_redundant:
+                kept_formulas.append(fb)
+                
+        # 2. Suppress text blocks that overlap with the kept formulas
+        text_blocks = [b for b in other_blocks if b.type == BlockType.TEXT]
+        non_text_blocks = [b for b in other_blocks if b.type != BlockType.TEXT]
+        reconciled_text = reconcile_text_with_bboxes(text_blocks, kept_formulas)
+        
+        sorted_blocks = sort_blocks_reading_order(reconciled_text + kept_formulas + non_text_blocks)
+        
+        # 3. Cluster tiny adjacent blocks that are fragments of a single equation.
+        # PyMuPDF often splits complex formulas (with super/subscripts) into many
+        # independent micro-blocks. We detect clusters, merge bboxes, and re-OCR.
+        if recognizer and crop_callback:
+            page_crop_cb = lambda bbox, p=page.page_num: crop_callback(p, bbox)
+            sorted_blocks = _cluster_formula_fragments(sorted_blocks, recognizer, page_crop_cb)
         sorted_blocks = merge_consecutive_formulas(sorted_blocks)
         result.append(
             PageResult(
