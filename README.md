@@ -6,49 +6,49 @@
 
 ## English
 
-**CPU-first Chinese financial research report PDF parser** — vertical open-source dual-stack for broker/digital PDFs on a laptop.
+**FinReportParser** is a CPU-first PDF parser designed for Chinese financial research reports, optimized for local execution on laptops.
 
-**License:** [Apache-2.0](LICENSE) · **Python** full product + **Rust** lite core · **v0.5.0**
+**License:** [Apache-2.0](LICENSE) · **Architecture:** Python + Rust core · **Version:** v0.5.0
 
-### Key Features & Capabilities
+### Key Features
 
-- **🚀 Dual-Engine Architecture**
-  Blends a lightweight, blazing-fast Rust core (`finreportparser-rs`) for digital text extraction with a robust Python stack for deep OCR and VLM processing. 
-- **🧠 Adaptive Intelligent Routing**
-  Dynamically assesses page complexity. Plain text pages are parsed in milliseconds using PyMuPDF and heuristics, while complex pages (tables, charts, formulas) are seamlessly routed to PaddleOCR, DocLayout-YOLO, and Pix2Text.
-- **🧮 Precision Formula & Table Extraction**
-  Leverages DocLayout-YOLO for layout detection, coupled with a hybrid heuristic fallback engine and LaTeX rendering (Pix2Text). Tables are structurally repaired and cross-page spans are gracefully merged.
-- **💻 Local & CPU-First Design**
-  Designed for macOS and local laptops. Enforces a strict memory co-residency matrix to ensure heavy vision models never cause Out-Of-Memory (OOM) errors on 16GB machines.
-- **🛡️ Unmatched Robustness & Fallbacks**
-  Integrates post-processing guardrails (e.g., downgrading hallucinated vision formulas back to plain text) and aggressive header/footer stripping based on cross-page frequency analysis.
+- **Dual-Engine Architecture**
+  Combines a Rust core (`finreportparser-rs`) for fast digital text extraction with a Python stack for OCR and visual language model (VLM) processing.
+- **Adaptive Routing**
+  Evaluates page complexity dynamically. Plain text pages are parsed via PyMuPDF and rules, while complex pages containing tables, charts, or formulas are routed to PaddleOCR, DocLayout-YOLO, and Pix2Text.
+- **Formula and Table Extraction**
+  Uses DocLayout-YOLO for layout detection alongside a fallback rule engine and Pix2Text for LaTeX rendering. Supports merging cross-page tables and structural repair.
+- **Local and CPU-First**
+  Optimized for macOS and standard laptops. Uses a memory co-residency matrix to prevent Out-Of-Memory (OOM) errors on 16GB machines during heavy model execution.
+- **Robustness and Error Handling**
+  Includes post-processing filters (such as converting misclassified visual formulas back to plain text) and frequency-based header/footer removal.
 
 ### Stack Overview
 
 | Stack | Role |
 | :--- | :--- |
-| **Python** | `lite` / `balanced` / `quality` profiles, text-layer tables, OCR, PP-StructureV3, edge VLM |
-| **Rust** | OCR-free lite path: digital text layer → tables → markdown/JSON |
+| **Python** | Handles `lite`, `balanced`, and `quality` profiles. Supports OCR, PP-StructureV3, and edge VLM. |
+| **Rust** | Handles the lightweight path: digital text layer extraction and basic table parsing to Markdown/JSON. |
 
-### Python Profiles
+### Configuration Profiles
 
-| Profile | Goal | Typical 36-page digital research PDF |
+| Profile | Goal | Typical 36-page digital PDF |
 | :--- | :--- | :--- |
-| `lite` | Fast + low RAM | ~1.7s, ~140MB RSS, text-layer tables, no OCR/VLM/Structure |
-| `balanced` | Default production | text tables first; structure only if text weak; VLM off by default |
-| `quality` | Max fidelity | text tables + structure + edge VLM charts |
+| `lite` | Fast execution and low memory | ~1.7s, ~140MB RAM. Basic text and tables, no OCR/VLM. |
+| `balanced` | Default production | Prioritizes text tables; activates structure models only on complex layouts; VLM disabled by default. |
+| `quality` | Maximum extraction fidelity | Utilizes text tables, structure models, and edge VLM for complex charts. |
 
-### Benchmark Snapshot
+### Benchmark Results
 
-| Benchmark | FinReportParser | Baseline / reference |
+| Benchmark | FinReportParser | Reference |
 | :--- | ---: | ---: |
 | **olmOCR-Bench overall** | **54.32%** | PyMuPDF 16.57% |
-| **Large corpus, document accuracy** | **100% (407/407)** | 200 Chinese + 200 English PDFs |
-| **Large corpus, mean token recall** | **1.00** | 0 crashes · 0 failed documents |
+| **Document accuracy (400 document corpus)** | **100% (407/407)** | 200 Chinese + 200 English PDFs |
+| **Mean token recall (400 document corpus)** | **1.00** | 0 crashes, 0 failed documents |
 
-### Installation & Usage
+### Installation
 
-Use `uv` to manage dependencies and install the package.
+We recommend using `uv` for dependency management.
 
 ```bash
 uv sync --extra edge
@@ -60,61 +60,61 @@ uv run finreportparser parse report.pdf --profile balanced --out ./output
 ```
 
 **Memory Management:**
-To run safely on a 16GB RAM machine, heavy models are not co-resident.
+To ensure stability on 16GB systems, models are executed sequentially:
 
-| Page Class | Allowed in RAM | Workers |
+| Task | Models Loaded in RAM | Concurrency Limit |
 | :--- | :--- | :--- |
-| Text-only / light OCR | PyMuPDF + PP-OCRv6_small | 2 |
-| Table structure | PyMuPDF + PP-StructureV3 | 1 |
-| VLM chart/flow | PyMuPDF + llama-server (or paddle_vl / smolvlm) | 2 (VLM shared) |
+| Text / Light OCR | PyMuPDF + PP-OCRv6_small | 2 workers |
+| Table Structure | PyMuPDF + PP-StructureV3 | 1 worker |
+| Chart Analysis (VLM) | PyMuPDF + llama-server (or paddle_vl) | 2 workers (shared VLM) |
 
 ---
 
 ## 中文
 
-**CPU 优先的中文金融研报 PDF 解析器** — 为普通笔记本电脑打造的券商/数字研报开源双栈解析引擎。
+**FinReportParser** 是一个优先支持 CPU 执行的中文金融研报 PDF 解析器，专为在普通个人电脑上本地运行而优化。
 
-**开源协议:** [Apache-2.0](LICENSE) · **Python** 全量功能 + **Rust** 极速核心 · **v0.5.0**
+**开源协议:** [Apache-2.0](LICENSE) · **架构:** Python + Rust 核心 · **版本:** v0.5.0
 
-### 核心能力与优势
+### 核心功能
 
-- **🚀 极致双擎架构**
-  融合了极速的 Rust 核心（处理原生数字文本）与强大的 Python 栈（负责深度 OCR 与视觉大模型），实现速度与精度的完美平衡。
-- **🧠 动态智能路由**
-  动态评估页面复杂度。纯文本页面使用轻量级工具在毫秒内解析，而复杂的版式（表格、图表、长公式）则自动路由给 PaddleOCR、DocLayout-YOLO 和 Pix2Text 进行重型推理。
-- **🧮 高精公式与表格重构**
-  利用 DocLayout-YOLO 进行版面分析，结合混合启发式规则引擎与 LaTeX 渲染模型 (Pix2Text)，完美解决双栏排版下长公式撕裂问题；同时支持跨页表格自动拼接与结构修复。
-- **💻 纯本地 CPU 优先设计**
-  专为 macOS 和普通笔记本电脑打造。实施严格的内存驻留矩阵隔离，确保即使在 16GB 内存的机器上跑重型视觉大模型也绝不 OOM。
-- **🛡️ 极致的异常回退与容错**
-  内置了强大的后处理护栏（例如：自动识别并降级视觉模型将图表标题误判为公式的幻觉），并通过跨页频率分析实现激进且精准的页眉页脚剔除。
+- **双引擎架构**
+  结合了用于快速提取数字文本的 Rust 核心（`finreportparser-rs`）和用于处理 OCR 及视觉大模型（VLM）的 Python 技术栈。
+- **动态路由**
+  动态评估页面复杂度。纯文本页面通过 PyMuPDF 和规则引擎解析，而包含表格、图表或公式的复杂页面会被自动路由至 PaddleOCR、DocLayout-YOLO 和 Pix2Text 处理。
+- **公式与表格提取**
+  使用 DocLayout-YOLO 进行版面分析，并结合后备规则引擎与 Pix2Text 进行 LaTeX 渲染。支持跨页表格的合并与结构修复。
+- **本地与 CPU 优先**
+  针对 macOS 和标准笔记本电脑进行了优化。采用内存隔离矩阵机制，避免在 16GB 内存设备上运行大模型时发生内存溢出（OOM）。
+- **容错与异常处理**
+  包含后处理过滤机制（例如将误判为公式的图文内容恢复为纯文本），以及基于词频统计的页眉页脚剔除功能。
 
-### 技术栈总览
+### 技术栈说明
 
-| 技术栈 | 角色 |
+| 技术栈 | 职责 |
 | :--- | :--- |
-| **Python** | 支持 `lite` / `balanced` / `quality` 配置，基于文本层的表格解析、OCR、PP-StructureV3、端侧 VLM |
-| **Rust** | 无 OCR 的极速解析路径：纯数字文本提取 → 表格推断 → 输出 Markdown/JSON |
+| **Python** | 支持 `lite`、`balanced` 和 `quality` 解析配置。处理 OCR、PP-StructureV3 及端侧 VLM。 |
+| **Rust** | 负责轻量级解析路径：提取数字文本层与基础表格，并输出 Markdown 或 JSON。 |
 
 ### 解析配置 (Profiles)
 
 | 配置项 | 目标 | 处理典型 36 页原生研报 PDF |
 | :--- | :--- | :--- |
-| `lite` | 极速 + 低内存占用 | ~1.7秒, ~140MB 内存, 仅解析文本与基础表格，不加载 OCR/VLM |
-| `balanced` | 生产环境默认推荐 | 优先使用纯文本表格；当排版破碎时才激活视觉结构分析；默认关闭大模型 |
-| `quality` | 最大化信息保真度 | 文本表格 + 视觉结构分析 + 端侧 VLM 解析复杂图表 |
+| `lite` | 快速执行与低内存占用 | 耗时约 1.7 秒，占用约 140MB 内存。仅提取文本和基础表格，不加载 OCR/VLM。 |
+| `balanced` | 生产环境默认设置 | 优先使用纯文本表格；仅在排版复杂时激活结构模型；默认关闭 VLM。 |
+| `quality` | 最大化信息提取精度 | 结合纯文本表格、结构模型及端侧 VLM 处理复杂图表。 |
 
-### 评测快照
+### 评测结果
 
 | 评测基准 | FinReportParser | 行业基线参考 |
 | :--- | ---: | ---: |
-| **olmOCR-Bench 复杂版式总分** | **54.32%** | PyMuPDF 16.57% |
-| **400份大语料，逐文档完整率** | **100% (407/407)** | 中英文各 200 份真实研报 |
-| **大语料平均 token 召回率** | **1.00** | 全程 0 崩溃 · 0 失败文档 |
+| **olmOCR-Bench 版式总分** | **54.32%** | PyMuPDF 16.57% |
+| **逐文档完整率 (400 份真实语料)** | **100% (407/407)** | 200 份中文 + 200 份英文研报 |
+| **平均 token 召回率 (400 份真实语料)** | **1.00** | 0 崩溃，0 解析失败 |
 
-### 安装与使用
+### 安装使用
 
-推荐使用 `uv` 来管理依赖。
+推荐使用 `uv` 进行依赖管理。
 
 ```bash
 uv sync --extra edge
@@ -125,11 +125,11 @@ uv sync --extra edge
 uv run finreportparser parse report.pdf --profile balanced --out ./output
 ```
 
-**极致内存隔离矩阵:**
-为了在普通 16GB 内存的个人电脑上安全运行，我们设计了严格的串行化资源隔离：
+**内存管理:**
+为确保在 16GB 内存系统上的稳定性，模型采用串行化隔离运行：
 
-| 页面特征 | 允许驻留内存的模型 | 最大并发进程 |
+| 任务 | 允许驻留内存的模型 | 并发限制 |
 | :--- | :--- | :--- |
-| 纯文本 / 轻量级 OCR | PyMuPDF + PP-OCRv6_small | 2 |
-| 复杂表格解构 | PyMuPDF + PP-StructureV3 | 1 |
-| 图表大模型理解 | PyMuPDF + llama-server (或 paddle_vl) | 2 (VLM 共享资源池) |
+| 文本 / 轻量 OCR | PyMuPDF + PP-OCRv6_small | 2 进程 |
+| 表格结构分析 | PyMuPDF + PP-StructureV3 | 1 进程 |
+| 图文大模型 (VLM) | PyMuPDF + llama-server (或 paddle_vl) | 2 进程 (共享 VLM) |
