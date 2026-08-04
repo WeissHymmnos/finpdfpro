@@ -12,9 +12,32 @@ class RouteDecision:
     page_class: PageClass
 
 
-def classify_page(page: PageResult, images: list[ImageRegion] | None = None) -> PageClass:
+_layout_detector = None
+
+def _get_layout_detector(config):
+    """Lazy-load layout model if available."""
+    global _layout_detector
+    if _layout_detector is not None:
+        return _layout_detector
+    from pathlib import Path
+    model_path = Path(config.model_dir) / "layout_detector.onnx"
+    if not model_path.exists():
+        return None
+    from finreportparser.models.layout_detector import LayoutDetector
+    _layout_detector = LayoutDetector(model_path)
+    return _layout_detector
+
+def classify_page(page: PageResult, images: list[ImageRegion] | None = None, *, layout_regions=None) -> PageClass:
     if images is None:
         images = []
+
+    if layout_regions:
+        table_regions = [r for r in layout_regions if r.label == "table" and r.confidence > 0.7]
+        if table_regions:
+            return PageClass.TABLE_CANDIDATE
+        figure_regions = [r for r in layout_regions if r.label == "figure" and r.confidence > 0.7]
+        if figure_regions:
+            return PageClass.CHART_CANDIDATE
 
     text_blocks = [b for b in page.blocks if b.type == BlockType.TEXT and b.text]
     full_text = "\n".join(b.text for b in text_blocks if b.text).strip()
@@ -59,21 +82,23 @@ def route_page(
     page: PageResult,
     mode: QualityMode | str,
     images: list[ImageRegion] | None = None,
+    *,
+    layout_regions=None,
 ) -> RouteDecision:
     if isinstance(mode, str):
         mode = QualityMode(mode)
 
-    page_class = classify_page(page, images)
+    page_class = classify_page(page, images, layout_regions=layout_regions)
 
     run_ocr = False
     run_structure = False
     run_vlm = False
 
     if mode == QualityMode.FAST:
-        if page.needs_ocr or page_class == PageClass.SCANNED:
+        if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
             run_ocr = True
     elif mode == QualityMode.BALANCED:
-        if page.needs_ocr or page_class == PageClass.SCANNED:
+        if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
             run_ocr = True
         # Structure on table pages only — skip VLM here (major speed win:
         # logos/headers on table pages used to trigger SmolVLM per image).
@@ -95,7 +120,7 @@ def route_page(
     elif mode == QualityMode.MAX_QUALITY:
         # OCR only when scanned/garbled, or image-heavy pages with thin text
         # (avoid burning OCR on digital text-rich / table pages — quality loss).
-        if page.needs_ocr or page_class == PageClass.SCANNED:
+        if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
             run_ocr = True
         elif page_class in (PageClass.CHART_CANDIDATE, PageClass.MIXED):
             text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)

@@ -12,7 +12,7 @@ class Config(BaseModel):
     ocr_backend: Literal["paddle", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
     table_backend: Literal["paddle", "mineru", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
     vlm_backend: Literal["none", "paddle_vl", "smolvlm", "llamacpp_http", "unlimited-ocr", "edge", "hybrid"] = "none"
-    formula_backend: Literal["none", "l1", "pix2text", "smolvlm", "auto"] = "auto"
+    formula_backend: Literal["none", "l0", "l1", "pix2text", "smolvlm", "auto"] = "auto"
     image_max_edge: int = Field(default=640, ge=512, le=2048)
     resume: bool = True
     out_dir: str = "./output"
@@ -23,6 +23,7 @@ class Config(BaseModel):
     enable_hpi: bool = False
     # Cap chart VLM calls per page (logos/headers skipped by area filter too)
     max_vlm_images: int = Field(default=3, ge=0, le=20)
+    vlm_budget_per_doc: int = Field(default=10, ge=0, le=100)
     # --- Speed / quality / load controls ---
     prefer_text_tables: bool = True
     allow_structure: bool = True
@@ -47,6 +48,9 @@ class Config(BaseModel):
     document_backend: Literal["native", "mineru"] = "native"
     # When using mineru backend, also merge native text-layer tokens for presence
     mineru_merge_text_layer: bool = True
+
+    inference_mode: Literal["inline", "server"] = "inline"
+    inference_socket: str | None = None
 
     @field_validator("model_dir")
     @classmethod

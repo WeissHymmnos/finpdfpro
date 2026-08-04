@@ -15,7 +15,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "mode": "fast",
         "table_backend": "paddle",  # unused when allow_structure=false
         "vlm_backend": "none",
-        "formula_backend": "none",
+        "formula_backend": "l0",
         "prefer_text_tables": True,
         "allow_structure": False,
         "allow_ocr": False,
@@ -70,9 +70,36 @@ PROFILE_ALIASES: dict[str, str] = {
 }
 
 
+def auto_detect_device() -> str:
+    """Detect best available compute device."""
+    try:
+        import torch
+        if torch.cuda.is_available():
+            return "cuda"
+        if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+            return "mps"
+    except ImportError:
+        pass
+    try:
+        import paddle
+        if paddle.device.is_compiled_with_cuda():
+            return "paddle_gpu"
+    except (ImportError, Exception):
+        pass
+    return "cpu"
+
+def auto_resolve_profile() -> str:
+    """Choose profile based on detected hardware."""
+    device = auto_detect_device()
+    if device in ("cuda", "paddle_gpu"):
+        return "balanced"
+    if device == "mps":
+        return "balanced"
+    return "lite"
+
 def resolve_profile(name: str | None) -> dict[str, Any]:
-    if not name:
-        return dict(PROFILES["balanced"])
+    if not name or name == "auto":
+        return dict(PROFILES[auto_resolve_profile()])
     key = PROFILE_ALIASES.get(name, name)
     if key not in PROFILES:
         raise ValueError(

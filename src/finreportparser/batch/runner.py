@@ -32,45 +32,62 @@ def run_batch(dir_path: Path, config: Config, out_dir: str | None = None, resume
 
     logger.info("Found %d PDF(s) in %s", len(pdf_files), dir_path)
 
-    workers = enforce_memory_matrix(
-        PageClass.MIXED,
-        config.workers,
-        table_backend=config.table_backend,
-    )
+    server_proc = None
+    if getattr(config, "inference_mode", "inline") == "server":
+        import os
+        from finreportparser.serve.server import InferenceServer
 
-    success = 0
-    failed = 0
+        socket_path = Path(config.cache_dir or "/tmp") / f"finreportparser-{os.getpid()}.sock"
+        config = config.model_copy(update={"inference_socket": str(socket_path)})
+        server = InferenceServer(socket_path, config)
+        server_proc = multiprocessing.Process(target=server.serve_forever, daemon=True)
+        server_proc.start()
 
-    if workers <= 1:
-        for pdf in pdf_files:
-            logger.info("--- %s ---", pdf.name)
-            _, is_success, md_path, json_path, err_msg = _process_single_pdf(pdf, config, out_dir, resume)
-            if is_success:
-                logger.info("  markdown: %s", md_path)
-                logger.info("  json:     %s", json_path)
-                success += 1
-            else:
-                logger.info("  %s", err_msg)
-                failed += 1
-    else:
-        ctx = multiprocessing.get_context("spawn")
-        with concurrent.futures.ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as executor:
-            futures = {executor.submit(_process_single_pdf, pdf, config, out_dir, resume): pdf for pdf in pdf_files}
+    try:
+        workers = config.workers if getattr(config, "inference_mode", "inline") == "server" else enforce_memory_matrix(
+            PageClass.MIXED,
+            config.workers,
+            table_backend=config.table_backend,
+        )
 
-            for future in concurrent.futures.as_completed(futures):
-                pdf = futures[future]
+        success = 0
+        failed = 0
+
+        if workers <= 1:
+            for pdf in pdf_files:
                 logger.info("--- %s ---", pdf.name)
-                try:
-                    _, is_success, md_path, json_path, err_msg = future.result()
-                    if is_success:
-                        logger.info("  markdown: %s", md_path)
-                        logger.info("  json:     %s", json_path)
-                        success += 1
-                    else:
-                        logger.info("  %s", err_msg)
-                        failed += 1
-                except Exception as e:
-                    logger.error("  FAIL: %s", e)
+                _, is_success, md_path, json_path, err_msg = _process_single_pdf(pdf, config, out_dir, resume)
+                if is_success:
+                    logger.info("  markdown: %s", md_path)
+                    logger.info("  json:     %s", json_path)
+                    success += 1
+                else:
+                    logger.info("  %s", err_msg)
                     failed += 1
+        else:
+            ctx = multiprocessing.get_context("spawn")
+            with concurrent.futures.ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as executor:
+                futures = {executor.submit(_process_single_pdf, pdf, config, out_dir, resume): pdf for pdf in pdf_files}
+
+                for future in concurrent.futures.as_completed(futures):
+                    pdf = futures[future]
+                    logger.info("--- %s ---", pdf.name)
+                    try:
+                        _, is_success, md_path, json_path, err_msg = future.result()
+                        if is_success:
+                            logger.info("  markdown: %s", md_path)
+                            logger.info("  json:     %s", json_path)
+                            success += 1
+                        else:
+                            logger.info("  %s", err_msg)
+                            failed += 1
+                    except Exception as e:
+                        logger.error("  FAIL: %s", e)
+                        failed += 1
+
+    finally:
+        if server_proc:
+            server_proc.terminate()
+            server_proc.join(timeout=5)
 
     return success, failed

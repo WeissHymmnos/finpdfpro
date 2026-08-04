@@ -7,6 +7,11 @@ class FormulaRecognizer(Protocol):
     def recognize(self, image_bytes: bytes) -> FormulaMeta | None: ...
 
 
+class L0RegexRecognizer:
+    def recognize(self, image_bytes: bytes) -> FormulaMeta | None:
+        # L0 does not process images, relies solely on text regex
+        return None
+
 class NullFormulaRecognizer:
     def recognize(self, image_bytes: bytes) -> FormulaMeta | None:
         return None
@@ -64,7 +69,9 @@ class Pix2TextRecognizer:
 
 
 def get_formula_backend(name: str) -> FormulaRecognizer:
-    if name == "pix2text":
+    if name == "l0":
+        return L0RegexRecognizer()
+    elif name in ("l1", "pix2text"):
         return Pix2TextRecognizer()
     elif name == "smolvlm":
         return SmolVlmFormulaRecognizer()

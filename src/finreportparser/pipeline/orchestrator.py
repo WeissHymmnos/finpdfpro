@@ -135,6 +135,11 @@ def parse_pdf(
     )
 
     # Reuse heavy Paddle engines across pages to avoid reload/OOM (SIGBUS).
+    inference_client = None
+    if getattr(config, "inference_mode", "inline") == "server" and getattr(config, "inference_socket", None):
+        from finreportparser.serve.client import InferenceClient
+        inference_client = InferenceClient(Path(config.inference_socket))
+
     shared_ocr_engine = None
     shared_structure_extractor = None
     shared_vlm = None
@@ -178,6 +183,8 @@ def parse_pdf(
             shared_vlm = get_vlm(config.vlm_backend)
         return shared_vlm
 
+    vlm_budget = getattr(config, "vlm_budget_per_doc", 10)
+
     try:
         with open_pdf(pdf_path) as doc:
             for i, page in enumerate(doc):
@@ -188,12 +195,35 @@ def parse_pdf(
                     logger.debug("Skipping cached page %d", page_num)
                     continue
 
+                import time
+                t0_page = time.time()
+
                 logger.info("Parsing page %d/%d", page_num, len(doc))
                 page_result = extract_page_text(page, page_num)
 
+                rendered_page_bytes = None
+                def get_rendered_page(_page=page):
+                    nonlocal rendered_page_bytes
+                    if rendered_page_bytes is None:
+                        rendered_page_bytes = render_full_page(_page, max_edge=config.image_max_edge)
+                    return rendered_page_bytes
+
+                layout_regions = None
+                from finreportparser.pipeline.page_router import _get_layout_detector
+                layout_detector = _get_layout_detector(config)
+                if layout_detector and (page_result.blocks or page.get_images(full=True)):
+                    try:
+                        import numpy as np
+                        from PIL import Image
+                        import io
+                        pil_img = Image.open(io.BytesIO(get_rendered_page())).convert("RGB")
+                        layout_regions = layout_detector.detect(np.array(pil_img))
+                    except Exception as e:
+                        logger.warning("Layout detection failed on page %d: %s", page_num, e)
+
                 # Fast path: route with text only first; skip image decode on
                 # pure-text / table pages (big speed win for long research PDFs).
-                pre = route_page(page_result, config.mode, images=None)
+                pre = route_page(page_result, config.mode, images=None, layout_regions=layout_regions)
                 text_join = "\n".join(b.text or "" for b in page_result.blocks if b.text)
                 chart_kw = "图表" in text_join or "Figure" in text_join or "figure" in text_join.lower()
                 need_images = (
@@ -216,7 +246,7 @@ def parse_pdf(
                         )
                     else:
                         images = extract_page_images(page, page_num, max_edge=config.image_max_edge)
-                    decision = route_page(page_result, config.mode, images)
+                    decision = route_page(page_result, config.mode, images, layout_regions=layout_regions)
                 else:
                     images = []
                     decision = pre
@@ -299,21 +329,30 @@ def parse_pdf(
                     except Exception as e:
                         logger.debug("Text-layer tables failed page %d: %s", page_num, e)
 
-                rendered_page_bytes = None
 
-                def get_rendered_page(_page=page):
-                    nonlocal rendered_page_bytes
-                    if rendered_page_bytes is None:
-                        rendered_page_bytes = render_full_page(_page, max_edge=config.image_max_edge)
-                    return rendered_page_bytes
 
                 run_ocr = decision.run_ocr and getattr(config, "allow_ocr", True)
                 if run_ocr:
                     try:
-                        engine = _get_ocr_engine()
                         img_bytes = get_rendered_page()
-                        lines = engine.predict(img_bytes)
-                        ocr_blocks = ocr_lines_to_blocks(lines)
+                        if inference_client:
+                            from finreportparser.serve.protocol import TaskType
+                            resp = inference_client.request(TaskType.OCR, img_bytes)
+                            if resp.get("ok") and resp.get("result") is not None:
+                                class DummyLine: pass
+                                parsed_lines = []
+                                for d in resp["result"]:
+                                    dl = DummyLine()
+                                    dl.text = d.get("text", "")
+                                    dl.confidence = d.get("confidence", 1.0)
+                                    dl.bbox = d.get("bbox")
+                                    dl.type = d.get("type", "text")
+                                    parsed_lines.append(dl)
+                                ocr_blocks = ocr_lines_to_blocks(parsed_lines)
+                        else:
+                            engine = _get_ocr_engine()
+                            lines = engine.predict(img_bytes)
+                            ocr_blocks = ocr_lines_to_blocks(lines)
                     except ImportError as e:
                         if "not installed" not in str(e):
                             raise
@@ -330,21 +369,38 @@ def parse_pdf(
 
                 if need_structure:
                     try:
-                        extractor = _get_structure_extractor()
                         img_bytes = get_rendered_page()
 
-                        if hasattr(extractor, "extract_tables"):
-                            raw_extracts = extractor.extract_tables(img_bytes)
+                        if inference_client:
+                            from finreportparser.serve.protocol import TaskType
+                            resp = inference_client.request(TaskType.STRUCTURE, img_bytes)
+                            extracts = []
+                            if resp.get("ok") and resp.get("result") is not None:
+                                for d in resp["result"]:
+                                    if d.get("html"):
+                                        class DummyTable: pass
+                                        dt = DummyTable()
+                                        dt.html = d.get("html", "")
+                                        dt.gfm = d.get("gfm", "")
+                                        dt.bbox = d.get("bbox")
+                                        dt.confidence = d.get("confidence", 1.0)
+                                        extracts.append(dt)
+                                    else:
+                                        extracts.append(TableExtract(gfm=d.get("gfm", "")))
                         else:
-                            gfm = extractor.extract_table(img_bytes)
-                            raw_extracts = [gfm] if gfm.strip() else []
-
-                        extracts = []
-                        for item in raw_extracts:
-                            if isinstance(item, str):
-                                extracts.append(TableExtract(gfm=item))
+                            extractor = _get_structure_extractor()
+                            if hasattr(extractor, "extract_tables"):
+                                raw_extracts = extractor.extract_tables(img_bytes)
                             else:
-                                extracts.append(item)
+                                gfm = extractor.extract_table(img_bytes)
+                                raw_extracts = [gfm] if gfm.strip() else []
+
+                            extracts = []
+                            for item in raw_extracts:
+                                if isinstance(item, str):
+                                    extracts.append(TableExtract(gfm=item))
+                                else:
+                                    extracts.append(item)
 
                         struct_blocks = _accept_tables(extracts, source="structure")
                         # Prefer structure only when clearly better (score margin / richness)
@@ -377,6 +433,10 @@ def parse_pdf(
                         logger.warning("Structure extraction failed on page %d: %s", page_num, e)
 
                 run_vlm = decision.run_vlm and getattr(config, "allow_vlm", False) and config.vlm_backend != "none"
+                if run_vlm and vlm_budget <= 0 and not chart_kw:
+                    run_vlm = False
+                    logger.debug("Page %d skip VLM (budget exhausted)", page_num)
+
                 if run_vlm:
                     from finreportparser.vlm.chart_understanding import understand_chart
 
@@ -403,6 +463,12 @@ def parse_pdf(
                             img_bytes = img.image_bytes
                             if not img_bytes:
                                 continue
+
+                            if vlm_budget > 0:
+                                vlm_budget -= 1
+                            elif not chart_kw:
+                                continue
+
                             chart_meta = understand_chart(img_bytes, vlm)
                             if not chart_meta:
                                 continue
@@ -456,11 +522,25 @@ def parse_pdf(
                     except Exception as e:
                         logger.warning("VLM failed on page %d: %s", page_num, e)
 
+                layout_formulas = []
+                if layout_regions:
+                    for r in layout_regions:
+                        if r.label == "isolate_formula":
+                            layout_formulas.append(
+                                PageBlock(
+                                    type=BlockType.FORMULA,
+                                    bbox=BBox(x0=r.bbox[0], y0=r.bbox[1], x1=r.bbox[2], y1=r.bbox[3]),
+                                    text="",  # Will be OCR'd in promote_formulas
+                                    confidence=r.confidence,
+                                )
+                            )
+
                 merged_blocks = merge_page_content(
                     page_result.blocks,
                     ocr_blocks,
                     table_blocks,
                     None,  # image_placeholders
+                    layout_formulas,
                     page_result.needs_ocr,
                     getattr(config, "force_ocr", False)
                 )
@@ -469,6 +549,22 @@ def parse_pdf(
                 page_result.classification = decision.page_class
 
                 cache_store.write_page(page_result, key)
+
+                t1_page = time.time()
+                try:
+                    import json
+                    trace_record = {
+                        "page": page_num,
+                        "routing": decision.page_class.value if decision.page_class else None,
+                        "run_ocr": run_ocr,
+                        "run_structure": getattr(decision, "run_structure", False),
+                        "run_vlm": run_vlm,
+                        "latency_ms": int((t1_page - t0_page) * 1000)
+                    }
+                    with open(cache_dir / "traces.jsonl", "a", encoding="utf-8") as f:
+                        f.write(json.dumps(trace_record) + "\n")
+                except Exception as e:
+                    logger.debug("Failed to write trace: %s", e)
 
                 release_page_resources(images, ocr_blocks, table_blocks)
     finally:
@@ -531,10 +627,10 @@ def parse_pdf(
         kept.extend(table_candidates)
         page.blocks = kept
     recognizer = None
-    if config.formula_backend in ("pix2text", "auto"):
+    if config.formula_backend in ("pix2text", "auto", "l1"):
         from finreportparser.ocr.formula_backend import get_formula_backend
 
-        recognizer = get_formula_backend("pix2text")
+        recognizer = get_formula_backend(config.formula_backend)
 
     def crop_callback(page_num: int, bbox: BBox) -> bytes:
         with open_pdf(pdf_path) as doc:

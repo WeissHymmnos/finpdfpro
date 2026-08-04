@@ -373,6 +373,7 @@ def extract_tables_from_page(
     y_tol: float = 4.0,
     min_gap: float = 8.0,
     min_rows: int = 2,
+    table_regions: list = None,
 ) -> list[TableExtract]:
     """Extract table candidates purely from the text layer of *page*."""
     raw = page.get_text("words") or []
@@ -387,20 +388,60 @@ def extract_tables_from_page(
     if len(words) >= 6:
         rows = _cluster_rows(words, y_tol=y_tol)
         if len(rows) >= min_rows:
-            # Split into vertical bands of consecutive multi-word rows (table regions)
-            # Break region when a row has no digit and looks like prose (not table-ish)
             regions: list[list[list[_Word]]] = []
-            current: list[list[_Word]] = []
-            for row in rows:
-                is_table_row = _row_looks_tabular(row)
-                if is_table_row:
-                    current.append(row)
-                else:
+            if table_regions:
+                # Constrain search to layout-detected table areas
+                def _bbox_overlap(box1: tuple[float, float, float, float], box2: tuple[float, float, float, float]) -> float:
+                    """Calculate intersection over area of box1."""
+                    try:
+                        from finreportparser.finreportparser_core import bbox_overlap
+                        return bbox_overlap(box1, box2)
+                    except ImportError:
+                        pass
+
+                    x0_1, y0_1, x1_1, y1_1 = box1
+                    x0_2, y0_2, x1_2, y1_2 = box2
+                    inter_x0 = max(x0_1, x0_2)
+                    inter_y0 = max(y0_1, y0_2)
+                    inter_x1 = min(x1_1, x1_2)
+                    inter_y1 = min(y1_1, y1_2)
+
+                    if inter_x0 >= inter_x1 or inter_y0 >= inter_y1:
+                        return 0.0
+
+                    inter_area = (inter_x1 - inter_x0) * (inter_y1 - inter_y0)
+                    area1 = (x1_1 - x0_1) * (y1_1 - y0_1)
+                    if area1 == 0:
+                        return 0.0
+                    return inter_area / area1
+
+                for region in table_regions:
+                    if region.label != "table":
+                        continue
+                    region_bbox = region.bbox
+                    current = []
+                    for row in rows:
+                        row_bbox = (
+                            min(w.x0 for w in row), min(w.y0 for w in row),
+                            max(w.x1 for w in row), max(w.y1 for w in row)
+                        )
+                        if _bbox_overlap(row_bbox, region_bbox) > 0.5:
+                            current.append(row)
                     if len(current) >= min_rows:
                         regions.append(current)
-                    current = []
-            if len(current) >= min_rows:
-                regions.append(current)
+            else:
+                # Existing full-page heuristic
+                current: list[list[_Word]] = []
+                for row in rows:
+                    is_table_row = _row_looks_tabular(row)
+                    if is_table_row:
+                        current.append(row)
+                    else:
+                        if len(current) >= min_rows:
+                            regions.append(current)
+                        current = []
+                if len(current) >= min_rows:
+                    regions.append(current)
 
             # Horizontal split for dual-panel layouts
             split_regions: list[list[list[_Word]]] = []

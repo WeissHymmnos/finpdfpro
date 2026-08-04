@@ -9,6 +9,23 @@ class FormulaSpan:
     lines: list[str]
 
 
+def l0_regex_formulas(text: str) -> list[FormulaSpan]:
+    """L0: Pure regex formula extraction (zero dependencies).
+    Handles: YoY%, CAGR, simple fractions, common financial formulas.
+    """
+    patterns = [
+        r'(?:YoY|QoQ|CAGR)\s*[=:]\s*[-+]?\d+\.?\d*%',  # YoY = 15.3%
+        r'[-+]?\d+\.?\d*\s*[×x/÷]\s*[-+]?\d+\.?\d*',    # 3.5 × 1.2
+        r'∑|∫|√|∏|∞|≤|≥|≠|±|∈|∉|⊂|⊃|∪|∩',              # math symbols
+    ]
+    spans = []
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if any(re.search(p, line) for p in patterns):
+            spans.append(FormulaSpan(i, i, [line]))
+    return spans
+
+
 def is_formula_line(line: str) -> bool:
     if not line.strip():
         return False
@@ -142,6 +159,16 @@ def find_formula_lines(text: str) -> list[FormulaSpan]:
 
     if in_formula:
         spans.append(FormulaSpan(start_idx, len(lines) - 1, formula_lines))
+
+    # Add L0 regex formulas
+    l0_spans = l0_regex_formulas(text)
+    for l0 in l0_spans:
+        # Avoid duplicating spans
+        is_dup = any(s.start_idx <= l0.start_idx and s.end_idx >= l0.end_idx for s in spans)
+        if not is_dup:
+            spans.append(l0)
+
+    spans.sort(key=lambda s: s.start_idx)
 
     # Merge nearby spans (e.g. separated by a single non-formula line like 'P' or brackets)
     if len(spans) > 1:

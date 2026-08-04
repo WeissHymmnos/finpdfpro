@@ -28,9 +28,9 @@ app = typer.Typer(
 def parse(
     input_pdf: str = typer.Argument(..., help="Path to the PDF file to parse."),
     profile: str | None = typer.Option(
-        None,
+        "auto",
         "--profile",
-        help="Preset: lite | balanced | quality (aliases: fast, max-quality, hq).",
+        help="Preset: auto | lite | balanced | quality (aliases: fast, max-quality, hq).",
     ),
     mode: str | None = typer.Option(
         None,

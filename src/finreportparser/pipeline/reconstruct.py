@@ -116,11 +116,16 @@ def is_fake_formula(latex: str) -> bool:
         return True
     if "mathrm{Note" in text_version or "text{Note" in text_version:
         return True
+
+    # If there is absolutely no LaTeX structure (no braces, no backslashes)
+    # and no equals/inequality sign, it's just plain text (e.g., a table row)
+    if not re.search(r'[\[\]\{\}]', latex) and not re.search(r'[=<>≈≠]', latex):
+        return True
         
     # Remove all latex commands and braces
     clean = re.sub(r'\\[a-zA-Z]+', '', latex)
     clean = re.sub(r'[\{\}\~\\\^_]', '', clean)
-    clean = clean.strip()
+    clean = clean.replace(" ", "").replace("&", "").strip()
     
     # Count alphabet characters
     alphas = sum(1 for c in clean if c.isalpha())
@@ -386,12 +391,15 @@ def promote_formulas(
                 try:
                     img_bytes = crop_callback(block.bbox)
                     meta = recognizer.recognize(img_bytes)
-                    if meta and not is_fake_formula(meta.latex):
-                        block.text = meta.latex
-                        block.metadata = block.metadata or {}
-                        block.metadata["formula_meta"] = FormulaMeta(
-                            latex=meta.latex, source=meta.source or "paddle_formula", display=True, eq_number=None
-                        ).model_dump()
+                    if meta:
+                        if is_fake_formula(meta.latex):
+                            block.type = BlockType.TEXT
+                        else:
+                            block.text = meta.latex
+                            block.metadata = block.metadata or {}
+                            block.metadata["formula_meta"] = FormulaMeta(
+                                latex=meta.latex, source=meta.source or "paddle_formula", display=True, eq_number=None
+                            ).model_dump()
                 except Exception as e:
                     logger.warning("Heuristic formula OCR failed: %s", e)
             new_blocks.append(block)
@@ -486,19 +494,29 @@ def promote_formulas(
                 except Exception as e:
                     logger.warning("L3 formula recognition failed: %s", e)
 
-            new_blocks.append(
-                PageBlock(
-                    type=BlockType.FORMULA,
-                    bbox=block.bbox,
-                    text=latex,
-                    confidence=block.confidence,
-                    metadata={
-                        "formula_meta": FormulaMeta(
-                            latex=latex, source=source, display=True, eq_number=eq_number
-                        ).model_dump()
-                    },
+            if is_fake_formula(latex):
+                new_blocks.append(
+                    PageBlock(
+                        type=BlockType.TEXT,
+                        bbox=block.bbox,
+                        text=normalize_formula_text(formula_text),
+                        confidence=block.confidence,
+                    )
                 )
-            )
+            else:
+                new_blocks.append(
+                    PageBlock(
+                        type=BlockType.FORMULA,
+                        bbox=block.bbox,
+                        text=latex,
+                        confidence=block.confidence,
+                        metadata={
+                            "formula_meta": FormulaMeta(
+                                latex=latex, source=source, display=True, eq_number=eq_number
+                            ).model_dump()
+                        },
+                    )
+                )
 
             last_idx = span.end_idx + 1
 
@@ -694,7 +712,7 @@ def _cluster_formula_fragments(
             try:
                 img_bytes = crop_callback(merged_bbox)
                 meta = recognizer.recognize(img_bytes)
-                if meta and is_usable_latex(meta.latex):
+                if meta and is_usable_latex(meta.latex) and not is_fake_formula(meta.latex):
                     logger.info("Clustered %d fragments into formula: %s", len(cluster_indices), meta.latex[:120])
                     result.append(
                         PageBlock(
