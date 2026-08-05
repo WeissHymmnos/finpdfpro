@@ -1,135 +1,275 @@
 # FinReportParser
 
-[English](#english) | [中文](#中文)
+[中文](#中文)
 
 ---
 
-## English
+FinReportParser extracts text, tables, formulas, and charts from Chinese financial research PDFs into clean Markdown and structured JSON. It runs locally on a laptop — no GPU required.
 
-**FinReportParser** is a CPU-first PDF parser designed for Chinese financial research reports, optimized for local execution on laptops.
+Apache-2.0 license · Python + Rust · v0.5.0
 
-**License:** [Apache-2.0](LICENSE) · **Architecture:** Python + Rust core · **Version:** v0.5.0
+## How It Works
 
-### Key Features
+FinReportParser evaluates each page and picks the right tool for the job:
 
-- **Dual-Engine Architecture**
-  Combines a Rust core (`finreportparser-rs`) for fast digital text extraction with a Python stack for OCR and visual language model (VLM) processing.
-- **Adaptive Routing**
-  Evaluates page complexity dynamically. Plain text pages are parsed via PyMuPDF and rules, while complex pages containing tables, charts, or formulas are routed to PaddleOCR, DocLayout-YOLO, and Pix2Text.
-- **Formula and Table Extraction**
-  Uses DocLayout-YOLO for layout detection alongside a fallback rule engine and Pix2Text for LaTeX rendering. Supports merging cross-page tables and structural repair.
-- **Local and CPU-First**
-  Optimized for macOS and standard laptops. Uses a memory co-residency matrix to prevent Out-Of-Memory (OOM) errors on 16GB machines during heavy model execution.
-- **Robustness and Error Handling**
-  Includes post-processing filters (such as converting misclassified visual formulas back to plain text) and frequency-based header/footer removal.
+- **Text pages** → PyMuPDF extracts the digital text layer directly. Fast and zero-cost.
+- **Complex layouts** (tables, multi-column, charts) → DocLayout-YOLO classifies regions, PaddleOCR recovers text, PP-StructureV3 reconstructs tables.
+- **Formulas** → Pix2Text renders LaTeX, with fallback heuristics for inline math.
+- **Charts and figures** → Optional edge VLM (SmolVLM-256M) describes visual content.
 
-### Stack Overview
+A **page router** decides the path per page at runtime. A **cross-page table merger** stitches split tables. A **frequency-based header/footer filter** strips repeated boilerplate.
 
-| Stack | Role |
-| :--- | :--- |
-| **Python** | Handles `lite`, `balanced`, and `quality` profiles. Supports OCR, PP-StructureV3, and edge VLM. |
-| **Rust** | Handles the lightweight path: digital text layer extraction and basic table parsing to Markdown/JSON. |
+## Profiles
 
-### Configuration Profiles
+| Profile | What It Does | RAM | Per-Page Speed |
+| :--- | :--- | :--- | :--- |
+| `lite` | Text layer only. No OCR, no VLM, no structure models. | ~140 MB | ~50 ms |
+| `balanced` | Text tables first. OCR and structure models activate only when layout is complex. VLM disabled. | ~2 GB | ~3 s |
+| `quality` | Text tables + structure fallback + edge VLM for charts. Best fidelity. | ~4 GB | ~8 s |
 
-| Profile | Goal | Typical 36-page digital PDF |
-| :--- | :--- | :--- |
-| `lite` | Fast execution and low memory | ~1.7s, ~140MB RAM. Basic text and tables, no OCR/VLM. |
-| `balanced` | Default production | Prioritizes text tables; activates structure models only on complex layouts; VLM disabled by default. |
-| `quality` | Maximum extraction fidelity | Utilizes text tables, structure models, and edge VLM for complex charts. |
+Profile is auto-detected from hardware (`--profile auto`) or set explicitly: `--profile lite`, `--profile balanced`, `--profile quality`.
 
-### Benchmark Results
+## Benchmark Summary
 
-| Benchmark | FinReportParser | Reference |
+| Benchmark | FinReportParser | Baseline |
 | :--- | ---: | ---: |
-| **olmOCR-Bench overall** | **54.32%** | PyMuPDF 16.57% |
-| **Document accuracy (400 document corpus)** | **100% (407/407)** | 200 Chinese + 200 English PDFs |
-| **Mean token recall (400 document corpus)** | **1.00** | 0 crashes, 0 failed documents |
+| olmOCR-Bench (layout) | **54.32%** | PyMuPDF 16.57% |
+| Document completeness (400 docs) | **100%** (407/407) | 0 failures |
+| Token recall (400 docs) | **1.00** | 0 crashes |
 
-### Installation
+200 Chinese + 200 English financial PDFs. Balanced profile, MacBook Pro M-series, 16 GB RAM.
 
-We recommend using `uv` for dependency management.
+## Installation
+
+Python 3.11+ required. Use `uv` for dependency management.
 
 ```bash
+git clone https://github.com/weisshymmnos/finpdfpro.git
+cd finpdfpro
 uv sync --extra edge
 ```
 
-**Parse a PDF:**
+The `edge` extra includes PaddleOCR and SmolVLM — everything needed for the quality profile. For lite-only usage, skip extras:
+
 ```bash
-uv run finreportparser parse report.pdf --profile balanced --out ./output
+uv sync
 ```
 
-**Memory Management:**
-To ensure stability on 16GB systems, models are executed sequentially:
+## Quick Start
 
-| Task | Models Loaded in RAM | Concurrency Limit |
+```bash
+# Lite: text layer only, under 2 seconds
+uv run finreportparser parse report.pdf --profile lite --out ./output
+
+# Balanced: the default production profile
+uv run finreportparser parse report.pdf --profile balanced --out ./output
+
+# Quality: full pipeline with VLM chart descriptions
+uv run finreportparser parse report.pdf --profile quality --out ./output
+```
+
+Output lands in `./output/{pdf_stem}/`:
+- `{pdf_stem}.md` — clean Markdown
+- `{pdf_stem}.json` — structured blocks with bounding boxes and type annotations
+- `content_list.json` — MinerU-compatible intermediate format
+
+Batch processing:
+
+```bash
+uv run finreportparser batch ./pdfs --profile balanced --workers 2
+```
+
+Resume interrupted jobs from cache:
+
+```bash
+uv run finreportparser parse report.pdf --resume
+```
+
+## Architecture
+
+Two stacks, one project:
+
+| Stack | Language | Role |
 | :--- | :--- | :--- |
-| Text / Light OCR | PyMuPDF + PP-OCRv6_small | 2 workers |
-| Table Structure | PyMuPDF + PP-StructureV3 | 1 worker |
-| Chart Analysis (VLM) | PyMuPDF + llama-server (or paddle_vl) | 2 workers (shared VLM) |
+| `src/finreportparser/` | Python | Full pipeline: routing, OCR, structure, VLM, batch, cache |
+| `crates/finreportparser/` | Rust | Lite core: text layer extraction, table repair, Markdown/JSON output |
+
+The Rust binary (`finreportparser-rs`) is a self-contained CLI for the lite profile. It shares fixture expectations with the Python stack but does not call into it.
+
+```
+page → text_layer → layout_route → [text_tables | ocr | structure | vlm]
+                                    ↘ reading_order → headers/footers → repair → emit (md, json)
+```
+
+Heavy models (PP-StructureV3, VLM, MinerU) are never loaded simultaneously. A memory co-residency matrix enforces sequential execution to stay within 16 GB.
+
+## Configuration
+
+All options are available via CLI flags or a YAML config file:
+
+```bash
+uv run finreportparser parse report.pdf \
+  --table-backend paddle \
+  --vlm-backend edge \
+  --formula-backend pix2text \
+  --workers 2
+```
+
+Key backends:
+
+| Flag | Options | Notes |
+| :--- | :--- | :--- |
+| `--table-backend` | `paddle`, `mineru` | PP-StructureV3 is the default |
+| `--vlm-backend` | `none`, `edge`, `paddle_vl`, `smolvlm`, `llamacpp_http` | `edge` = SmolVLM classify + OCR fusion |
+| `--formula-backend` | `none`, `l1` (heuristic), `pix2text`, `auto` | `l1` is fast; `pix2text` is accurate for LaTeX |
+| `--workers` | `1` – `4` | Per-page parallelism |
+
+See `uv run finreportparser --help` for the full list.
+
+## Documentation
+
+- [Architecture notes](docs/architecture.md) — pipeline design, memory matrix, error taxonomy
+- [Quality modes](docs/quality_modes.md) — profile details and tradeoffs
+- [Evaluation framework](docs/vertical_eval.md) — benchmark methodology and corpus
+- [Contributing guide](CONTRIBUTING.md)
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
 
 ---
 
 ## 中文
 
-**FinReportParser** 是一个优先支持 CPU 执行的中文金融研报 PDF 解析器，专为在普通个人电脑上本地运行而优化。
+FinReportParser 将中文金融研报 PDF 提取为干净的 Markdown 和结构化 JSON，支持文本、表格、公式和图表。在普通笔记本电脑上本地运行，无需 GPU。
 
-**开源协议:** [Apache-2.0](LICENSE) · **架构:** Python + Rust 核心 · **版本:** v0.5.0
+Apache-2.0 协议 · Python + Rust 双栈 · v0.5.0
 
-### 核心功能
+### 工作原理
 
-- **双引擎架构**
-  结合了用于快速提取数字文本的 Rust 核心（`finreportparser-rs`）和用于处理 OCR 及视觉大模型（VLM）的 Python 技术栈。
-- **动态路由**
-  动态评估页面复杂度。纯文本页面通过 PyMuPDF 和规则引擎解析，而包含表格、图表或公式的复杂页面会被自动路由至 PaddleOCR、DocLayout-YOLO 和 Pix2Text 处理。
-- **公式与表格提取**
-  使用 DocLayout-YOLO 进行版面分析，并结合后备规则引擎与 Pix2Text 进行 LaTeX 渲染。支持跨页表格的合并与结构修复。
-- **本地与 CPU 优先**
-  针对 macOS 和标准笔记本电脑进行了优化。采用内存隔离矩阵机制，避免在 16GB 内存设备上运行大模型时发生内存溢出（OOM）。
-- **容错与异常处理**
-  包含后处理过滤机制（例如将误判为公式的图文内容恢复为纯文本），以及基于词频统计的页眉页脚剔除功能。
+FinReportParser 逐页评估页面复杂度，为每页选择最合适的提取方式：
 
-### 技术栈说明
+- **纯文本页面** → PyMuPDF 直接提取数字文本层，速度快，零额外开销。
+- **复杂版面**（表格、多栏、图表）→ DocLayout-YOLO 进行区域分类，PaddleOCR 识别文字，PP-StructureV3 重建表格结构。
+- **公式** → Pix2Text 渲染 LaTeX，辅以内联公式启发式回退规则。
+- **图表** → 可选端侧 VLM（SmolVLM-256M）生成图表文字描述。
 
-| 技术栈 | 职责 |
-| :--- | :--- |
-| **Python** | 支持 `lite`、`balanced` 和 `quality` 解析配置。处理 OCR、PP-StructureV3 及端侧 VLM。 |
-| **Rust** | 负责轻量级解析路径：提取数字文本层与基础表格，并输出 Markdown 或 JSON。 |
+**页面路由器**在运行时动态决定每页的处理路径。**跨页表格合并器**自动拼接被页缝拆分的表格。**基于词频的页眉页脚过滤器**剔除重复出现的固定文案。
 
-### 解析配置 (Profiles)
+### 配置预设
 
-| 配置项 | 目标 | 处理典型 36 页原生研报 PDF |
-| :--- | :--- | :--- |
-| `lite` | 快速执行与低内存占用 | 耗时约 1.7 秒，占用约 140MB 内存。仅提取文本和基础表格，不加载 OCR/VLM。 |
-| `balanced` | 生产环境默认设置 | 优先使用纯文本表格；仅在排版复杂时激活结构模型；默认关闭 VLM。 |
-| `quality` | 最大化信息提取精度 | 结合纯文本表格、结构模型及端侧 VLM 处理复杂图表。 |
+| 预设 | 说明 | 内存 | 每页耗时 |
+| :--- | :--- | :--- | :--- |
+| `lite` | 纯文本层提取，不加载 OCR/VLM/结构模型 | ~140 MB | ~50 ms |
+| `balanced` | 优先文本表格，仅在排版复杂时激活 OCR 和结构模型，VLM 关闭 | ~2 GB | ~3 s |
+| `quality` | 文本表格 + 结构回退 + 端侧 VLM 图表分析，最高还原度 | ~4 GB | ~8 s |
+
+预设会根据硬件自动选择（`--profile auto`），也可手动指定：`--profile lite`、`--profile balanced`、`--profile quality`。
 
 ### 评测结果
 
-| 评测基准 | FinReportParser | 行业基线参考 |
+| 评测基准 | FinReportParser | 基线对比 |
 | :--- | ---: | ---: |
-| **olmOCR-Bench 版式总分** | **54.32%** | PyMuPDF 16.57% |
-| **逐文档完整率 (400 份真实语料)** | **100% (407/407)** | 200 份中文 + 200 份英文研报 |
-| **平均 token 召回率 (400 份真实语料)** | **1.00** | 0 崩溃，0 解析失败 |
+| olmOCR-Bench（版面） | **54.32%** | PyMuPDF 16.57% |
+| 文档完整率（400 份语料） | **100%**（407/407） | 0 失败 |
+| Token 召回率（400 份语料） | **1.00** | 0 崩溃 |
 
-### 安装使用
+200 份中文 + 200 份英文金融 PDF，balanced 预设，MacBook Pro M 系列，16 GB 内存。
 
-推荐使用 `uv` 进行依赖管理。
+### 安装
+
+需要 Python 3.11+，推荐使用 `uv` 管理依赖。
 
 ```bash
+git clone https://github.com/weisshymmnos/finpdfpro.git
+cd finpdfpro
 uv sync --extra edge
 ```
 
-**解析单份 PDF:**
+`edge` 扩展包含 PaddleOCR 和 SmolVLM，满足 quality 预设的全部需求。仅使用 lite 路径可跳过扩展：
+
 ```bash
-uv run finreportparser parse report.pdf --profile balanced --out ./output
+uv sync
 ```
 
-**内存管理:**
-为确保在 16GB 内存系统上的稳定性，模型采用串行化隔离运行：
+### 快速开始
 
-| 任务 | 允许驻留内存的模型 | 并发限制 |
+```bash
+# Lite：纯文本层提取，2 秒以内
+uv run finreportparser parse report.pdf --profile lite --out ./output
+
+# Balanced：生产环境默认预设
+uv run finreportparser parse report.pdf --profile balanced --out ./output
+
+# Quality：完整流水线，含 VLM 图表描述
+uv run finreportparser parse report.pdf --profile quality --out ./output
+```
+
+输出位于 `./output/{pdf_stem}/`：
+- `{pdf_stem}.md` — 清理后的 Markdown
+- `{pdf_stem}.json` — 带边界框和类型标注的结构化块
+- `content_list.json` — 兼容 MinerU 的中间格式
+
+批量处理：
+
+```bash
+uv run finreportparser batch ./pdfs --profile balanced --workers 2
+```
+
+从中断处恢复：
+
+```bash
+uv run finreportparser parse report.pdf --resume
+```
+
+### 架构
+
+双栈设计：
+
+| 技术栈 | 语言 | 职责 |
 | :--- | :--- | :--- |
-| 文本 / 轻量 OCR | PyMuPDF + PP-OCRv6_small | 2 进程 |
-| 表格结构分析 | PyMuPDF + PP-StructureV3 | 1 进程 |
-| 图文大模型 (VLM) | PyMuPDF + llama-server (或 paddle_vl) | 2 进程 (共享 VLM) |
+| `src/finreportparser/` | Python | 完整流水线：路由、OCR、结构分析、VLM、批量、缓存 |
+| `crates/finreportparser/` | Rust | Lite 核心：文本层提取、表格修复、Markdown/JSON 输出 |
+
+Rust 二进制文件（`finreportparser-rs`）是 lite 预设的独立 CLI 实现，与 Python 栈共享测试预期，但不调用 Python。
+
+```
+页面 → 文本层提取 → 版面路由 → [文本表格 | OCR | 结构分析 | VLM]
+                                ↘ 阅读顺序 → 页眉页脚剔除 → 修复 → 输出（md, json）
+```
+
+重型模型（PP-StructureV3、VLM、MinerU）不会同时加载。内存隔离矩阵确保串行执行，将总占用控制在 16 GB 以内。
+
+### 配置
+
+所有选项均可通过 CLI 参数或 YAML 配置文件指定：
+
+```bash
+uv run finreportparser parse report.pdf \
+  --table-backend paddle \
+  --vlm-backend edge \
+  --formula-backend pix2text \
+  --workers 2
+```
+
+主要后端选项：
+
+| 参数 | 可选值 | 说明 |
+| :--- | :--- | :--- |
+| `--table-backend` | `paddle`、`mineru` | 默认 PP-StructureV3 |
+| `--vlm-backend` | `none`、`edge`、`paddle_vl`、`smolvlm`、`llamacpp_http` | `edge` = SmolVLM 分类 + OCR 融合 |
+| `--formula-backend` | `none`、`l1`（启发式）、`pix2text`、`auto` | `l1` 速度快；`pix2text` LaTeX 精度高 |
+| `--workers` | `1` – `4` | 逐页并行度 |
+
+运行 `uv run finreportparser --help` 查看完整参数列表。
+
+### 文档
+
+- [架构说明](docs/architecture.md) — 流水线设计、内存隔离、错误分类
+- [质量模式](docs/quality_modes.md) — 各预设的详细对比与取舍
+- [评测框架](docs/vertical_eval.md) — 基准测试方法与语料
+- [贡献指南](CONTRIBUTING.md)
+
+### 开源协议
+
+Apache-2.0。详见 [LICENSE](LICENSE)。
