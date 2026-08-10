@@ -93,40 +93,96 @@ def _looks_like_author_card(rows: list[list[str]]) -> bool:
 
 
 def _looks_like_title_stamp_table(rows: list[list[str]]) -> bool:
-    """Cover title / series / date stamps mis-read as 2-col tables.
+    """Cover title / series / date stamps mis-read as narrow tables.
 
-    Classic pattern (empty first column):
-      |  | 量化投资专题报告 |
+    Patterns:
+      |  | 量化投资专题报告 |          (2-col, empty first col)
       |  | 2010年05月26日 |
-    or title + series subtitle without any numeric data.
+      | 金融工程深度 | 报告日期：… |  |  (3-col cover header)
+      | 全球宏观投资… |  |  |
+      | ——学海纵横系列之六 |  |  |
     """
-    if not rows or len(rows[0]) != 2:
+    if not rows:
         return False
-    # First column almost entirely empty
-    col0_nonempty = sum(1 for r in rows if len(r) > 0 and (r[0] or "").strip())
-    if col0_nonempty > 0:
+    width = max(len(r) for r in rows)
+    if width < 2 or width > 4:
         return False
-    cells = [(r[1] if len(r) > 1 else "").strip() for r in rows]
-    cells = [c for c in cells if c]
+    # Must not look like a numeric data table
+    if numeric_cells_early(rows, limit=24) >= 2:
+        return False
+
+    # Non-empty cell texts
+    cells: list[str] = []
+    empty = 0
+    total = 0
+    for r in rows:
+        for i in range(width):
+            total += 1
+            c = (r[i] if i < len(r) else "") or ""
+            c = c.strip()
+            if c:
+                cells.append(c)
+            else:
+                empty += 1
     if not cells:
         return False
+    empty_ratio = empty / max(1, total)
     blob = " ".join(cells)
-    # Must not look like a numeric data table
-    if numeric_cells_early(rows, limit=20) >= 2:
-        return False
+
     stamp_hits = 0
-    if re.search(r"专题报告|系列报告|深度报告|研究报告|量化投资|金融工程专题", blob):
+    if re.search(
+        r"专题报告|系列报告|深度报告|研究报告|量化投资|金融工程专题|金融工程深度|学海纵横|学海拾珠",
+        blob,
+    ):
         stamp_hits += 2
-    if re.search(r"20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日", blob):
+    if re.search(r"报告日期|20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日", blob):
         stamp_hits += 2
     if re.search(r"中期|年度|周报|月报|季报", blob) and re.search(r"报告", blob):
         stamp_hits += 1
-    if re.search(r"^——|^—|系列之", blob):
+    if re.search(r"——|系列之[一二三四五六七八九十\d]+", blob):
         stamp_hits += 1
-    # Tiny 1–3 row stamp blocks with report-ish wording
+    if re.search(r"证券研究报告|固收研究|金融工程研究\s*$", blob):
+        stamp_hits += 1
+
+    # Sparse cover layouts: many empty cells + report-ish wording
+    if empty_ratio >= 0.4 and stamp_hits >= 2 and len(cells) <= 8:
+        return True
+    # Classic empty-first-column 2-col stamp
+    if width == 2:
+        col0_nonempty = sum(1 for r in rows if len(r) > 0 and (r[0] or "").strip())
+        if col0_nonempty == 0 and stamp_hits >= 2 and len(cells) <= 4:
+            return True
+    # Tiny stamp blocks
     if len(cells) <= 3 and stamp_hits >= 2:
         return True
-    if len(cells) <= 4 and stamp_hits >= 3:
+    if len(cells) <= 5 and stamp_hits >= 3 and empty_ratio >= 0.3:
+        return True
+    return False
+
+
+def _is_financial_numeric_cell(cell: str) -> bool:
+    """True for values/ratios, not bare calendar dates or report titles with years."""
+    c = (cell or "").strip()
+    if not c:
+        return False
+    # Pure date stamps are not table "data"
+    if re.fullmatch(r"20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日", c):
+        return False
+    if re.fullmatch(r"报告日期\s*[:：]?\s*20\d{2}.*", c):
+        return False
+    if re.fullmatch(r"20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}", c):
+        return False
+    # Financial-ish: percent, decimal, or number with unit / comma
+    if re.search(r"\d+(?:\.\d+)?\s*%", c):
+        return True
+    if re.search(r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?", c):
+        return True
+    if re.search(r"[+-]?\d+\.\d+", c):
+        return True
+    if re.search(r"(亿|万|元|倍|bp|bps)\s*$", c) and re.search(r"\d", c):
+        return True
+    # Bare integer only if short pure number (row index / year alone still weak)
+    if re.fullmatch(r"[+-]?\d{1,4}", c):
         return True
     return False
 
@@ -137,7 +193,7 @@ def numeric_cells_early(data_rows: list[list[str]], limit: int = 12) -> int:
     for r in data_rows:
         for c in r:
             seen += 1
-            if re.search(r"[+-]?\d+(?:\.\d+)?%?", c or ""):
+            if _is_financial_numeric_cell(c or ""):
                 n += 1
             if seen >= limit:
                 return n

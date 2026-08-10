@@ -110,6 +110,17 @@ def test_score_table_rejects_title_date_stamp_from_research_pdf():
     assert score_table(gfm2) == 0.0
     assert not is_acceptable_table(gfm2)
 
+    # 3-col cover header (学海纵横 series)
+    gfm3 = (
+        "| 金融工程深度 | 报告日期：2024年03月26日 |  |\n"
+        "| --- | --- | --- |\n"
+        "|  |  | 报告日期：2024年03月26日 |\n"
+        "| 全球宏观投资：宏观趋势与宏观套利 |  |  |\n"
+        "| ——学海纵横系列之六 |  |  |\n"
+    )
+    assert score_table(gfm3) == 0.0
+    assert not is_acceptable_table(gfm3)
+
 
 def test_is_fake_formula_rejects_picture_chart_axis_junk():
     """Balanced multi-factor PDF emitted chart OCR as formula with picture env."""
