@@ -130,6 +130,16 @@ def is_fake_formula(latex: str) -> bool:
     # Model preamble / macro dump (not a real equation)
     if re.search(r"\\newcommand|\\DeclareMathOperator|\\usepackage|\\documentclass", latex):
         return True
+    # Chart-axis / drawing residue mis-OCR'd as formula (picture env, dashed rules)
+    if re.search(r"\\begin\{picture\}|\\end\{picture\}|\\put\b|\\line\b|\\vector\b", latex):
+        return True
+    if re.search(r"-{8,}", latex):  # long dashed chart lines from axis OCR
+        return True
+    # Garbled axis labels: "0 0^9_6", spaced digits with no real operators
+    if re.search(r"\d\s+\d\^\d|0\s*0\^\d|\\mathrm\{\s*~\s*\d", latex) and not re.search(
+        r"\\frac\b|\\sum\b|\\int\b|\\sigma\b|w_\{|ES|VaR", latex
+    ):
+        return True
     # Section-number-like OCR noise: "1 . 1 . 2 \intertext{}"
     # Use word-boundary after commands so \intertext does not count as \int.
     if re.search(r"\\intertext|\\textit\{\s*\}", latex) and not re.search(

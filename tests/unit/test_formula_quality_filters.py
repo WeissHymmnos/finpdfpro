@@ -90,3 +90,33 @@ def test_score_table_keeps_real_numeric_grid():
     )
     assert score_table(gfm) >= 0.42
     assert is_acceptable_table(gfm)
+
+
+def test_score_table_rejects_title_date_stamp_from_research_pdf():
+    """Frozen multi-factor PDFs: empty col + 专题报告 / date must not pass."""
+    gfm = (
+        "|  | 量化投资专题报告 |\n"
+        "| --- | --- |\n"
+        "|  | 2010年05月26日 |\n"
+    )
+    assert score_table(gfm) == 0.0
+    assert not is_acceptable_table(gfm)
+
+    gfm2 = (
+        "|  | 风格因子驱动下的行业选择：超配金融地产 |\n"
+        "| --- | --- |\n"
+        "|  | ——2010年中期量化投资专题系列报告二 |\n"
+    )
+    assert score_table(gfm2) == 0.0
+    assert not is_acceptable_table(gfm2)
+
+
+def test_is_fake_formula_rejects_picture_chart_axis_junk():
+    """Balanced multi-factor PDF emitted chart OCR as formula with picture env."""
+    latex = (
+        r"\begin{array} {c} {\mathrm{~ 2 4 0 , ~ 0 0^9_6 ~} "
+        r"\left[ \begin{picture} {-----------------------} \\ "
+        r"{--------------} \\ \end{picture} \right]} \\ "
+        r"{\mathrm{~ 2 0 0 , ~ 0 0^9_6 ~} ]} \\ \end{array}"
+    )
+    assert is_fake_formula(latex) is True

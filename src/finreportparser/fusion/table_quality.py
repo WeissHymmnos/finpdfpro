@@ -92,6 +92,45 @@ def _looks_like_author_card(rows: list[list[str]]) -> bool:
     return signals >= 3
 
 
+def _looks_like_title_stamp_table(rows: list[list[str]]) -> bool:
+    """Cover title / series / date stamps mis-read as 2-col tables.
+
+    Classic pattern (empty first column):
+      |  | 量化投资专题报告 |
+      |  | 2010年05月26日 |
+    or title + series subtitle without any numeric data.
+    """
+    if not rows or len(rows[0]) != 2:
+        return False
+    # First column almost entirely empty
+    col0_nonempty = sum(1 for r in rows if len(r) > 0 and (r[0] or "").strip())
+    if col0_nonempty > 0:
+        return False
+    cells = [(r[1] if len(r) > 1 else "").strip() for r in rows]
+    cells = [c for c in cells if c]
+    if not cells:
+        return False
+    blob = " ".join(cells)
+    # Must not look like a numeric data table
+    if numeric_cells_early(rows, limit=20) >= 2:
+        return False
+    stamp_hits = 0
+    if re.search(r"专题报告|系列报告|深度报告|研究报告|量化投资|金融工程专题", blob):
+        stamp_hits += 2
+    if re.search(r"20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日", blob):
+        stamp_hits += 2
+    if re.search(r"中期|年度|周报|月报|季报", blob) and re.search(r"报告", blob):
+        stamp_hits += 1
+    if re.search(r"^——|^—|系列之", blob):
+        stamp_hits += 1
+    # Tiny 1–3 row stamp blocks with report-ish wording
+    if len(cells) <= 3 and stamp_hits >= 2:
+        return True
+    if len(cells) <= 4 and stamp_hits >= 3:
+        return True
+    return False
+
+
 def numeric_cells_early(data_rows: list[list[str]], limit: int = 12) -> int:
     n = 0
     seen = 0
@@ -121,8 +160,11 @@ def score_table(gfm: str) -> float:
     if num_data_rows < 1 or num_cols < 2:
         return 0.0
 
-    # Cover author cards must never pass as data tables
-    if _looks_like_author_card([header_row] + data_rows):
+    # Cover author cards / title-date stamps must never pass as data tables
+    all_rows = [header_row] + data_rows
+    if _looks_like_author_card(all_rows):
+        return 0.0
+    if _looks_like_title_stamp_table(all_rows):
         return 0.0
 
     total_cells = 0
