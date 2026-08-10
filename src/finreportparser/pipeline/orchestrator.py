@@ -378,19 +378,18 @@ def parse_pdf(
                 # Structure only when allowed AND (text tables weak OR forced quality)
                 need_structure = decision.run_structure and getattr(config, "allow_structure", True)
                 if need_structure and getattr(config, "structure_only_if_text_weak", True):
+                    # Balanced: never run multi-minute PPStructure on digital pages.
+                    # Text-layer tables + junk filters are the zero-extra-cost path.
+                    # Scanned pages (needs_ocr) get at most one structure page/doc.
                     if text_table_ok or text_table_partial:
                         need_structure = False
                         logger.debug("Page %d skip structure (text tables sufficient)", page_num)
-                    # Dense digital text with no table need: skip structure (charts/prose)
-                    elif text_chars_page >= 400 and not page_result.needs_ocr:
+                    elif not page_result.needs_ocr:
                         need_structure = False
-                        logger.debug("Page %d skip structure (dense text, not OCR)", page_num)
-
-                # Balanced wall-time: at most ONE structure page when weak-text mode
-                if need_structure and getattr(config, "structure_only_if_text_weak", True):
-                    if structure_pages_used >= 1:
+                        logger.debug("Page %d skip structure (digital balanced path)", page_num)
+                    elif structure_pages_used >= 1:
                         need_structure = False
-                        logger.debug("Page %d skip structure (doc budget 1 page)", page_num)
+                        logger.debug("Page %d skip structure (scanned budget 1)", page_num)
                     else:
                         structure_pages_used += 1
 

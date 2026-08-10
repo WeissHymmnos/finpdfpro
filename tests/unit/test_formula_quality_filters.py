@@ -131,3 +131,71 @@ def test_is_fake_formula_rejects_picture_chart_axis_junk():
         r"{\mathrm{~ 2 0 0 , ~ 0 0^9_6 ~} ]} \\ \end{array}"
     )
     assert is_fake_formula(latex) is True
+
+
+def test_is_fake_formula_rejects_intertext_garbage():
+    """Pix2Text: S_T=\\intertext{F e g s s...} must not survive export."""
+    assert is_fake_formula(r"S_{T}=\, \intertext{F e g s s s s s s}")
+    assert is_fake_formula(r"1 . 1 . 2 \intertext{} 1 . 1 . 2")
+    # Real weight formula still kept
+    assert not is_fake_formula(r"w_i = \frac{1/\sigma_i}{\sum_j 1/\sigma_j}")
+
+
+def test_is_fake_formula_rejects_pure_symbol_array():
+    """Chart legend markers misread as formula (ddag/star array)."""
+    latex = (
+        r"\begin{array} {c} {\ddag_{3} \mathrm{:}} \\ "
+        r"{\ddag_{4} \mathrm{:}} \\ {\ddag_{4} \mathrm{:}} \\ "
+        r"{\star_{4} \mathrm{:}} \\ \end{array}"
+    )
+    assert is_fake_formula(latex) is True
+
+
+def test_is_fake_formula_rejects_email_and_contact_in_latex():
+    """Cover contact OCR into array/texttt must be dropped."""
+    latex = (
+        r"\begin{array} {l} {{\texttt{A n s i t i o n=\# \pm} "
+        r"\texttt{s i n g} \texttt{s i t i o n=}}} \\ "
+        r"{{\texttt{t h e r s i t i o n : y a n g y e 1 @ g s z q . c o m}}} \\ "
+        r"\end{array}"
+    )
+    # Spaced letters alone would catch; also explicit email form
+    assert is_fake_formula(latex) is True
+    assert is_fake_formula(r"contact: foo.bar@example.com")
+    assert is_fake_formula(r"电话：021-38674835 邮箱：a@b.com")
+
+
+def test_is_fake_formula_rejects_empty_digit_matrix():
+    """Axis-tick residue: matrix of empty cells + 1,2,3 only."""
+    latex = r"\begin{matrix} {} & {} & {1} \\ {} & {} & {2} \\ {} & {} & {3} \\ \end{matrix}"
+    assert is_fake_formula(latex) is True
+
+
+def test_is_fake_formula_rejects_dotted_axis_array():
+    latex = (
+        r"\begin{array} {l} {\mathtt{N i s y p .} \mp{. . . . . . . . . . . . . .}} \\ "
+        r"{\mathcal{N i s} \mathcal{N i t}} \\ \end{array}"
+    )
+    assert is_fake_formula(latex) is True
+
+
+def test_render_markdown_drops_residual_ocr_garble_classes():
+    """Export path must not emit residual OCR formula classes from real PDFs."""
+    junks = [
+        r"S_{T}=\, \intertext{F e g s s s s s s}",
+        r"\begin{array} {c} {\ddag_{3} \mathrm{:}} \\ {\star_{4} \mathrm{:}} \\ \end{array}",
+        r"\begin{matrix} {} & {} & {1} \\ {} & {} & {2} \\ \end{matrix}",
+        r"email a@b.com in fake math",
+    ]
+    blocks = [PageBlock(type=BlockType.FORMULA, text=j) for j in junks]
+    blocks.append(PageBlock(type=BlockType.FORMULA, text=r"ES = \sum_i w_i ES_i"))
+    doc = DocumentResult(
+        metadata=DocumentMetadata(title="t", source="s.pdf", mode=QualityMode.BALANCED),
+        pages=[PageResult(page_num=1, blocks=blocks)],
+    )
+    md = render_markdown(doc)
+    assert "intertext" not in md
+    assert "ddag" not in md
+    assert "a@b.com" not in md
+    assert r"\begin{matrix}" not in md
+    assert "ES" in md

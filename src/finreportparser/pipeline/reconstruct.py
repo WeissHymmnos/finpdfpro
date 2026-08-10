@@ -104,7 +104,11 @@ def reconcile_text_with_tables(
     return result
 
 def is_fake_formula(latex: str) -> bool:
-    """Detect if a formula extracted by a vision model is actually just plain text (e.g. Figure captions)."""
+    """Detect if a formula extracted by a vision model is actually just plain text (e.g. Figure captions).
+
+    Prefer drop-over-keep for OCR garble so balanced markdown stays human-clean
+    without extra model cost (tighter gates, not more OCR).
+    """
     if not latex:
         return True
 
@@ -135,18 +139,77 @@ def is_fake_formula(latex: str) -> bool:
         return True
     if re.search(r"-{8,}", latex):  # long dashed chart lines from axis OCR
         return True
+    # Long dotted axis / leader residue (........ or \cdot spam)
+    if re.search(r"(?:\.\s*){8,}", latex) or re.search(r"(?:\\cdot\s*){5,}", latex):
+        return True
+    # Contact / email / phone OCR into latex (cover cards mis-cropped as formula)
+    if re.search(r"@[\w.-]+\.(?:com|cn|net|org)\b", latex, re.I):
+        return True
+    if re.search(
+        r"(?:电话|邮箱|证书编号|登记编号|联系人|执业证书|SAC\s*No|SFC\s*No|"
+        r"\bE-?mail\s*[:：]|\bTel\s*[:：]|\bFax\s*[:：])",
+        latex,
+        re.I,
+    ):
+        return True
+    # Spaced OCR letter salad: "F e g s s s", "A n s i t i o n"
+    if re.search(r"(?:[A-Za-z]\s+){3,}[A-Za-z]", latex):
+        return True
     # Garbled axis labels: "0 0^9_6", spaced digits with no real operators
     if re.search(r"\d\s+\d\^\d|0\s*0\^\d|\\mathrm\{\s*~\s*\d", latex) and not re.search(
         r"\\frac\b|\\sum\b|\\int\b|\\sigma\b|w_\{|ES|VaR", latex
     ):
         return True
-    # Section-number-like OCR noise: "1 . 1 . 2 \intertext{}"
-    # Use word-boundary after commands so \intertext does not count as \int.
-    if re.search(r"\\intertext|\\textit\{\s*\}", latex) and not re.search(
-        r"[=<>≈≠]|\\frac\b|\\sum\b|\\int\b|\\sigma\b|\\alpha\b|\\beta\b|\\rho\b|\\mathbb\b",
-        latex,
+    # \intertext: always junk when body is empty, filler, or non-math prose
+    # (real display math almost never needs OCR-emitted intertext dumps)
+    if re.search(r"\\intertext", latex):
+        bodies = re.findall(r"\\intertext\{([^}]*)\}", latex)
+        if not bodies or any(not (b or "").strip() for b in bodies):
+            return True
+        for body in bodies:
+            b = body.strip()
+            # Letters/spaces only, or spaced garble, or no math tokens
+            if re.fullmatch(r"[A-Za-z\s\.\,\;\:\-]+", b) and len(b) >= 2:
+                return True
+            if re.search(r"(?:[A-Za-z]\s+){2,}[A-Za-z]", b):
+                return True
+        # intertext present without heavy math operators → section/OCR noise
+        if not re.search(r"\\frac\b|\\sum\b|\\int\b|\\sigma\b|\\alpha\b|\\beta\b|\\rho\b|\\mathbb\b", latex):
+            return True
+    if re.search(r"\\textit\{\s*\}", latex) and not re.search(
+        r"[=<>≈≠]|\\frac\b|\\sum\b|\\int\b|\\sigma\b", latex
     ):
         return True
+    # Pure decorative symbol arrays (legend markers, chart stars/daggers)
+    if re.search(r"\\begin\{(?:array|matrix|pmatrix|bmatrix)", latex):
+        # Use (?![a-zA-Z]) not \b: \ddag_3 has '_' which is a word char.
+        decors = len(
+            re.findall(
+                r"\\(?:ddag|dagger|star|bullet|circ|ast|sharp|flat)(?![a-zA-Z])",
+                latex,
+            )
+        )
+        real_math = len(
+            re.findall(
+                r"\\(?:frac|sum|int|prod|sqrt|partial|alpha|beta|sigma|lambda|theta|mu|rho|leq|geq|times)(?![a-zA-Z])|=",
+                latex,
+            )
+        )
+        if decors >= 2 and real_math == 0:
+            return True
+        # Empty-cell matrices with only tiny integers (axis tick / index residue)
+        emptied = re.sub(r"\\(?:begin|end)\{[^}]+\}", "", latex)
+        emptied = re.sub(r"\\[a-zA-Z]+\*?", "", emptied)
+        emptied = re.sub(r"[\{\}\[\]\(\)&\\\\\s,;:]", "", emptied)
+        if emptied and re.fullmatch(r"\d{1,6}", emptied) and not re.search(
+            r"[=+\-*/]|\\frac|\\sum|\\leq|\\geq", latex
+        ):
+            return True
+        # texttt/mathtt array spam without equations (UI / email OCR)
+        if re.search(r"\\texttt\{|\\mathtt\{", latex) and not re.search(
+            r"[=<>≈≠]|\\frac\b|\\sum\b|\\int\b", latex
+        ):
+            return True
     # Only digit / punctuation debris with no operators
     if re.fullmatch(r"[\d\s\.\,\;\:\-]+", core) and len(core) < 40:
         return True
@@ -391,16 +454,25 @@ def promote_formulas(
     blocks: list[PageBlock],
     recognizer: FormulaRecognizer | None = None,
     crop_callback: Callable[[BBox], bytes] | None = None,
+    ocr_budget_box: list[int] | None = None,
 ) -> list[PageBlock]:
-    """Promote formula lines within TEXT blocks to FORMULA blocks, and OCR existing FORMULA blocks."""
+    """Promote formula lines within TEXT blocks to FORMULA blocks, and OCR existing FORMULA blocks.
+
+    ``ocr_budget_box`` is a one-element list holding the remaining image-OCR
+    allowance shared across pages. When None, a fresh per-call budget of
+    ``_MAX_FORMULA_OCR_PER_DOC`` is used (tests / standalone).
+    """
     new_blocks = []
-    ocr_budget = _MAX_FORMULA_OCR_PER_DOC if recognizer and crop_callback else 0
+    if ocr_budget_box is None:
+        ocr_budget_box = [_MAX_FORMULA_OCR_PER_DOC if recognizer and crop_callback else 0]
+    elif not (recognizer and crop_callback):
+        ocr_budget_box = [0]
     for block in blocks:
         if block.type == BlockType.FORMULA:
-            if not block.text and recognizer and crop_callback and block.bbox and ocr_budget > 0:
+            if not block.text and recognizer and crop_callback and block.bbox and ocr_budget_box[0] > 0:
                 try:
                     img_bytes = crop_callback(block.bbox)
-                    ocr_budget -= 1
+                    ocr_budget_box[0] -= 1
                     meta = recognizer.recognize(img_bytes)
                     if meta and not is_fake_formula(meta.latex):
                         block.text = meta.latex
@@ -440,10 +512,10 @@ def promote_formulas(
             # Promote whole block to formula if not caught by layout
             block.type = BlockType.FORMULA
             # Re-process it in the next loop or just handle it here
-            if recognizer and crop_callback and block.bbox and ocr_budget > 0:
+            if recognizer and crop_callback and block.bbox and ocr_budget_box[0] > 0:
                 try:
                     img_bytes = crop_callback(block.bbox)
-                    ocr_budget -= 1
+                    ocr_budget_box[0] -= 1
                     meta = recognizer.recognize(img_bytes)
                     if meta:
                         if is_fake_formula(meta.latex):
@@ -509,7 +581,14 @@ def promote_formulas(
                 eq_number = m.group(1)
 
             source: FormulaSource = "l1"
-            if recognizer and crop_callback and block.bbox and worth_l3_recognition(formula_text, eq_number):
+            # L3 image OCR must share the same per-doc budget (was unbounded → multi-minute hangs)
+            if (
+                recognizer
+                and crop_callback
+                and block.bbox
+                and ocr_budget_box[0] > 0
+                and worth_l3_recognition(formula_text, eq_number)
+            ):
                 try:
                     crop_bbox = block.bbox
                     n_lines = len(lines)
@@ -525,11 +604,12 @@ def promote_formulas(
                             y1=min(block.bbox.y1, y1_prime + pad),
                         )
                     img_bytes = crop_callback(crop_bbox)
+                    ocr_budget_box[0] -= 1
                     meta = recognizer.recognize(img_bytes)
                     if meta:
-                        if is_usable_latex(meta.latex):
+                        if is_usable_latex(meta.latex) and not is_fake_formula(meta.latex):
                             l3_latex = meta.latex
-                            l1_usable = is_usable_latex(latex)
+                            l1_usable = is_usable_latex(latex) and not is_fake_formula(latex)
 
                             use_l3 = True
                             if l1_usable:
@@ -692,6 +772,7 @@ def _cluster_formula_fragments(
     blocks: list[PageBlock],
     recognizer: FormulaRecognizer,
     crop_callback: Callable[[BBox], bytes],
+    ocr_budget_box: list[int] | None = None,
 ) -> list[PageBlock]:
     """Detect clusters of small adjacent blocks that form a single equation.
     
@@ -699,10 +780,16 @@ def _cluster_formula_fragments(
     Uses a greedy approach: once a fragment cluster starts, it absorbs
     nearby fragments even if separated by a non-fragment block, as long
     as that non-fragment is spatially contained within the growing cluster.
+    Shares ``ocr_budget_box`` with promote_formulas when provided.
     """
     if len(blocks) < 2:
         return blocks
-    
+
+    # Cap cluster re-OCR (same wall-time concern as promote_formulas L3 path)
+    if ocr_budget_box is None:
+        ocr_budget_box = [2]
+    cluster_ocr_left = ocr_budget_box  # mutate shared box via [0]
+
     # Identify fragment blocks
     frag_flags = [_is_formula_fragment(b) for b in blocks]
     
@@ -762,13 +849,13 @@ def _cluster_formula_fragments(
                 else:
                     break
         
-        if len(cluster_indices) >= 3:
+        if len(cluster_indices) >= 3 and cluster_ocr_left[0] > 0:
             # Build merged bbox
             merged_bbox = BBox(x0=env_x0, y0=env_y0, x1=env_x1, y1=env_y1)
-            # Try to OCR the merged region (budget shared via recognizer state if any;
-            # cluster path is rarer — still skip when recognizer missing)
+            # Try to OCR the merged region (capped — rarer path)
             try:
                 img_bytes = crop_callback(merged_bbox)
+                cluster_ocr_left[0] -= 1
                 meta = recognizer.recognize(img_bytes)
                 if meta and is_usable_latex(meta.latex) and not is_fake_formula(meta.latex):
                     logger.info("Clustered %d fragments into formula: %s", len(cluster_indices), meta.latex[:120])
@@ -816,13 +903,22 @@ def reconstruct_document_pages(
     Returns new PageResult objects with sorted blocks; does not mutate input.
     """
     result: list[PageResult] = []
+    # Shared formula image-OCR budget for the whole document (not per page).
+    formula_ocr_budget = [
+        _MAX_FORMULA_OCR_PER_DOC if (recognizer and crop_callback) else 0
+    ]
     for page in pages:
         valid_blocks = page.blocks
         if formula_backend in ("l0", "l1", "auto", "pix2text"):
             page_crop_cb = None
             if crop_callback:
                 page_crop_cb = lambda bbox, p=page.page_num: crop_callback(p, bbox)
-            valid_blocks = promote_formulas(valid_blocks, recognizer=recognizer, crop_callback=page_crop_cb)
+            valid_blocks = promote_formulas(
+                valid_blocks,
+                recognizer=recognizer,
+                crop_callback=page_crop_cb,
+                ocr_budget_box=formula_ocr_budget,
+            )
         
         # Post-process: PyMuPDF sometimes generates multiple overlapping text blocks for a single equation.
         # This causes promote_formulas to generate overlapping FORMULA and TEXT blocks.
@@ -869,9 +965,18 @@ def reconstruct_document_pages(
         # 3. Cluster tiny adjacent blocks that are fragments of a single equation.
         # PyMuPDF often splits complex formulas (with super/subscripts) into many
         # independent micro-blocks. We detect clusters, merge bboxes, and re-OCR.
-        if recognizer and crop_callback:
+        # Only when formula image-OCR budget remains (cluster shares the doc budget).
+        if recognizer and crop_callback and formula_ocr_budget[0] > 0:
             page_crop_cb = lambda bbox, p=page.page_num: crop_callback(p, bbox)
-            sorted_blocks = _cluster_formula_fragments(sorted_blocks, recognizer, page_crop_cb)
+            before = formula_ocr_budget[0]
+            sorted_blocks = _cluster_formula_fragments(
+                sorted_blocks,
+                recognizer,
+                page_crop_cb,
+                ocr_budget_box=formula_ocr_budget,
+            )
+            # _cluster may spend budget; no-op if unchanged
+            _ = before
         sorted_blocks = merge_consecutive_formulas(sorted_blocks)
         result.append(
             PageResult(
