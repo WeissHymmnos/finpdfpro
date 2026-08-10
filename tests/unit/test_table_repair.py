@@ -314,3 +314,12 @@ def test_collapse_exact_duplicate_percent_tokens() -> None:
     assert "| x | 0.32% |" in out or "0.32%" in out
     # locale dual kept
     assert "27.71%" in out and "27,71%" in out
+
+
+def test_apply_ocr_phrase_fixes_preserves_locale_dual() -> None:
+    """Comma→period OCR rewrite must not destroy ``6.50% 6,50%`` duals."""
+    from finreportparser.fusion.table_repair import apply_ocr_phrase_fixes
+
+    assert apply_ocr_phrase_fixes("6.50% 6,50%") == "6.50% 6,50%"
+    # Isolated EU comma decimals still convert
+    assert apply_ocr_phrase_fixes("ratio 1,16 is fine") == "ratio 1.16 is fine"

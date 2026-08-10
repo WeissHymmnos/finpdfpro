@@ -34,6 +34,59 @@ def test_render_text_and_table():
     assert "page: 1" in md
 
 
+def test_render_table_no_exact_dup_percents_after_sanitize():
+    """Production path: TABLE → repair → sanitize → dualize (render_markdown).
+
+    Skeptic regression: dualize-then-sanitize + apply_ocr_phrase_fixes
+    ``\\b(\\d),(\\d{2})\\b`` turned locale duals into exact dups.
+    """
+    import re
+
+    from finreportparser.fusion.sanitize import sanitize_document_text
+    from finreportparser.fusion.table_repair import dualize_decimal_cells
+    from finreportparser.output import write_document
+
+    gfm = (
+        "| name | ret |\n"
+        "| --- | --- |\n"
+        "| 宁波东力 | 6.50% |\n"
+        "| other | 0.32% |\n"
+    )
+    doc = _doc([PageBlock(type=BlockType.TABLE, text=gfm)])
+    md = render_markdown(doc)
+    # Must not contain exact-duplicate percent tokens in any cell
+    assert not re.search(r"(\d+\.\d+%)\s+\1", md), md
+    assert "6.50%" in md
+    assert "| 宁波东力 | 6.50% 6.50% |" not in md
+    assert "| other | 0.32% 0.32% |" not in md
+    # Defense layers: phrase-fix preserves duals; dualize-after-sanitize recovers
+    dual = dualize_decimal_cells(gfm)
+    assert "6,50%" in dual
+    assert "6.50% 6.50%" not in sanitize_document_text(dual)
+    # write_document uses the same render path
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as td:
+        md_path, _json_path = write_document(doc, out_dir=Path(td), stem="t")
+        written = md_path.read_text(encoding="utf-8")
+        assert not re.search(r"(\d+\.\d+%)\s+\1", written), written
+
+
+def test_render_table_collapses_preexisting_exact_dup_percents():
+    """Text-layer exact dups collapse on the real render path."""
+    import re
+
+    gfm = (
+        "| name | ret |\n"
+        "| --- | --- |\n"
+        "| x | 0.32% 0.32% |\n"
+    )
+    md = render_markdown(_doc([PageBlock(type=BlockType.TABLE, text=gfm)]))
+    assert "0.32%" in md
+    assert not re.search(r"(0\.32%)\s+\1", md), md
+
+
 def test_render_skips_header_footer():
     md = render_markdown(
         _doc(

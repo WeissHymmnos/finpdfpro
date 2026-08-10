@@ -71,11 +71,16 @@ def render_markdown(
                 repaired = repair_table_gfm(block.text)
                 if not is_acceptable_table(repaired.gfm):
                     continue
-                # Dual locale once at export only (never inside multi-pass repair)
-                table_md = dualize_decimal_cells(repaired.gfm)
-                sanitized = sanitize_document_text(table_md, strip_headers_footers=strip_headers_footers)
+                # Sanitize first (HF strip, OCR phrase fixes including comma→period),
+                # then dualize LAST. Ordering matters: apply_ocr_phrase_fixes would
+                # turn ``6.50% 6,50%`` into exact dups ``6.50% 6.50%`` if dualize ran
+                # before sanitize. dualize also collapses any remaining exact dups.
+                sanitized = sanitize_document_text(
+                    repaired.gfm, strip_headers_footers=strip_headers_footers
+                )
                 if sanitized:
-                    parts.append(sanitized)
+                    table_md = dualize_decimal_cells(sanitized)
+                    parts.append(table_md)
                     parts.append("\n\n")
                 continue
 

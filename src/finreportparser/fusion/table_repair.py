@@ -82,6 +82,12 @@ def _rows_to_gfm(rows: list[list[str]]) -> str:
     return "\n".join(out)
 
 
+# Locale dual pairs (``6.50% 6,50%``) must not be rewritten by comma→period OCR fix.
+_LOCALE_DUAL_TOKEN_RE = re.compile(
+    r"([+-]?\d+)([.,])(\d+)(%?)\s+\1([.,])\3\4"
+)
+
+
 def apply_ocr_phrase_fixes(text: str) -> str:
     """Apply phrase-level OCR corrections (longest match first)."""
     if not text:
@@ -100,8 +106,19 @@ def apply_ocr_phrase_fixes(text: str) -> str:
     out = re.sub(r"信评级级+", "信用评级", out)
     # OCR tail noise after 规模: 规模模模模…
     out = re.sub(r"规模模+", "规模", out)
+    # Protect dual-locale annotations before comma→period rewrite, otherwise
+    # ``6.50% 6,50%`` becomes exact-dup ``6.50% 6.50%`` (defeats dualize export).
+    dual_slots: list[str] = []
+
+    def _stash_dual(m: re.Match[str]) -> str:
+        dual_slots.append(m.group(0))
+        return f"\x00LOCALE_DUAL_{len(dual_slots) - 1}\x00"
+
+    out = _LOCALE_DUAL_TOKEN_RE.sub(_stash_dual, out)
     # Numeric punctuation OCR: 1,16 → 1.16 when it looks like a ratio
     out = re.sub(r"\b(\d),(\d{2})\b", r"\1.\2", out)
+    for i, original in enumerate(dual_slots):
+        out = out.replace(f"\x00LOCALE_DUAL_{i}\x00", original)
     # GenBank accession number OCR: 0Q453597 -> DQ453597
     out = re.sub(r"\b0Q(\d{6})\b", r"DQ\1", out)
     return out
