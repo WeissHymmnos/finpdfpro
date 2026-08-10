@@ -732,7 +732,21 @@ def promote_formulas(
                     )
                 )
 
-    return new_blocks
+    # Final demote: never leave fake FORMULA blocks in the document graph
+    cleaned: list[PageBlock] = []
+    for b in new_blocks:
+        if b.type == BlockType.FORMULA and is_fake_formula((b.text or "").strip()):
+            cleaned.append(
+                PageBlock(
+                    type=BlockType.TEXT,
+                    bbox=b.bbox,
+                    text=normalize_formula_text(b.text or ""),
+                    confidence=b.confidence,
+                )
+            )
+        else:
+            cleaned.append(b)
+    return cleaned
 
 
 def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
