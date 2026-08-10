@@ -313,6 +313,7 @@ def parse_pdf(
                 # Still try when needs_ocr if the page has substantial text (English
                 # papers used to be mis-flagged needs_ocr and skipped tables entirely).
                 text_table_ok = False
+                text_table_partial = False
                 text_chars_page = sum(len((b.text or "").strip()) for b in page_result.blocks)
                 run_text_tables = getattr(config, "prefer_text_tables", True) and (
                     not page_result.needs_ocr or text_chars_page >= 40
@@ -330,6 +331,9 @@ def parse_pdf(
                                 scores = [(b.metadata or {}).get("table_score", 0.0) for b in table_blocks]
                                 min_score = float(getattr(config, "text_table_min_score", 0.45))
                                 text_table_ok = max(scores) >= min_score
+                                # Partial: any accepted text table — enough to skip structure
+                                # on balanced (avoids multi-minute PPStructure pages).
+                                text_table_partial = max(scores) >= min(0.32, min_score)
                                 logger.debug(
                                     "Page %d text-layer tables=%d max_score=%.2f ok=%s",
                                     page_num,
@@ -374,16 +378,19 @@ def parse_pdf(
                 # Structure only when allowed AND (text tables weak OR forced quality)
                 need_structure = decision.run_structure and getattr(config, "allow_structure", True)
                 if need_structure and getattr(config, "structure_only_if_text_weak", True):
-                    if text_table_ok:
+                    if text_table_ok or text_table_partial:
                         need_structure = False
                         logger.debug("Page %d skip structure (text tables sufficient)", page_num)
-
-                # Balanced wall-time: cap structure pages when structure_only_if_text_weak
-                # (quality profile sets that False → unlimited). No new models.
-                if need_structure and getattr(config, "structure_only_if_text_weak", True):
-                    if structure_pages_used >= 2:
+                    # Dense digital text with no table need: skip structure (charts/prose)
+                    elif text_chars_page >= 400 and not page_result.needs_ocr:
                         need_structure = False
-                        logger.debug("Page %d skip structure (doc budget 2 pages)", page_num)
+                        logger.debug("Page %d skip structure (dense text, not OCR)", page_num)
+
+                # Balanced wall-time: at most ONE structure page when weak-text mode
+                if need_structure and getattr(config, "structure_only_if_text_weak", True):
+                    if structure_pages_used >= 1:
+                        need_structure = False
+                        logger.debug("Page %d skip structure (doc budget 1 page)", page_num)
                     else:
                         structure_pages_used += 1
 
