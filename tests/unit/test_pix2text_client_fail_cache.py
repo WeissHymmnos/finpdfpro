@@ -33,21 +33,13 @@ def test_get_instance_caches_init_failure():
     assert calls["n"] == 1
 
 
-def test_recognizer_disables_after_init_failure():
+def test_recognizer_inline_preferred_without_worker_env(monkeypatch):
+    monkeypatch.delenv("FINREPORTPARSER_PIX2TEXT_WORKER", raising=False)
     rec = Pix2TextRecognizer()
-
-    def boom_instance():
-        raise RuntimeError("Pix2Text worker failed to initialize: no cuda")
-
-    with patch(
-        "finreportparser.ocr.pix2text_worker.Pix2TextClient.get_instance",
-        side_effect=boom_instance,
-    ):
-        assert rec.recognize(b"fake") is None
-        assert rec._disabled is True
-        # subsequent calls short-circuit without calling get_instance again
-        with patch(
-            "finreportparser.ocr.pix2text_worker.Pix2TextClient.get_instance",
-            side_effect=AssertionError("should not call"),
-        ):
-            assert rec.recognize(b"fake2") is None
+    assert rec._use_worker() is False
+    with patch.object(rec, "_recognize_inline", return_value=None) as inline:
+        with patch.object(rec, "_recognize_worker", return_value=None) as worker:
+            assert rec.recognize(b"fake") is None
+            inline.assert_called()
+            # worker path is still invoked after inline None, but no-ops when not opt-in
+            worker.assert_called()

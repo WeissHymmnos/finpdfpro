@@ -1,3 +1,7 @@
+"""Process-isolated Pix2Text client (avoids CUDA/fork issues in parent)."""
+
+from __future__ import annotations
+
 import io
 import multiprocessing as mp
 import threading
@@ -15,48 +19,10 @@ class _P2TWorker(mp.Process):
 
     def run(self):
         try:
-            import torch
-            from pix2text import Pix2Text
+            from finreportparser.ocr.pix2text_engine import create_pix2text_engine
 
-            # Prefer CPU when ORT lacks CUDAExecutionProvider even if torch.cuda
-            # is true — otherwise Pix2Text init hard-fails on CPU-only ORT builds.
-            device = "cpu"
-            ort_providers: list[str] = []
-            try:
-                import onnxruntime as ort
-
-                ort_providers = list(ort.get_available_providers())
-            except Exception:
-                ort_providers = []
-            has_ort_cuda = "CUDAExecutionProvider" in ort_providers
-            if (
-                has_ort_cuda
-                and hasattr(torch, "cuda")
-                and torch.cuda.is_available()
-            ):
-                device = "cuda"
-            elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-                # MPS path is optional; fall back to CPU on failure below
-                device = "mps"
-
-            engine = None
-            last_err: Exception | None = None
-            for candidate in (device, "cpu"):
-                try:
-                    engine = Pix2Text(device=candidate)
-                    break
-                except Exception as e:
-                    last_err = e
-                    continue
-            if engine is None:
-                try:
-                    engine = Pix2Text.from_config()
-                except Exception as e:
-                    last_err = e
-                    raise RuntimeError(
-                        f"Pix2Text init failed (device tried={device}, "
-                        f"ort_providers={ort_providers}): {last_err}"
-                    ) from e
+            # Formula-only path: skip table models for faster/lighter worker.
+            engine = create_pix2text_engine(enable_table=False, enable_formula=True)
         except Exception as e:
             self.res_q.put({"error": str(e)})
             return
@@ -67,25 +33,34 @@ class _P2TWorker(mp.Process):
             if not text:
                 return text
             import re
-            text = text.replace(r'\!', '').replace(r'\:', '').replace(r'\,', '').replace(r'\;', '')
-            text = text.replace(r'\geqslant', r'\geq').replace(r'\leqslant', r'\leq')
-            text = text.replace(r'7\to', r'\mapsto')
-            text = re.sub(r'\\mathrm\{\s*H\s*o\s*m\s*\}', r'\\text{Hom}', text)
-            text = re.sub(r'\\mathrm\{\s*d\s*i\s*v\s*\}', r'\\text{div}', text)
-            text = re.sub(r'\\mathrm\{\s*([a-zA-Z\s]+)\s*\}', lambda m: r'\mathrm{' + m.group(1).replace(' ', '') + '}', text)
-            text = re.sub(r'\\operatorname\{\s*s\s*e\s*c\s*\}', r'\\sec', text)
-            text = re.sub(r'\\operatorname\{\s*l\s*o\s*g\s*\}', r'\\log', text)
-            text = re.sub(r'\\operatorname\{\s*s\s*i\s*n\s*\}', r'\\sin', text)
-            text = re.sub(r'\\operatorname\{\s*c\s*o\s*s\s*\}', r'\\cos', text)
-            text = re.sub(r'\\operatorname\{\s*t\s*a\s*n\s*\}', r'\\tan', text)
-            text = re.sub(r'\\operatorname\{\s*v\s*e\s*r\s*s\s*\}', r'\\vers', text)
-            text = re.sub(r'\\operatorname\{\s*d\s*\}', 'd', text)
-            text = re.sub(r'\\pmb\{\s*([a-zA-Z0-9]+)\s*\}', r'\1', text)
-            text = re.sub(r'\\boldmath\s*~?\s*([a-zA-Z0-9]+)\s*~?', r'\1', text)
-            text = re.sub(r'\\frac1\s+([a-zA-Z0-9])', r'\\frac{1}{\1}', text)
-            text = re.sub(r'\\frac\s+([a-zA-Z0-9])\s+([a-zA-Z0-9])', r'\\frac{\1}{\2}', text)
-            text = re.sub(r'\bd\s+([a-zA-Z])\b', r'd\1', text)
-            text = re.sub(r'\^\{(\d)\}', r'^\1', text)
+
+            text = text.replace(r"\!", "").replace(r"\:", "").replace(r"\,", "").replace(r"\;", "")
+            text = text.replace(r"\geqslant", r"\geq").replace(r"\leqslant", r"\leq")
+            text = text.replace(r"7\to", r"\mapsto")
+            text = re.sub(r"\\mathrm\{\s*H\s*o\s*m\s*\}", r"\\text{Hom}", text)
+            text = re.sub(r"\\mathrm\{\s*d\s*i\s*v\s*\}", r"\\text{div}", text)
+            text = re.sub(
+                r"\\mathrm\{\s*([a-zA-Z\s]+)\s*\}",
+                lambda m: r"\mathrm{" + m.group(1).replace(" ", "") + "}",
+                text,
+            )
+            text = re.sub(r"\\operatorname\{\s*s\s*e\s*c\s*\}", r"\\sec", text)
+            text = re.sub(r"\\operatorname\{\s*l\s*o\s*g\s*\}", r"\\log", text)
+            text = re.sub(r"\\operatorname\{\s*s\s*i\s*n\s*\}", r"\\sin", text)
+            text = re.sub(r"\\operatorname\{\s*c\s*o\s*s\s*\}", r"\\cos", text)
+            text = re.sub(r"\\operatorname\{\s*t\s*a\s*n\s*\}", r"\\tan", text)
+            text = re.sub(r"\\operatorname\{\s*v\s*e\s*r\s*s\s*\}", r"\\vers", text)
+            text = re.sub(r"\\operatorname\{\s*d\s*\}", "d", text)
+            text = re.sub(r"\\pmb\{\s*([a-zA-Z0-9]+)\s*\}", r"\1", text)
+            text = re.sub(r"\\boldmath\s*~?\s*([a-zA-Z0-9]+)\s*~?", r"\1", text)
+            text = re.sub(r"\\frac1\s+([a-zA-Z0-9])", r"\\frac{1}{\1}", text)
+            text = re.sub(
+                r"\\frac\s+([a-zA-Z0-9])\s+([a-zA-Z0-9])",
+                r"\\frac{\1}{\2}",
+                text,
+            )
+            text = re.sub(r"\bd\s+([a-zA-Z])\b", r"d\1", text)
+            text = re.sub(r"\^\{(\d)\}", r"^\1", text)
             return text
 
         while True:
@@ -102,15 +77,21 @@ class _P2TWorker(mp.Process):
                 elif method == "recognize_page_markdown":
                     img_bytes = args[0]
                     import tempfile
+
                     with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
                         tmp.write(img_bytes)
                         tmp.flush()
                         res = engine.recognize_page(tmp.name)
-                        md = res.to_markdown("/tmp/p2t_out") if hasattr(res, "to_markdown") else str(res)
+                        md = (
+                            res.to_markdown("/tmp/p2t_out")
+                            if hasattr(res, "to_markdown")
+                            else str(res)
+                        )
                         self.res_q.put((task_id, _clean_latex(md)))
                 elif method == "recognize_page_elements":
                     img_bytes = args[0]
                     import tempfile
+
                     with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
                         tmp.write(img_bytes)
                         tmp.flush()
@@ -132,17 +113,35 @@ class _P2TWorker(mp.Process):
                                 elements.append({"text": text, "bbox": pos, "type": etype})
                         elif isinstance(res, list):
                             for e in res:
-                                pos = e.get("position") if isinstance(e, dict) else getattr(e, "position", None)
+                                pos = (
+                                    e.get("position")
+                                    if isinstance(e, dict)
+                                    else getattr(e, "position", None)
+                                )
                                 if hasattr(pos, "tolist"):
                                     pos = pos.tolist()
-                                text = e.get("text", "") if isinstance(e, dict) else getattr(e, "text", "")
-                                etype = e.get("type", "") if isinstance(e, dict) else getattr(e, "type", "")
-                                elements.append({"text": _clean_latex(text), "bbox": pos, "type": str(etype)})
+                                text = (
+                                    e.get("text", "")
+                                    if isinstance(e, dict)
+                                    else getattr(e, "text", "")
+                                )
+                                etype = (
+                                    e.get("type", "")
+                                    if isinstance(e, dict)
+                                    else getattr(e, "type", "")
+                                )
+                                elements.append(
+                                    {
+                                        "text": _clean_latex(text),
+                                        "bbox": pos,
+                                        "type": str(etype),
+                                    }
+                                )
                         self.res_q.put((task_id, elements))
                 else:
                     self.res_q.put((task_id, None))
             except Exception:
-                self.res_q.put((task_id, None)) # Silently fail or log in real life
+                self.res_q.put((task_id, None))
 
 
 class Pix2TextClient:
@@ -158,8 +157,19 @@ class Pix2TextClient:
         self.worker = _P2TWorker(self.req_q, self.res_q)
         self.worker.start()
 
-        # wait for ready
-        ready = self.res_q.get()
+        # wait for ready (bounded — model download/load can be slow, but hang forever
+        # after parent already holds CUDA is common; caller should fall back to inline)
+        try:
+            ready = self.res_q.get(timeout=120)
+        except Exception as e:
+            try:
+                self.worker.terminate()
+                self.worker.join(timeout=2.0)
+            except Exception:
+                pass
+            raise RuntimeError(
+                f"Pix2Text worker init timeout (120s); use inline CPU instead: {e}"
+            ) from e
         if ready != "READY":
             try:
                 self.worker.terminate()
