@@ -184,6 +184,7 @@ def parse_pdf(
         return shared_vlm
 
     vlm_budget = getattr(config, "vlm_budget_per_doc", 10)
+    structure_pages_used = 0
 
     try:
         with open_pdf(pdf_path) as doc:
@@ -376,6 +377,15 @@ def parse_pdf(
                     if text_table_ok:
                         need_structure = False
                         logger.debug("Page %d skip structure (text tables sufficient)", page_num)
+
+                # Balanced wall-time: cap structure pages when structure_only_if_text_weak
+                # (quality profile sets that False → unlimited). No new models.
+                if need_structure and getattr(config, "structure_only_if_text_weak", True):
+                    if structure_pages_used >= 2:
+                        need_structure = False
+                        logger.debug("Page %d skip structure (doc budget 2 pages)", page_num)
+                    else:
+                        structure_pages_used += 1
 
                 if need_structure:
                     try:

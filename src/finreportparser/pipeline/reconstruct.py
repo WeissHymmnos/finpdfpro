@@ -171,21 +171,32 @@ def is_fake_formula(latex: str) -> bool:
     return False
 
 def is_likely_formula(text: str) -> bool:
-    """Heuristic to detect if a text string is highly mathematical."""
+    """Heuristic to detect if a text string is highly mathematical.
+
+    Kept strict so balanced/Pix2Text does not OCR-crop every dense number line
+    (major wall-time source on research PDFs).
+    """
     if not text:
         return False
     t = text.strip()
-    if len(t) > 200 or len(t) < 3: 
+    if len(t) > 160 or len(t) < 4:
         return False
-        
+    # Skip pure percentage / axis-tick lines
+    if re.fullmatch(r"[\d\s\.\,\-%‰]+", t):
+        return False
+    if t.count("%") >= 2 and not re.search(r"[=≈≠]", t):
+        return False
+
     math_symbols = set("=+-*/<>~^_|∑∏∫∂∆∇∈∉⊂⊃∪∩×÷±∞≈≠≤≥()[]{}")
-    math_chars = sum(1 for c in t if c in math_symbols or ('\u0370' <= c <= '\u03ff') or c.isdigit())
-    
+    greek = sum(1 for c in t if "\u0370" <= c <= "\u03ff")
+    math_chars = sum(1 for c in t if c in math_symbols or c.isdigit()) + greek * 2
     ratio = math_chars / len(t)
-    has_eq = bool(re.search(r'[=≈≠≤≥<>]', t))
-    
-    # if it's very dense in math symbols
-    if ratio > 0.35 and has_eq:
+    has_eq = bool(re.search(r"[=≈≠≤≥]", t))
+    has_greek_or_sub = greek > 0 or bool(re.search(r"[_^]|\\frac|\\sum|w_i|\\sigma|\\alpha|\\beta", t))
+
+    if ratio > 0.40 and has_eq:
+        return True
+    if has_eq and has_greek_or_sub and ratio > 0.25 and len(t) <= 80:
         return True
     return False
 
@@ -371,6 +382,11 @@ def merge_page_content(
     return sort_blocks_reading_order(merged)
 
 
+# Cap Pix2Text/image formula OCR per document (balanced wall-time).
+# Pure text promote / fake filters remain unlimited (zero extra cost).
+_MAX_FORMULA_OCR_PER_DOC = 4
+
+
 def promote_formulas(
     blocks: list[PageBlock],
     recognizer: FormulaRecognizer | None = None,
@@ -378,11 +394,13 @@ def promote_formulas(
 ) -> list[PageBlock]:
     """Promote formula lines within TEXT blocks to FORMULA blocks, and OCR existing FORMULA blocks."""
     new_blocks = []
+    ocr_budget = _MAX_FORMULA_OCR_PER_DOC if recognizer and crop_callback else 0
     for block in blocks:
         if block.type == BlockType.FORMULA:
-            if not block.text and recognizer and crop_callback and block.bbox:
+            if not block.text and recognizer and crop_callback and block.bbox and ocr_budget > 0:
                 try:
                     img_bytes = crop_callback(block.bbox)
+                    ocr_budget -= 1
                     meta = recognizer.recognize(img_bytes)
                     if meta and not is_fake_formula(meta.latex):
                         block.text = meta.latex
@@ -422,9 +440,10 @@ def promote_formulas(
             # Promote whole block to formula if not caught by layout
             block.type = BlockType.FORMULA
             # Re-process it in the next loop or just handle it here
-            if recognizer and crop_callback and block.bbox:
+            if recognizer and crop_callback and block.bbox and ocr_budget > 0:
                 try:
                     img_bytes = crop_callback(block.bbox)
+                    ocr_budget -= 1
                     meta = recognizer.recognize(img_bytes)
                     if meta:
                         if is_fake_formula(meta.latex):
@@ -437,6 +456,9 @@ def promote_formulas(
                             ).model_dump()
                 except Exception as e:
                     logger.warning("Heuristic formula OCR failed: %s", e)
+            elif block.type == BlockType.FORMULA and not (block.text or "").strip():
+                # No OCR budget and no text — drop empty shell
+                continue
             new_blocks.append(block)
             continue
 
@@ -743,7 +765,8 @@ def _cluster_formula_fragments(
         if len(cluster_indices) >= 3:
             # Build merged bbox
             merged_bbox = BBox(x0=env_x0, y0=env_y0, x1=env_x1, y1=env_y1)
-            # Try to OCR the merged region
+            # Try to OCR the merged region (budget shared via recognizer state if any;
+            # cluster path is rarer — still skip when recognizer missing)
             try:
                 img_bytes = crop_callback(merged_bbox)
                 meta = recognizer.recognize(img_bytes)
