@@ -51,6 +51,8 @@ class Config(BaseModel):
 
     inference_mode: Literal["inline", "server"] = "inline"
     inference_socket: str | None = None
+    # Optional page cap for smoke/audit runs (0 = all pages). Applied in orchestrator.
+    max_pages: int = Field(default=0, ge=0, le=10_000)
 
     @field_validator("model_dir")
     @classmethod

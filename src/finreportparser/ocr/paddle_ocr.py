@@ -225,17 +225,27 @@ class PaddleOcrEngine(OcrEngine):
         else:
             img_input = image
 
+        # Always init: if engine has no .predict, the old code raised
+        # UnboundLocalError on `if result is None` (seen on quality profile pages).
+        result = None
         if hasattr(self._engine, "predict"):
             try:
                 result = self._engine.predict(img_input)
             except Exception as e:
                 logger.debug("PaddleOCR.predict failed, falling back to ocr(): %s", e)
                 result = None
-        if result is None:
+        if result is None and hasattr(self._engine, "ocr"):
             try:
                 result = self._engine.ocr(img_input, cls=True)
             except TypeError:
-                result = self._engine.ocr(img_input)
+                try:
+                    result = self._engine.ocr(img_input)
+                except Exception as e:
+                    logger.debug("PaddleOCR.ocr failed: %s", e)
+                    result = None
+            except Exception as e:
+                logger.debug("PaddleOCR.ocr failed: %s", e)
+                result = None
 
         return _parse_ocr_result(result)
 

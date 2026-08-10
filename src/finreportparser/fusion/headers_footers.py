@@ -27,9 +27,19 @@ _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"^固收研究\s*$",
         r"^固定收益研究\s*$",
         r"^金融工程研究\s*$",
+        r"^金融工程研究团队\s*$",
+        r"^固定收益研究团队\s*$",
+        r"^策略研究团队\s*$",
+        # Combined department + report-type headers (often one text span)
+        r"^金融工程研究\s+证券研究报告\s*$",
+        r"^固定收益研究\s+证券研究报告\s*$",
+        r"^固收研究\s+证券研究报告\s*$",
+        r"^宏观研究\s+证券研究报告\s*$",
+        r"^策略研究\s+证券研究报告\s*$",
         r"^证券研究报告\s*$",
         r"^深度研究\s*$",
         r"^华泰证券\s*$",
+        r"^华泰研究\s*$",
         r"^HUATAI\s*SECURITIES\s*$",
         r"^HAITONG\s*$",
         r"^海通证券\s*$",
@@ -37,10 +47,26 @@ _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"^中金公司\s*$",
         r"^国泰君安\s*$",
         r"^招商证券\s*$",
+        r"^渤海证券\s*$",
+        r"^广发证券\s*$",
+        r"^东方证券\s*$",
+        r"^东吴证券\s*$",
+        r"^华安证券\s*$",
+        r"^华宝证券\s*$",
         r"^免责声明和披露以及分析师声明是报告的一部分[，,].*请务必一起阅读[。.]?\s*\d*\s*$",
         r"^请务必阅读正文之后的信息披露和法律声明\s*$",
         r"^请仔细阅读本报告末页声明\s*$",
         r"^本报告仅供.*参考\s*$",
+        # Page footer stamps glued to report type / rating notes
+        r"^敬请参阅末页.*?(?:重要声明|评级说明).*$",
+        r"^\d+\s*/\s*\d+\s*证券研究报告\s*$",
+        r"^.*\d+\s*/\s*\d+\s*证券研究报告\s*$",
+        # Word-export junk bookmarks / TOC anchors that leak into body text
+        r"^\[Table_[A-Za-z0-9_]+\]\s*$",
+        r"^\[Table_[A-Za-z0-9_]+\]\s+\S.*$",
+        r"^OLE_LINK\d+\s*$",
+        r"^docStart\s*$",
+
         r"^[-—–\s]*\d{1,3}[-—–\s]*$",  # bare page number
         r"^第\s*\d+\s*页\s*(共\s*\d+\s*页)?\s*$",
         r"^\d+\s*/\s*\d+\s*$",
@@ -75,12 +101,16 @@ _SHORT_MARKERS: tuple[str, ...] = (
     "免责声明和披露以及分析师声明是报告的一部分",
     "请务必一起阅读",
     "请务必阅读正文之后",
+    "敬请参阅末页重要声明",
+    "敬请参阅末页",
     "HUATAI SECURITIES",
     "HUATAI SECURITES",  # OCR typo
     "Virginia Cooperative Extension",
     "All rights reserved",
     "Authorized licensed use",
     "Downloaded from",
+    "金融工程研究团队",
+    "固定收益研究团队",
 )
 
 # Institutional boilerplate phrases — always footer/disclaimer regardless of

@@ -847,6 +847,23 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
     return TableRepairResult(gfm=new_gfm, repaired=repaired, actions=list(dict.fromkeys(actions)))
 
 
+def _collapse_duplicate_numeric_tokens(cell: str) -> str:
+    """Collapse ``0.32% 0.32%`` (exact duplicate tokens) to a single value.
+
+    Locale duals like ``14.09% 14,09%`` (different separators) are kept.
+    """
+    c = (cell or "").strip()
+    if not c or " " not in c:
+        return c
+    parts = c.split()
+    if len(parts) != 2:
+        return c
+    a, b = parts[0], parts[1]
+    if a == b and re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?%?", a):
+        return a
+    return c
+
+
 def dualize_decimal_cells(gfm: str) -> str:
     """Annotate locale-sensitive numeric cells with both '.' and ',' forms.
 
@@ -859,10 +876,11 @@ def dualize_decimal_cells(gfm: str) -> str:
 
     Call once at final markdown/export — never inside multi-pass repair.
     Idempotent: cells already dualized are left alone.
+    Also collapses exact-duplicate tokens (``0.32% 0.32%`` → ``0.32%``).
     """
 
     def _dual_cell(cell: str) -> str:
-        c = cell.strip()
+        c = _collapse_duplicate_numeric_tokens(cell.strip())
         if not c or c == "---":
             return c
         if _is_locale_dual_cell(c):

@@ -18,6 +18,17 @@ def test_department_header() -> None:
     assert is_header_footer_text("固收研究")
     assert is_header_footer_text("华泰证券")
     assert is_header_footer_text("HUATAI SECURITIES")
+    # Combined department + report-type (common single text span)
+    assert is_header_footer_text("金融工程研究 证券研究报告")
+    assert is_header_footer_text("固定收益研究 证券研究报告")
+    assert is_header_footer_text("渤海证券")
+    # Word-export junk that leaks into body
+    assert is_header_footer_text("[Table_MainInfo]")
+    assert is_header_footer_text("[Table_Title] 相关研究")
+    assert is_header_footer_text("OLE_LINK6")
+    assert is_header_footer_text("docStart")
+    assert is_header_footer_text("金融工程研究团队")
+    assert is_header_footer_text("敬请参阅末页重要声明及评级说明2 / 22证券研究报告")
 
 
 def test_body_not_removed() -> None:

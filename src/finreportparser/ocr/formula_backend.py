@@ -20,6 +20,8 @@ class NullFormulaRecognizer:
 class Pix2TextRecognizer:
     def __init__(self):
         self._engine = None
+        self._disabled = False
+        self._disabled_reason: str | None = None
 
     def _ensure_engine(self):
         if self._engine is not None:
@@ -35,6 +37,8 @@ class Pix2TextRecognizer:
             self._engine = None
 
     def recognize(self, image_bytes: bytes) -> FormulaMeta | None:
+        if self._disabled:
+            return None
         try:
             from finreportparser.ocr.pix2text_worker import Pix2TextClient
             client = Pix2TextClient.get_instance()
@@ -44,7 +48,16 @@ class Pix2TextRecognizer:
         except Exception as e:
             import logging
             logger = logging.getLogger(__name__)
-            logger.warning("Pix2Text formula recognition failed: %s", e)
+            # Permanent worker init failures: disable for process lifetime
+            msg = str(e)
+            if "failed to initialize" in msg or "unavailable (cached)" in msg:
+                self._disabled = True
+                self._disabled_reason = msg
+                logger.warning(
+                    "Pix2Text formula recognition disabled for this process: %s", e
+                )
+            else:
+                logger.warning("Pix2Text formula recognition failed: %s", e)
         return None
 
     def recognize_mixed(self, image_bytes: bytes) -> str | None:

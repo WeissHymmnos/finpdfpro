@@ -302,3 +302,15 @@ def test_dual_decimal_locale_in_cells() -> None:
         assert "57" not in cells
     # Dual is idempotent
     assert dualize_decimal_cells(dual) == dual
+
+
+def test_collapse_exact_duplicate_percent_tokens() -> None:
+    """Text-layer sometimes emits ``0.32% 0.32%``; collapse to one token."""
+    from finreportparser.fusion.table_repair import dualize_decimal_cells
+
+    gfm = "| a | b |\n| --- | --- |\n| x | 0.32% 0.32% |\n| y | 27.71% 27,71% |"
+    out = dualize_decimal_cells(gfm)
+    assert "0.32% 0.32%" not in out
+    assert "| x | 0.32% |" in out or "0.32%" in out
+    # locale dual kept
+    assert "27.71%" in out and "27,71%" in out

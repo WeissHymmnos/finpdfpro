@@ -187,8 +187,18 @@ def parse_pdf(
 
     try:
         with open_pdf(pdf_path) as doc:
+            page_limit = int(getattr(config, "max_pages", 0) or 0)
+            total_pages = len(doc)
+            if page_limit > 0:
+                total_pages = min(total_pages, page_limit)
             for i, page in enumerate(doc):
                 page_num = i + 1
+                if page_limit > 0 and page_num > page_limit:
+                    logger.info(
+                        "Stopping early at max_pages=%d (pdf has more pages)",
+                        page_limit,
+                    )
+                    break
                 key = page_cache_key(pdf_hash, page_num, mode_flags)
 
                 if resume and cache_store.is_cached(key):

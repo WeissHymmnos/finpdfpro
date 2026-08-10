@@ -18,16 +18,45 @@ class _P2TWorker(mp.Process):
             import torch
             from pix2text import Pix2Text
 
+            # Prefer CPU when ORT lacks CUDAExecutionProvider even if torch.cuda
+            # is true — otherwise Pix2Text init hard-fails on CPU-only ORT builds.
             device = "cpu"
-            if torch.backends.mps.is_available():
-                device = "mps"
-            elif torch.cuda.is_available():
-                device = "cuda"
-
+            ort_providers: list[str] = []
             try:
-                engine = Pix2Text(device=device)
-            except:
-                engine = Pix2Text.from_config()
+                import onnxruntime as ort
+
+                ort_providers = list(ort.get_available_providers())
+            except Exception:
+                ort_providers = []
+            has_ort_cuda = "CUDAExecutionProvider" in ort_providers
+            if (
+                has_ort_cuda
+                and hasattr(torch, "cuda")
+                and torch.cuda.is_available()
+            ):
+                device = "cuda"
+            elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+                # MPS path is optional; fall back to CPU on failure below
+                device = "mps"
+
+            engine = None
+            last_err: Exception | None = None
+            for candidate in (device, "cpu"):
+                try:
+                    engine = Pix2Text(device=candidate)
+                    break
+                except Exception as e:
+                    last_err = e
+                    continue
+            if engine is None:
+                try:
+                    engine = Pix2Text.from_config()
+                except Exception as e:
+                    last_err = e
+                    raise RuntimeError(
+                        f"Pix2Text init failed (device tried={device}, "
+                        f"ort_providers={ort_providers}): {last_err}"
+                    ) from e
         except Exception as e:
             self.res_q.put({"error": str(e)})
             return
@@ -119,6 +148,9 @@ class _P2TWorker(mp.Process):
 class Pix2TextClient:
     _instance = None
     _lock = threading.Lock()
+    # Cache permanent init failure so we do not re-spawn a dying worker on
+    # every formula crop (was multi-second per attempt on CPU-only ORT).
+    _init_error: Exception | None = None
 
     def __init__(self):
         self.req_q = mp.Queue()
@@ -129,6 +161,11 @@ class Pix2TextClient:
         # wait for ready
         ready = self.res_q.get()
         if ready != "READY":
+            try:
+                self.worker.terminate()
+                self.worker.join(timeout=2.0)
+            except Exception:
+                pass
             raise RuntimeError(f"Pix2Text worker failed to initialize: {ready}")
 
         self._task_count = 0
@@ -145,14 +182,22 @@ class Pix2TextClient:
                     break
                 task_id, val = res
                 self._results[task_id] = val
-            except:
+            except Exception:
                 break
 
     @classmethod
     def get_instance(cls):
         with cls._lock:
+            if cls._init_error is not None:
+                raise RuntimeError(
+                    f"Pix2Text worker unavailable (cached): {cls._init_error}"
+                ) from cls._init_error
             if cls._instance is None:
-                cls._instance = cls()
+                try:
+                    cls._instance = cls()
+                except Exception as e:
+                    cls._init_error = e
+                    raise
             return cls._instance
 
     def call(self, method: str, *args) -> Any:
@@ -175,3 +220,20 @@ class Pix2TextClient:
                     cls._instance.worker.join()
                 cls._instance.res_q.put(None)
                 cls._instance = None
+            # Do not clear _init_error: permanent init failures stay cached
+            # for process lifetime. Call reset_for_tests() in unit tests.
+
+    @classmethod
+    def reset_for_tests(cls) -> None:
+        """Clear singleton + cached init error (tests only)."""
+        with cls._lock:
+            if cls._instance is not None:
+                try:
+                    cls._instance.req_q.put(None)
+                    cls._instance.worker.join(timeout=1.0)
+                    if cls._instance.worker.is_alive():
+                        cls._instance.worker.terminate()
+                except Exception:
+                    pass
+                cls._instance = None
+            cls._init_error = None
