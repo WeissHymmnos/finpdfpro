@@ -152,9 +152,32 @@ def is_fake_formula(latex: str) -> bool:
         re.I,
     ):
         return True
+    # CN landline OCR as math: "0 2 1 - 6 3 3 2 5 8 8 8" / "021-63325888"
+    compact_digits = re.sub(r"\s+", "", latex)
+    if re.search(r"0?21[-–]?\d{7,8}", compact_digits) or re.search(
+        r"0?10[-–]?\d{7,8}", compact_digits
+    ):
+        return True
+    if re.search(r"(?:0\s*2\s*1|0\s*1\s*0).{0,8}(?:\d[\s\-–]*){6,}", latex):
+        return True
     # Spaced OCR letter salad: "F e g s s s", "A n s i t i o n"
     if re.search(r"(?:[A-Za-z]\s+){3,}[A-Za-z]", latex):
         return True
+    # Spaced-digit salad without heavy math (phone / date / axis ticks)
+    # e.g. "0 2 1 - 6 3 3 2 5 8 8 8" or "2 0 1 7-0 3-1 7" or date-as-\frac
+    isolated_digits = len(re.findall(r"(?<![\d.])\d(?![\d.])", latex))
+    has_heavy_math = bool(
+        re.search(
+            r"\\sum\b|\\int\b|\\prod\b|\\sigma\b|\\alpha\b|\\beta\b|\\rho\b|"
+            r"\\mathbb\b|\\leq\b|\\geq\b|ES\b|VaR\b|w_\{|\\partial\b",
+            latex,
+        )
+    )
+    if isolated_digits >= 8 and not has_heavy_math:
+        return True
+    if re.search(r"(?:\d[\s\-–]+){5,}\d", latex) and not has_heavy_math:
+        if len(re.findall(r"\d", latex)) >= 8:
+            return True
     # Garbled axis labels: "0 0^9_6", spaced digits with no real operators
     if re.search(r"\d\s+\d\^\d|0\s*0\^\d|\\mathrm\{\s*~\s*\d", latex) and not re.search(
         r"\\frac\b|\\sum\b|\\int\b|\\sigma\b|w_\{|ES|VaR", latex

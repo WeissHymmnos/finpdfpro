@@ -179,6 +179,16 @@ def test_is_fake_formula_rejects_dotted_axis_array():
     assert is_fake_formula(latex) is True
 
 
+def test_is_fake_formula_rejects_phone_and_spaced_digit_salad():
+    """Broker cover phones / dates OCR'd as formula must drop."""
+    assert is_fake_formula(r"\qquad\qquad\qquad0 2 1 \mathrm{-} 6 3 3 2 5 8 8 8^{*} 6 0 7 7")
+    assert is_fake_formula(r"\begin{matrix} 1 5 : 5 m \\ 8 6-2 1-6 8 4 0 7 2 7 6 \end{matrix}")
+    assert is_fake_formula(r"- 2 0 1 7-0 3-1 7 \parallel2 0 1 7-0 3-1 9")
+    # Real short valuation identity keeps
+    assert not is_fake_formula(r"P = EPS \times PE")
+    assert not is_fake_formula(r"E=\frac{7}{x}")
+
+
 def test_render_markdown_drops_residual_ocr_garble_classes():
     """Export path must not emit residual OCR formula classes from real PDFs."""
     junks = [
@@ -186,6 +196,7 @@ def test_render_markdown_drops_residual_ocr_garble_classes():
         r"\begin{array} {c} {\ddag_{3} \mathrm{:}} \\ {\star_{4} \mathrm{:}} \\ \end{array}",
         r"\begin{matrix} {} & {} & {1} \\ {} & {} & {2} \\ \end{matrix}",
         r"email a@b.com in fake math",
+        r"\qquad0 2 1 \mathrm{-} 6 3 3 2 5 8 8 8^{*} 6 0 7 7",
     ]
     blocks = [PageBlock(type=BlockType.FORMULA, text=j) for j in junks]
     blocks.append(PageBlock(type=BlockType.FORMULA, text=r"ES = \sum_i w_i ES_i"))
