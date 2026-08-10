@@ -189,6 +189,18 @@ def test_is_fake_formula_rejects_phone_and_spaced_digit_salad():
     assert not is_fake_formula(r"E=\frac{7}{x}")
 
 
+def test_is_fake_formula_rejects_prose_dashes_and_citation_residue():
+    assert is_fake_formula(r"综合打分。我们令策略的中证800 权重=max(min(50%+综合打分,100%),0%)，")
+    assert is_fake_formula(r"\begin{array} {c} {-----} \\ {-----} \\ {-----} \\ \end{array}")
+    assert is_fake_formula(r"[27–31].")
+    assert is_fake_formula(r"\sharp\mathbb{Z} \neq2 0 2 1 / 1 2 / 2 5")
+    assert is_fake_formula(r"\frac{5} {\approx}")
+    # real correlation formula keeps
+    assert not is_fake_formula(
+        r"C_{ij}^{\varepsilon}=\frac{\langle R_i^{\varepsilon}(t) R_j^{\varepsilon}(t)\rangle}{\sigma}"
+    )
+
+
 def test_render_markdown_drops_residual_ocr_garble_classes():
     """Export path must not emit residual OCR formula classes from real PDFs."""
     junks = [

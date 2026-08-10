@@ -236,6 +236,45 @@ def is_fake_formula(latex: str) -> bool:
     # Only digit / punctuation debris with no operators
     if re.fullmatch(r"[\d\s\.\,\;\:\-]+", core) and len(core) < 40:
         return True
+    # Citation residue: "[27–31]."
+    if re.fullmatch(r"\[\s*\d+[\s–\-—,–]+\d+\s*\]\.?", core):
+        return True
+    # Chinese prose mis-promoted as formula (drop-over-keep)
+    if re.search(r"[\u4e00-\u9fff]{4,}", latex) and re.search(
+        r"[。；]|我们|策略|权重|因子|综合|令|构建", latex
+    ):
+        if not re.search(r"\\frac\b|\\sum\b|\\int\b|\\sigma\b|ES\b|VaR\b", latex):
+            return True
+    # Dashed chart / rule arrays (----- lines)
+    if re.search(r"(?:-{5,}\s*){2,}|\\begin\{array\}[^}]*\}(?:\s*\{?-+\s*\\\\){2,}", latex):
+        return True
+    if re.search(r"\\begin\{array\}[^}]*\}(?:[^\\]|\\(?!end))*?-{5,}", latex) and not re.search(
+        r"\\frac\b|\\sum\b|=", latex
+    ):
+        return True
+    # Repeated +x/+y spam from chart OCR
+    if re.search(r"(?:\+\\?dot\{[xy]\}|\+[xy]){5,}", latex):
+        return True
+    if latex.count("+y") >= 6 or latex.count("+x") >= 6:
+        return True
+    # Dense \neq / \vert garble without real operators
+    if latex.count("\\neq") >= 4 and not re.search(r"\\frac\b|\\sum\b|\\int\b", latex):
+        return True
+    # Date-like spaced digits (even if wrapped in mathbb/sharp)
+    if re.search(r"2\s*0\s*2\s*\d", latex) and isolated_digits >= 6:
+        if not re.search(r"\\frac\b|\\sum\b|\\int\b|\\sigma\b|ES\b|VaR\b", latex):
+            return True
+    # Degenerate frac shells
+    if re.search(r"\\frac\{\s*\d+\s*\}\s*\{\s*\\approx\s*\}", latex):
+        return True
+    # CJK garble crumbs with ∞ / mismatched braces
+    if re.search(r"[\u4e00-\u9fff]", latex) and re.search(r"[∞%]|\\infty", latex):
+        if not re.search(r"\\frac\b|\\sum\b|\\sigma\b", latex):
+            return True
+    # Spaced \dot{x} chains without equals
+    if re.search(r"(?:\\dot\{[xy]\}.*){4,}", latex) and not re.search(r"[=]", latex):
+        if not re.search(r"\\frac\b|\\sum\b", latex):
+            return True
 
     # If there is absolutely no LaTeX structure (no braces, no backslashes)
     # and no equals/inequality sign, it's just plain text (e.g., a table row)
