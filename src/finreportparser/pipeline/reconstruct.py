@@ -107,7 +107,18 @@ def is_fake_formula(latex: str) -> bool:
     """Detect if a formula extracted by a vision model is actually just plain text (e.g. Figure captions)."""
     if not latex:
         return True
-    
+
+    stripped = latex.strip()
+    # Empty / placeholder shells emitted when OCR fails
+    if stripped in ("$$", "$$$$", "$", "$$ $$"):
+        return True
+    if re.search(r"Failed to extract formula|Formula placeholder", stripped, re.I):
+        return True
+    # Strip display wrappers for content checks
+    core = re.sub(r"^\$+|\$+$", "", stripped).strip()
+    if not core or re.fullmatch(r"\\text\{[^}]*\}", core):
+        return True
+
     text_version = latex.replace(" ", "")
     # Pix2Text often wraps captions in \mathrm
     if "mathrm{Fig" in text_version or "text{Fig" in text_version:
@@ -116,24 +127,37 @@ def is_fake_formula(latex: str) -> bool:
         return True
     if "mathrm{Note" in text_version or "text{Note" in text_version:
         return True
+    # Model preamble / macro dump (not a real equation)
+    if re.search(r"\\newcommand|\\DeclareMathOperator|\\usepackage|\\documentclass", latex):
+        return True
+    # Section-number-like OCR noise: "1 . 1 . 2 \intertext{}"
+    # Use word-boundary after commands so \intertext does not count as \int.
+    if re.search(r"\\intertext|\\textit\{\s*\}", latex) and not re.search(
+        r"[=<>≈≠]|\\frac\b|\\sum\b|\\int\b|\\sigma\b|\\alpha\b|\\beta\b|\\rho\b|\\mathbb\b",
+        latex,
+    ):
+        return True
+    # Only digit / punctuation debris with no operators
+    if re.fullmatch(r"[\d\s\.\,\;\:\-]+", core) and len(core) < 40:
+        return True
 
     # If there is absolutely no LaTeX structure (no braces, no backslashes)
     # and no equals/inequality sign, it's just plain text (e.g., a table row)
-    if not re.search(r'[\[\]\{\}]', latex) and not re.search(r'[=<>≈≠]', latex):
+    if not re.search(r"[\[\]\{\}\\]", latex) and not re.search(r"[=<>≈≠]", latex):
         return True
-        
+
     # Remove all latex commands and braces
-    clean = re.sub(r'\\[a-zA-Z]+', '', latex)
-    clean = re.sub(r'[\{\}\~\\\^_]', '', clean)
+    clean = re.sub(r"\\[a-zA-Z]+", "", latex)
+    clean = re.sub(r"[\{\}\~\\\^_]", "", clean)
     clean = clean.replace(" ", "").replace("&", "").strip()
-    
+
     # Count alphabet characters
     alphas = sum(1 for c in clean if c.isalpha())
     if len(clean) > 0 and (alphas / len(clean)) > 0.85:
         # Mostly alphabetical, no math operators?
-        if not re.search(r'[=<>≈≠\+\-\*/\^]', latex) and len(latex) > 20:
+        if not re.search(r"[=<>≈≠\+\-\*/\^]", latex) and len(latex) > 20:
             return True
-            
+
     return False
 
 def is_likely_formula(text: str) -> bool:
@@ -350,33 +374,34 @@ def promote_formulas(
                 try:
                     img_bytes = crop_callback(block.bbox)
                     meta = recognizer.recognize(img_bytes)
-                    if meta:
-                        if is_fake_formula(meta.latex):
-                            logger.info("Detected fake formula from layout model: %s", meta.latex)
-                            # Downgrade to TEXT
-                            block.type = BlockType.TEXT
-                            # Clean up the math formatting slightly for text
-                            clean_text = re.sub(r'\\[a-zA-Z]+', '', meta.latex)
-                            clean_text = re.sub(r'[\{\}\~\\\^_]', '', clean_text)
-                            block.text = clean_text.strip()
-                        else:
-                            block.text = meta.latex
-                            block.confidence = meta.confidence
-                            block.metadata = block.metadata or {}
-                            block.metadata["formula_meta"] = FormulaMeta(
-                                latex=meta.latex,
-                                source=meta.source or "paddle_formula",
-                                display=True,
-                                eq_number=None,
-                            ).model_dump()
+                    if meta and not is_fake_formula(meta.latex):
+                        block.text = meta.latex
+                        block.confidence = meta.confidence
+                        block.metadata = block.metadata or {}
+                        block.metadata["formula_meta"] = FormulaMeta(
+                            latex=meta.latex,
+                            source=meta.source or "paddle_formula",
+                            display=True,
+                            eq_number=None,
+                        ).model_dump()
+                        new_blocks.append(block)
+                    elif meta and is_fake_formula(meta.latex):
+                        logger.info("Detected fake formula from layout model: %s", meta.latex)
+                        # Drop junk formula blocks entirely (no empty $$ shells)
+                        continue
                     else:
-                        block.text = "$$ \\text{Failed to extract formula} $$"
+                        # No usable latex — drop empty formula region
+                        continue
                 except Exception as e:
                     logger.warning("Layout formula OCR failed: %s", e)
-                    block.text = "$$ \\text{Failed to extract formula} $$"
+                    continue
             elif not block.text:
-                block.text = "$$ \\text{Formula placeholder} $$"
-            new_blocks.append(block)
+                # Empty formula placeholder — do not emit junk shells
+                continue
+            elif is_fake_formula(block.text):
+                continue
+            else:
+                new_blocks.append(block)
             continue
 
         if block.type != BlockType.TEXT or not block.text:

@@ -59,7 +59,7 @@ def _empty_column_count(rows: list[list[str]]) -> int:
 
 
 def _looks_like_author_card(rows: list[list[str]]) -> bool:
-    """Cover / author-info pseudo-tables (SAC/SFC + long 核心观点 prose)."""
+    """Cover / author-info / dual-column contact+prose pseudo-tables."""
     blob = "|".join(c for r in rows[:8] for c in r)
     signals = 0
     if re.search(r"SFC\s*No\.|SAC\s*No\.", blob, re.I):
@@ -70,10 +70,25 @@ def _looks_like_author_card(rows: list[list[str]]) -> bool:
         signals += 2
     if "研究员" in blob and ("SAC" in blob.upper() or "SFC" in blob.upper()):
         signals += 1
+    # CN broker cover: 联系人 / Tel / 执业证书 next to long prose
+    if re.search(r"联系人\s*[:：]|执业证书|登记编号", blob):
+        signals += 2
+    if re.search(r"(?i)\bTel\s*[:：]|\bFax\s*[:：]|\bE-?mail\s*[:：]", blob):
+        signals += 1
+    if re.search(r"\(?0\d{2,3}\)?[-\s]?\d{7,8}", blob):  # phone
+        signals += 1
     # Long prose cells in a "table" → almost always dual-column cover layout
     long_cells = sum(1 for r in rows for c in r if len(c) >= 40)
     if long_cells >= 3 and signals >= 1:
         return True
+    # 2-col layout: short contact cell | long paragraph cell (common on page 1)
+    if rows and len(rows[0]) == 2:
+        left_long = sum(1 for r in rows if len(r) > 0 and len(r[0]) >= 50)
+        right_long = sum(1 for r in rows if len(r) > 1 and len(r[1]) >= 50)
+        if (left_long >= 1 or right_long >= 1) and signals >= 1 and long_cells >= 1:
+            return True
+        if left_long + right_long >= 2 and numeric_cells_early(rows[1:] if len(rows) > 1 else rows) < 2:
+            return True
     return signals >= 3
 
 
@@ -126,9 +141,22 @@ def score_table(gfm: str) -> float:
 
     if data_rows and data_rows[0]:
         first_cell = data_rows[0][0]
-        contamination_keywords = ["HAITONG", "海通证券", "证券研究报告", "金融工程研究"]
+        contamination_keywords = [
+            "HAITONG",
+            "海通证券",
+            "证券研究报告",
+            "金融工程研究",
+            "免责声明",
+            "请务必阅读",
+        ]
         if any(keyword in first_cell for keyword in contamination_keywords):
             return 0.0
+    # Entire "table" is only broker stamps / HF lines
+    flat = " ".join(c for r in ([header_row] + data_rows) for c in r)
+    if len(flat) < 120 and re.search(
+        r"证券研究报告|金融工程研究|固收研究|免责声明", flat
+    ) and numeric_cells_early(data_rows) < 2:
+        return 0.0
 
     if total_cells == 0:
         return 0.0

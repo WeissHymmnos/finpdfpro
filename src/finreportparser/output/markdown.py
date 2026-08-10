@@ -49,7 +49,14 @@ def render_markdown(
                         parts.append(sanitized)
                         parts.append("\n\n")
                 else:
-                    latex = block.text.strip()
+                    latex = (block.text or "").strip()
+                    if not latex:
+                        continue
+                    # Final junk gate (newcommand dumps, empty shells, captions)
+                    from finreportparser.pipeline.reconstruct import is_fake_formula
+
+                    if is_fake_formula(latex):
+                        continue
                     is_display = True
                     if block.metadata and block.metadata.get("formula_meta"):
                         is_display = block.metadata["formula_meta"].get("display", True)

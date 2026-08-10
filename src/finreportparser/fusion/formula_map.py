@@ -161,7 +161,11 @@ def is_usable_latex(latex: str) -> bool:
         return False
     if re.fullmatch(r"\\frac\{1\}\s*\{\s*2\s*\}", stripped):
         return False
-    if stripped in {"((", "))", "(", ")"}:
+    if stripped in {"((", "))", "(", ")", "$$", "$"}:
+        return False
+    if re.search(r"Failed to extract formula|Formula placeholder", stripped, re.I):
+        return False
+    if re.search(r"\\newcommand|\\DeclareMathOperator|\\usepackage", stripped):
         return False
     if re.fullmatch(r"\s*\(\s*\d+\s*\)\s*", latex):
         return False
