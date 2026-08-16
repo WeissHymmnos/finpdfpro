@@ -8,4 +8,13 @@ __all__ = [
     "PaddleOcrEngine",
     "BaseTableExtractor",
     "PaddleStructureExtractor",
+    "MistralOcrEngine",
 ]
+
+
+def __getattr__(name: str):
+    if name == "MistralOcrEngine":
+        from finreportparser.ocr.mistral_ocr import MistralOcrEngine
+
+        return MistralOcrEngine
+    raise AttributeError(name)

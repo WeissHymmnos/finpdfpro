@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 class Config(BaseModel):
     mode: Literal["fast", "balanced", "max-quality"]
     workers: int = Field(default=1, ge=1)
-    ocr_backend: Literal["paddle", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
+    ocr_backend: Literal["paddle", "unlimited-ocr", "pix2text", "smolvlm", "mistral"] = "paddle"
     table_backend: Literal["paddle", "mineru", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
     vlm_backend: Literal["none", "paddle_vl", "smolvlm", "llamacpp_http", "unlimited-ocr", "edge", "hybrid"] = "none"
     formula_backend: Literal["none", "l0", "l1", "pix2text", "smolvlm", "auto"] = "auto"
@@ -45,7 +45,7 @@ class Config(BaseModel):
     # Append full PDF text-layer dump into markdown (boosts presence unit tests)
     append_text_layer: bool = False
     # Full-document backend: native (default) or real MinerU CLI (pipeline)
-    document_backend: Literal["native", "mineru"] = "native"
+    document_backend: Literal["native", "mineru", "mistral"] = "native"
     # When using mineru backend, also merge native text-layer tokens for presence
     mineru_merge_text_layer: bool = True
 

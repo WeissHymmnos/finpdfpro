@@ -30,7 +30,7 @@ def parse(
     profile: str | None = typer.Option(
         "auto",
         "--profile",
-        help="Preset: auto | lite | balanced | quality (aliases: fast, max-quality, hq).",
+        help="Preset: auto | lite | balanced | quality | cloud (aliases: fast, max-quality, hq, mistral).",
     ),
     mode: str | None = typer.Option(
         None,
@@ -56,6 +56,16 @@ def parse(
         None,
         "--workers",
         help="Number of worker processes (default: config value).",
+    ),
+    ocr_backend: str | None = typer.Option(
+        None,
+        "--ocr-backend",
+        help="OCR backend: paddle | mistral | pix2text | unlimited-ocr | smolvlm",
+    ),
+    document_backend: str | None = typer.Option(
+        None,
+        "--document-backend",
+        help="Full-document backend: native | mineru | mistral (mistral = cloud OCR of the whole PDF)",
     ),
     table_backend: str | None = typer.Option(
         None,
@@ -122,6 +132,12 @@ def parse(
     overrides["resume"] = resume
     if workers is not None:
         overrides["workers"] = workers
+    if ocr_backend is not None:
+        overrides["ocr_backend"] = ocr_backend
+        if ocr_backend == "mistral":
+            overrides["allow_ocr"] = True
+    if document_backend is not None:
+        overrides["document_backend"] = document_backend
     if table_backend is not None:
         overrides["table_backend"] = table_backend
     if vlm_backend is not None:
@@ -287,6 +303,13 @@ def doctor() -> None:
     else:
         typer.echo("WARN  paddleocr: not installed (OCR will be skipped)")
         warnings += 1
+
+    from finreportparser.ocr.mistral_ocr import mistral_api_key
+
+    if mistral_api_key():
+        typer.echo("OK    mistral: MISTRAL_API_KEY is set (cloud OCR)")
+    else:
+        typer.echo("WARN  mistral: MISTRAL_API_KEY unset (skip --profile cloud)")
 
     if importlib.util.find_spec("paddle"):
         typer.echo("OK    paddlepaddle: available")

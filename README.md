@@ -26,8 +26,18 @@ A **page router** decides the path per page at runtime. A **cross-page table mer
 | `lite` | Text layer only. No OCR, no VLM, no structure models. | ~140 MB | ~50 ms |
 | `balanced` | Text tables first. OCR and structure models activate only when layout is complex. VLM disabled. | ~2 GB | ~3 s |
 | `quality` | Text tables + structure fallback + edge VLM for charts. Best fidelity. | ~4 GB | ~8 s |
+| `cloud` | Whole PDF sent to [Mistral OCR](https://docs.mistral.ai/capabilities/document) (`mistral-ocr-latest`). No local OCR models. | network | depends on API |
 
-Profile is auto-detected from hardware (`--profile auto`) or set explicitly: `--profile lite`, `--profile balanced`, `--profile quality`.
+Profile is auto-detected from hardware (`--profile auto`) or set explicitly: `--profile lite`, `--profile balanced`, `--profile quality`, `--profile cloud`.
+
+Cloud OCR:
+
+```bash
+export MISTRAL_API_KEY=...
+uv run finreportparser parse report.pdf --profile cloud --out ./output
+# or mix into the local pipeline:
+uv run finreportparser parse report.pdf --ocr-backend mistral --out ./output
+```
 
 ## Benchmark Summary
 
@@ -163,8 +173,17 @@ FinReportParser 逐页评估页面复杂度，为每页选择最合适的提取�
 | `lite` | 纯文本层提取，不加载 OCR/VLM/结构模型 | ~140 MB | ~50 ms |
 | `balanced` | 优先文本表格，仅在排版复杂时激活 OCR 和结构模型，VLM 关闭 | ~2 GB | ~3 s |
 | `quality` | 文本表格 + 结构回退 + 端侧 VLM 图表分析，最高还原度 | ~4 GB | ~8 s |
+| `cloud` | 整份 PDF 交给 Mistral 云端 OCR（`mistral-ocr-latest`），本机不跑 OCR 模型 | 网络 | 看接口 |
 
-预设会根据硬件自动选择（`--profile auto`），也可手动指定：`--profile lite`、`--profile balanced`、`--profile quality`。
+预设会根据硬件自动选择（`--profile auto`），也可手动指定：`--profile lite`、`--profile balanced`、`--profile quality`、`--profile cloud`。
+
+云端 OCR：
+
+```bash
+export MISTRAL_API_KEY=...
+uv run finreportparser parse report.pdf --profile cloud --out ./output
+uv run finreportparser parse report.pdf --ocr-backend mistral --out ./output
+```
 
 ### 评测结果
 

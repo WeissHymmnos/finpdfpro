@@ -39,6 +39,15 @@ Prioritizes extraction accuracy over speed. Uses advanced table backends and opt
 
 MinerU is optional; without it, max-quality still runs but advanced MinerU table path is unavailable.
 
+## Cloud profile (`--profile cloud`)
+
+Sends the whole PDF to Mistral OCR (`POST https://api.mistral.ai/v1/ocr`, model `mistral-ocr-latest`). No local OCR / structure / VLM models are loaded.
+
+*   **Auth**: `MISTRAL_API_KEY` (optional `MISTRAL_OCR_MODEL`, `MISTRAL_API_BASE`)
+*   **CLI**: `finreportparser parse report.pdf --profile cloud`
+*   **Page OCR only**: `--ocr-backend mistral` keeps the local router and calls Mistral per page image
+
+
 ## Header / footer stripping (optional)
 
 By default the pipeline **drops** detected page headers and footers (geometry

@@ -58,6 +58,23 @@ PROFILES: dict[str, dict[str, Any]] = {
         "cpu_threads": 4,
         "image_max_edge": 768,
     },
+    # Entire PDF sent to Mistral OCR in the cloud. Needs MISTRAL_API_KEY.
+    "cloud": {
+        "mode": "balanced",
+        "document_backend": "mistral",
+        "ocr_backend": "mistral",
+        "table_backend": "paddle",
+        "vlm_backend": "none",
+        "formula_backend": "none",
+        "prefer_text_tables": False,
+        "allow_structure": False,
+        "allow_ocr": True,
+        "allow_vlm": False,
+        "max_vlm_images": 0,
+        "workers": 1,
+        "cpu_threads": 2,
+        "image_max_edge": 640,
+    },
 }
 
 # Aliases for CLI convenience
@@ -67,6 +84,8 @@ PROFILE_ALIASES: dict[str, str] = {
     "max-quality": "quality",
     "max_quality": "quality",
     "hq": "quality",
+    "mistral": "cloud",
+    "mistral-ocr": "cloud",
 }
 
 

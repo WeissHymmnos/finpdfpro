@@ -111,6 +111,12 @@ def parse_pdf(
 
     stem = pdf_path.stem
 
+    if getattr(config, "document_backend", "native") == "mistral":
+        from finreportparser.ocr.mistral_ocr import parse_pdf_with_mistral
+
+        logger.info("Parsing %s with Mistral cloud OCR", pdf_path.name)
+        return parse_pdf_with_mistral(pdf_path, mode=str(config.mode))
+
     if config.cache_dir:
         cache_dir = Path(config.cache_dir)
     else:
@@ -153,6 +159,9 @@ def parse_pdf(
             elif getattr(config, "ocr_backend", "paddle") == "pix2text":
                 from finreportparser.ocr.pix2text_ocr import Pix2TextOcrEngine
                 shared_ocr_engine = Pix2TextOcrEngine()
+            elif getattr(config, "ocr_backend", "paddle") == "mistral":
+                from finreportparser.ocr.mistral_ocr import MistralOcrEngine
+                shared_ocr_engine = MistralOcrEngine()
             else:
                 from finreportparser.ocr.paddle_ocr import PaddleOcrEngine
                 shared_ocr_engine = PaddleOcrEngine(enable_hpi=config.enable_hpi)

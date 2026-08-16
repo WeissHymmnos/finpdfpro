@@ -38,4 +38,4 @@ def test_cli_override_beats_profile() -> None:
 
 
 def test_all_profiles_defined() -> None:
-    assert set(PROFILES) == {"lite", "balanced", "quality"}
+    assert set(PROFILES) == {"lite", "balanced", "quality", "cloud"}
