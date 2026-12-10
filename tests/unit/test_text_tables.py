@@ -167,3 +167,25 @@ def test_parse_keeps_prose_above_table() -> None:
     text = "\n".join(b.text or "" for p in doc.pages for b in p.blocks)
     assert "15.2%" in text
     assert "同比增长" in text
+
+
+def test_chinese_prose_row_with_digits_is_not_table_row() -> None:
+    """A sentence with multiple full-width commas and 。 is prose, not a grid row."""
+    from finreportparser.extract.text_tables import _row_looks_tabular, _Word
+
+    words = [
+        _Word(0, 0, 20, 10, "2025年度，公司实现营业收入"),
+        _Word(25, 0, 40, 10, "100.0"),
+        _Word(45, 0, 60, 10, "亿元，归母净利润"),
+        _Word(65, 0, 75, 10, "12.3"),
+        _Word(80, 0, 95, 10, "亿元，同比增长"),
+        _Word(100, 0, 110, 10, "15.2%。"),
+    ]
+    assert _row_looks_tabular(words) is False
+    # A similar-length table row without prose punctuation still passes.
+    cells = [
+        _Word(0, 0, 20, 10, "营业收入"),
+        _Word(25, 0, 40, 10, "80.0亿元"),
+        _Word(45, 0, 60, 10, "100.0亿元"),
+    ]
+    assert _row_looks_tabular(cells) is True

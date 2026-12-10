@@ -171,6 +171,10 @@ def _row_looks_tabular(row: list[_Word]) -> bool:
         digit_tokens = sum(1 for c in cells if any(ch.isdigit() for ch in c))
         if digit_tokens / max(1, len(cells)) < 0.35:
             return False
+    # Chinese prose paragraph: digits alone must not make it a table row.
+    # (Full-width commas + sentence end are prose punctuation, not cells.)
+    if len(row_text) >= 40 and ("。" in row_text or "！" in row_text) and row_text.count("，") >= 2:
+        return False
     if any(ch.isdigit() for ch in row_text):
         return True
     if any(k in row_text for k in _TABLE_ROW_KEYWORDS):

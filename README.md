@@ -47,7 +47,7 @@ uv run finreportparser parse report.pdf --ocr-backend mistral --out ./output
 | Document completeness (407 docs) | **100%** (407/407) | 0 failures |
 | Token recall (407 docs) | **1.00** | 0 crashes |
 
-200 Chinese + 200 English financial PDFs. Balanced profile, MacBook Pro M-series, 16 GB RAM.
+400 generated PDFs (200 Chinese + 200 English) plus 7 fixed fixtures. Balanced profile, MacBook Pro M-series, 16 GB RAM.
 
 ## Installation
 
@@ -193,7 +193,7 @@ uv run finreportparser parse report.pdf --ocr-backend mistral --out ./output
 | 文档完整率（407 份） | **100%**（407/407） | 0 失败 |
 | Token 召回率（407 份） | **1.00** | 0 崩溃 |
 
-200 份中文 + 200 份英文金融 PDF，balanced 预设，MacBook Pro M 系列，16 GB 内存。
+400 份生成语料（200 份中文 + 200 份英文）+ 7 份固定样本，balanced 预设，MacBook Pro M 系列，16 GB 内存。
 
 ### 安装
 
