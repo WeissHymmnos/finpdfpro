@@ -24,6 +24,9 @@ from finreportparser.fusion.table_lexicon import (
     _STANDARD_FACTOR_HEADERS_WIDE,
 )
 
+_CAPTION_ROW_RE = re.compile(r"^\s*(?:表|图|Table|Figure)\s*\d+", re.I)
+
+
 # Glued-header fingerprint: one fat cell that looks like several metrics smashed together
 _GLUE_HINTS = (
     "年化收益",
@@ -342,7 +345,11 @@ def _is_junk_table_row(row: list[str]) -> bool:
         return True
     if "资料来源" in blob or "免责声明" in blob:
         return True
+    if "请务必阅读正文之后" in blob or "敬请参阅末页" in blob or "请仔细阅读" in blob:
+        return True
     if re.search(r"图表\s*\d+", blob) and _header_row_score(row) < 3:
+        return True
+    if _CAPTION_ROW_RE.match(blob.strip()):
         return True
     if re.search(r"电话[：:]|传真[：:]|电子邮件", blob):
         return True
@@ -733,12 +740,46 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
         fixed = apply_ocr_phrase_fixes(gfm)
         return TableRepairResult(gfm=fixed, repaired=fixed != gfm, actions=[])
 
+    # A leading "表12：…" / "图3：…" row is a caption, never a table header.
+    while body and _CAPTION_ROW_RE.match("".join(body[0]).strip()):
+        body = body[1:]
+        actions.append("drop_caption_row")
+    if len(body) < 2:
+        fixed = apply_ocr_phrase_fixes(gfm)
+        return TableRepairResult(gfm=fixed, repaired=bool(actions), actions=list(dict.fromkeys(actions)))
+
     # Salvage: chart axes / dual-panel captions often prepended to real factor tables
     body, salvage_actions = _salvage_factor_body(body)
     actions.extend(salvage_actions)
     if len(body) < 2:
         fixed = apply_ocr_phrase_fixes(gfm)
         return TableRepairResult(gfm=fixed, repaired=fixed != gfm, actions=actions)
+
+    # Flatten multi-row headers (dual-panel tables: 日均/成交额 split across
+    # rows). Only when no numeric/code data appears before the first data row.
+    def _looks_like_data_row(row: list[str]) -> bool:
+        blob = "".join(row)
+        if re.search(r"\d{6}\.(?:SZ|SH)", blob):
+            return True
+        nums = sum(1 for c in row if re.fullmatch(r"[-+]?\d*\.?\d+%?", (c or "").strip()))
+        return nums >= 2
+
+    first_data = next(
+        (i for i, row in enumerate(body) if _looks_like_data_row(row) and any((c or "").strip() for c in row)),
+        len(body),
+    )
+    if 2 <= first_data <= 4:
+        width = max(len(r) for r in body[:first_data])
+        flat_header: list[str] = []
+        for col in range(width):
+            parts: list[str] = []
+            for row in body[:first_data]:
+                cell = (row[col] if col < len(row) else "").strip()
+                if cell and cell not in parts:
+                    parts.append(cell)
+            flat_header.append(" ".join(parts))
+        body = [flat_header] + body[first_data:]
+        actions.append(f"flatten_header_rows→{first_data}")
 
     # Skip title/caption rows mistaken as header (e.g. "图表5：主要单因子…")
     header_idx = 0

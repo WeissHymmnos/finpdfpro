@@ -346,3 +346,33 @@ def test_non_factor_performance_table_header_preserved() -> None:
     assert "年化夏普比率" in header
     assert "月度胜率" in header
     assert "展示名称" not in header
+
+
+def test_caption_row_is_not_used_as_header() -> None:
+    """A leading 表12：… caption row must be dropped before header detection."""
+    gfm = (
+        "| 表12：2025 | 年6 | 月中证1000 |  | 预测调入股票名单 |  |\n"
+        "| --- | --- | --- | --- | --- | --- |\n"
+        "| 代码 | 简称 | 行业 | 日均成交额 | 日均市值 | 估算权重 |\n"
+        "| 002131.SZ | 利欧股份 | 传媒 | 17.51 | 176.37 | 0.37% |\n"
+        "| 002240.SZ | 盛新锂能 | 有色金属 | 2.20 | 127.30 | 0.12% |"
+    )
+    result = repair_table_gfm(gfm)
+    assert "drop_caption_row" in result.actions
+    assert "表12" not in result.gfm.split("\n")[0]
+    assert "002131.SZ" in result.gfm
+    assert "002240.SZ" in result.gfm
+
+
+def test_footer_row_is_dropped_not_table_rejected() -> None:
+    """A footer row inside an extracted table is dropped; data rows survive."""
+    gfm = (
+        "| 代码 | 简称 | 行业 | 成交额 |\n"
+        "| --- | --- | --- | --- |\n"
+        "| 002131.SZ | 利欧股份 | 传媒 | 17.51 |\n"
+        "| 请务必阅读正文之后的信息披露和法律声明 |  |  |  |"
+    )
+    result = repair_table_gfm(gfm)
+    assert any(a.startswith("drop_junk") for a in result.actions)
+    assert "002131.SZ" in result.gfm
+    assert "请务必阅读正文之后" not in result.gfm

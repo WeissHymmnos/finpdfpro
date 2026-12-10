@@ -452,15 +452,10 @@ def extract_tables_from_page(
                 if len(current) >= min_rows:
                     regions.append(current)
 
-            # Horizontal split for dual-panel layouts
-            split_regions: list[list[list[_Word]]] = []
-            for region in regions:
-                split_regions.extend(_maybe_split_region_x(region))
-
-            for region in split_regions:
+            def _extract_region(region: list[list[_Word]]) -> TableExtract | None:
                 breaks = _column_breaks(region, min_gap=min_gap)
                 if len(breaks) < 1:
-                    continue
+                    return None
                 # Keep rows in sync with grid trimming so the emitted bbox covers
                 # only rows actually present in the GFM (prose rows above a table
                 # must not be swallowed into the table bbox).
@@ -490,21 +485,35 @@ def extract_tables_from_page(
                         continue
                     break
                 if not _is_tableish(grid):
-                    continue
+                    return None
                 gfm = _rows_to_gfm(grid)
                 if not gfm:
-                    continue
+                    return None
                 x0 = min(w.x0 for r in row_meta for w in r)
                 y0 = min(w.y0 for r in row_meta for w in r)
                 x1 = max(w.x1 for r in row_meta for w in r)
                 y1 = max(w.y1 for r in row_meta for w in r)
-                extracts.append(
-                    TableExtract(
-                        gfm=gfm,
-                        bbox=BBox(x0=x0, y0=y0, x1=x1, y1=y1),
-                        html=None,
-                    )
+                return TableExtract(
+                    gfm=gfm,
+                    bbox=BBox(x0=x0, y0=y0, x1=x1, y1=y1),
+                    html=None,
                 )
+
+            for region in regions:
+                # Horizontal split for dual-panel layouts. If every split panel
+                # fails (two 6-col panels -> no valid table), fall back to the
+                # unsplit wide grid instead of losing the page.
+                produced: list[TableExtract] = []
+                for split_region in _maybe_split_region_x(region):
+                    table = _extract_region(split_region)
+                    if table is not None:
+                        produced.append(table)
+                if produced:
+                    extracts.extend(produced)
+                else:
+                    table = _extract_region(region)
+                    if table is not None:
+                        extracts.append(table)
 
     # Always try pipe-text fallback (catches digital PDFs with embedded ``|``)
     if not extracts:

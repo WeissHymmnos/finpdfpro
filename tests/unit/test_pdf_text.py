@@ -128,3 +128,17 @@ def test_corrupt_pdf():
 
         with pytest.raises(CorruptPdfError):
             extract_document_text(p)
+
+
+def test_empty_pdf_raises_clear_error(tmp_path):
+    from finreportparser.extract.pdf_text import CorruptPdfError, open_pdf
+
+    empty = tmp_path / "empty.pdf"
+    empty.write_bytes(b"")
+    try:
+        with open_pdf(empty):
+            pass
+    except CorruptPdfError as exc:
+        assert "empty" in str(exc).lower()
+    else:
+        raise AssertionError("empty PDF must raise CorruptPdfError")
