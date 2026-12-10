@@ -407,6 +407,15 @@ def score_table(gfm: str) -> float:
     if ("第一组" in blob or "第二组" in blob) and not metricish:
         score -= 0.75
 
+    # Chart axis ticks mis-read as a 2-column table (0.8 | 2500, 0.7 | 2000).
+    # No header carries a word/label, so this is not a semantic grid.
+    if num_cols == 2 and num_data_rows <= 4:
+        header_cells = [c.strip() for c in header_row if c and c.strip()]
+        numeric_header = all(re.fullmatch(r"[-+]?\d*\.?\d+%?", c) for c in header_cells) if header_cells else False
+        label_header = any(re.search(r"[A-Za-z\u4e00-\u9fff]", c or "") for c in header_row)
+        if numeric_header and not label_header:
+            score -= 0.45
+
     # Contact / disclaimer footers mis-read as tables
     if re.search(r"电话[：:]|传真[：:]|电子邮件|ht-rd@", blob):
         score -= 0.6

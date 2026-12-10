@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Non-factor performance tables keep their real headers (`估计方法大类`, `年化夏普比率`, `月度胜率`) instead of being rewritten to the canonical factor header.
 - Overlapping table extracts (tight + expanded bbox + headerless continuation fragment) are deduplicated by spatial IoU, so rows are no longer emitted two or three times even when the two layouts share little text.
 - Chart-legend pseudo-tables whose header contains `图N` captions are rejected instead of exported as data tables.
+- 2-column numeric-only grids (`0.8 | 2500`) are rejected as chart-axis ticks; labelled 2-column metric tables are still accepted.
 
 ### Added
 
