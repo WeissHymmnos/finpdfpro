@@ -407,6 +407,19 @@ def score_table(gfm: str) -> float:
     if ("第一组" in blob or "第二组" in blob) and not metricish:
         score -= 0.75
 
+    # Single-label header on a wide grid is a transposed chart series row,
+    # not a semantic table (legend label + numeric cells, no column labels).
+    if num_cols >= 4 and sum(1 for c in header_row if (c or "").strip()) <= 1:
+        score -= 0.4
+
+    # Sparse wide grids are chart series / legend rows, not tables.
+    # (Header 2/18 filled + data rows 6/18 filled on a chart-axis extraction.)
+    all_cells = [c for row in ([header_row] + data_rows) for c in row]
+    if num_cols >= 5 and all_cells:
+        density = sum(1 for c in all_cells if (c or "").strip()) / len(all_cells)
+        if density < 0.35:
+            score -= 0.4
+
     # Chart axis ticks mis-read as a 2-column table (0.8 | 2500, 0.7 | 2000).
     # No header carries a word/label, so this is not a semantic grid.
     if num_cols == 2 and num_data_rows <= 4:

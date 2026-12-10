@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cross-page merging no longer joins a new captioned table (`表25：…`) to the previous page's table just because their headers match; continuation captions containing `续` still merge.
 - Chart-legend pseudo-tables whose header contains `图N` captions are rejected instead of exported as data tables.
 - 2-column numeric-only grids (`0.8 | 2500`) are rejected as chart-axis ticks; labelled 2-column metric tables are still accepted.
+- Transposed chart-series grids (one label + numeric columns, or sparse wide rows) are rejected so the per-page table cap keeps the real data table instead of chart legends.
 
 ### Added
 
