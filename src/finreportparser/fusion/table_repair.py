@@ -768,7 +768,7 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
         (i for i, row in enumerate(body) if _looks_like_data_row(row) and any((c or "").strip() for c in row)),
         len(body),
     )
-    if 2 <= first_data <= 4:
+    if 2 <= first_data < len(body) and first_data <= 4:
         width = max(len(r) for r in body[:first_data])
         flat_header: list[str] = []
         for col in range(width):

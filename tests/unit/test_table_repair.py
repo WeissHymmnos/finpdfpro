@@ -376,3 +376,11 @@ def test_footer_row_is_dropped_not_table_rejected() -> None:
     assert any(a.startswith("drop_junk") for a in result.actions)
     assert "002131.SZ" in result.gfm
     assert "请务必阅读正文之后" not in result.gfm
+
+
+def test_text_only_table_header_not_flattened() -> None:
+    """Rows with no codes/numbers stay data; do not flatten them into a header."""
+    gfm = "| A | B |\n| --- | --- |\n| foo | bar |\n| baz | qux |"
+    result = repair_table_gfm(gfm)
+    assert "flatten_header_rows" not in result.actions
+    assert "foo" in result.gfm and "baz" in result.gfm
