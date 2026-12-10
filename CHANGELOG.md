@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text-layer table bboxes now cover only the emitted GFM rows. A prose paragraph above a table is no longer counted as a table row, so `reconcile_text_with_bboxes` cannot drop it. `sample_digital.pdf` keeps `同比增长 15.2%` → smoke gate green again. Chinese prose rows with multiple full-width commas + `。` are also rejected before region clustering.
 - Fail-closed scan merge: when OCR is a stub, the embedded text layer is kept and unique OCR lines are appended, instead of replacing real text with a short OCR fragment.
 - Formula promotion slices multi-line block bboxes per span, so extracted formulas and surrounding text keep their original reading order.
+- Header/footer filtering no longer drops top-band document subtitles, section headings, or repeated continuation captions (`财务数据预测表（续）`). Token recall on all shipped fixtures is now 1.000 (broker fixtures were 0.963–0.982).
 
 ### Added
 

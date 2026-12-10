@@ -110,3 +110,56 @@ def test_cross_page_repeat() -> None:
     for p in filtered:
         assert not any(b.text == "固收研究" for b in p.blocks)
         assert any("独有正文" in (b.text or "") for b in p.blocks)
+
+
+def _top_block(text: str, y0: float = 25.0) -> PageBlock:
+    return PageBlock(
+        type=BlockType.TEXT,
+        text=text,
+        bbox=BBox(x0=50, y0=y0, x1=400, y1=y0 + 15),
+    )
+
+
+def test_top_band_subtitle_and_section_heading_kept() -> None:
+    """Short top-band Chinese titles/subtitles are content, not headers."""
+    page = PageResult(
+        page_num=1,
+        height=1000,
+        width=700,
+        blocks=[
+            _top_block("某科技公司深度研究报告", 25),
+            _top_block("——智能硬件赛道领军者", 47),
+            _top_block("估值对比与敏感性分析", 27),
+            _top_block("这是正文第一段，内容比较长，不应该被删掉。", 300),
+        ],
+    )
+    filtered = filter_document_headers_footers([page])[0]
+    texts = [b.text for b in filtered.blocks]
+    assert "——智能硬件赛道领军者" in texts
+    assert "估值对比与敏感性分析" in texts
+    assert "某科技公司深度研究报告" in texts
+
+
+def test_repeated_continuation_caption_kept() -> None:
+    """"财务数据预测表（续）" repeats on continuation pages but is content."""
+    pages = [
+        PageResult(
+            page_num=i + 1,
+            height=1000,
+            width=700,
+            blocks=[
+                _top_block("财务数据预测表（续）", 27),
+                PageBlock(
+                    type=BlockType.TEXT,
+                    text=f"第{i + 1}页独有正文段落内容足够长不会被误删。",
+                    bbox=BBox(x0=50, y0=300, x1=500, y1=340),
+                ),
+            ],
+        )
+        for i in range(3)
+    ]
+    filtered = filter_document_headers_footers(pages)
+    for page in filtered:
+        texts = [b.text for b in page.blocks]
+        assert "财务数据预测表（续）" in texts
+        assert any("独有正文" in (t or "") for t in texts)

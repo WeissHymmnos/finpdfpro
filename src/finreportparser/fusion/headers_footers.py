@@ -222,6 +222,10 @@ def is_header_footer_block(
     if is_header_footer_text(text):
         return True
 
+    # Table/figure captions are content even when repeated in the top band.
+    if _looks_like_caption(text):
+        return False
+
     # Geometry: top/bottom band + short text
     # Top-band short lines are *not* dropped by geometry alone — document
     # titles sit there on digital reports and single-page samples. Require a
@@ -253,6 +257,9 @@ def is_header_footer_block(
     if repeated_keys is not None:
         key = _norm_key(text)
         if key and key in repeated_keys and len(text) <= 80:
+            # A repeated continuation caption ("财务数据预测表（续）") is not a header.
+            if _looks_like_caption(text):
+                return False
             return True
 
     return False
@@ -278,14 +285,50 @@ _TITLE_BODY_MARKERS = (
     "深度",
 )
 
+# Department/boilerplate words that make a *short* Chinese top line header-like.
+# Other short Chinese lines are kept: section subtitles and table captions live
+# in the top band too, and dropping them loses real content (``present``).
+_STUB_MARKERS = (
+    "研究",
+    "证券",
+    "团队",
+    "声明",
+    "披露",
+    "评级说明",
+    "部门",
+    "页眉",
+    "页脚",
+    "内部",
+    "机密",
+)
+
+_CJK_RE = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
+_CAPTION_RE = re.compile(r"^(?:表|图)\s*\d+|^(?:table|figure)\s*\d+", re.I)
+
+
+def _looks_like_caption(text: str) -> bool:
+    """Table/figure captions are real content, never running headers."""
+    t = (text or "").strip()
+    if not t:
+        return False
+    if "（续）" in t or "(续)" in t:
+        return True
+    return bool(_CAPTION_RE.search(t))
+
 
 def _looks_like_top_stub(text: str) -> bool:
     """True for bare top-band labels safe to drop without cross-page evidence.
 
-    Keeps document titles (often the only place a sample id / report name appears).
+    Keeps document titles (often the only place a sample id / report name appears)
+    and section subtitles. Only brand/department-like stubs and ASCII crumbs are
+    dropped by geometry alone; real running headers are also caught by patterns
+    or cross-page repetition.
     """
     t = (text or "").strip()
     if not t or len(t) > 40:
+        return False
+    # Subtitles start with a dash (——智能硬件赛道领军者) and are content.
+    if re.match(r"^[—–-]{1,3}\s*\S", t):
         return False
     # Keep lines that carry report/title semantics or multi-digit sample ids
     if any(m in t for m in _TITLE_BODY_MARKERS):
@@ -294,7 +337,10 @@ def _looks_like_top_stub(text: str) -> bool:
         return False
     if re.search(r"第\s*\d+\s*号", t) or re.search(r"No\.\s*\d+", t, re.I):
         return False
-    # Bare short labels / brands / page crumbs
+    if _CJK_RE.search(t):
+        # Generic Chinese section titles stay; department/boilerplate stubs drop.
+        return len(t) <= 16 and any(m in t for m in _STUB_MARKERS)
+    # Bare short ASCII labels / brands / page crumbs
     return len(t) <= 24
 
 
