@@ -25,6 +25,10 @@ from finreportparser.fusion.table_lexicon import (
 )
 
 _CAPTION_ROW_RE = re.compile(r"^\s*(?:表|图|Table|Figure)\s*\d+", re.I)
+_FIN_NUMERIC_CELL_RE = re.compile(
+    r"^[-+(]?\d[\d,.]*\s*(?:%|亿元|万元|万|亿|元|倍|bp|bps)?[)]?$",
+    re.I,
+)
 
 
 # Glued-header fingerprint: one fat cell that looks like several metrics smashed together
@@ -50,17 +54,72 @@ class TableRepairResult:
 
 
 def _parse_gfm_rows(gfm: str) -> list[list[str]]:
+    """Parse GFM rows, joining multi-line cells into their physical row.
+
+    Text-layer extraction can emit a cell containing newlines::
+
+        | 归属于上市公
+        司股东的净利
+        润 | 74,734,071,550.75 | ... |
+
+    Splitting on every newline turns the value line into a row of its own and
+    loses the values. Join continuation lines into the partial row instead.
+    """
+    raw_lines = [line.strip() for line in (gfm or "").strip().split("\n") if line.strip()]
+    if not raw_lines:
+        return []
+
+    def _cells(line: str) -> list[str]:
+        s = line
+        if s.startswith("|"):
+            s = s[1:]
+        if s.endswith("|"):
+            s = s[:-1]
+        return [c.strip() for c in s.split("|")]
+
+    def _is_sep(cells: list[str]) -> bool:
+        return bool(cells) and all(re.fullmatch(r":?-+:?", c or "") for c in cells)
+
+    sep_widths = [len(_cells(line)) for line in raw_lines if line.startswith("|") and _is_sep(_cells(line))]
+    expected = (
+        sep_widths[0]
+        if sep_widths
+        else max((len(_cells(line)) for line in raw_lines if line.startswith("|")), default=0)
+    )
+
     rows: list[list[str]] = []
-    for line in gfm.strip().split("\n"):
-        line = line.strip()
-        if not line.startswith("|"):
+    current: list[str] | None = None
+    current_partial = False
+    for line in raw_lines:
+        starts = line.startswith("|")
+        complete = starts and line.endswith("|")
+        if not starts:
+            if current is not None and current_partial:
+                tail = _cells(line)
+                if tail and tail[0]:
+                    current[0] = (current[0] + tail[0]).strip()
+                current.extend(tail[1:])
+                current_partial = not line.endswith("|")
             continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        # separator
-        if cells and all(re.match(r"^:?-+:?$", c or "-") for c in cells):
-            rows.append(["---"] * len(cells))
+        cells = _cells(line)
+        if _is_sep(cells):
             continue
-        rows.append(cells)
+        if current is None:
+            current = cells
+            current_partial = not complete
+            continue
+        if not current_partial and len(current) >= expected:
+            rows.append(current)
+            current = cells
+            current_partial = False
+            continue
+        # Continuation: append the label tail, then the remaining cells.
+        if cells and cells[0]:
+            current[0] = (current[0] + cells[0]).strip()
+        current.extend(cells[1:])
+        current_partial = not complete
+    if current is not None:
+        rows.append(current)
     return rows
 
 
@@ -69,7 +128,8 @@ def _rows_to_gfm(rows: list[list[str]]) -> str:
         return ""
     lines = []
     for i, row in enumerate(rows):
-        lines.append("| " + " | ".join(row) + " |")
+        clean = [" ".join(str(c).split()) for c in row]
+        lines.append("| " + " | ".join(clean) + " |")
         if i == 0:
             lines.append("| " + " | ".join(["---"] * len(row)) + " |")
     # If original had separator as row[1] we already emit one after header
@@ -355,7 +415,7 @@ def _is_junk_table_row(row: list[str]) -> bool:
         return True
     # Pure date-axis labels: 22-01 22-07 …
     cells = [c for c in row if c and c != "---"]
-    if cells and sum(1 for c in cells if re.search(r"\d{2}-\d{2}", c)) >= max(2, len(cells) // 2):
+    if cells and sum(1 for c in cells if re.fullmatch(r"\d{2}-\d{2}", c.strip())) >= max(2, len(cells) // 2):
         if _header_row_score(row) < 3:
             return True
     return False
@@ -463,7 +523,9 @@ def _pad_or_trim(row: list[str], n: int) -> list[str]:
 
 
 # Number token: optional sign, digits, optional . or , fraction, optional %.
-_NUM_TOKEN_RE = re.compile(r"[+-]?\d+(?:[.,]\d+)?%?")
+# Full number token: optional thousands groups then an optional decimal part.
+# Must not split 465,739,076,702.23 into three cells.
+_NUM_TOKEN_RE = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:%|亿元|万元|万|亿|元|倍)?")
 # Locale dual annotation produced by dualize_decimal_cells (export-only).
 _LOCALE_DUAL_RE = re.compile(r"^([+-]?\d+)([.,])(\d+)(%?)\s+\1([.,])\3\4$")
 
@@ -475,8 +537,11 @@ def _is_locale_dual_cell(cell: str) -> bool:
 
 
 def _is_single_numeric_token(cell: str) -> bool:
-    """Single US/EU decimal number (``1.17``, ``14,09%``) — never expand."""
-    return bool(re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?%?", (cell or "").strip()))
+    """Single US/EU decimal or thousands-separated number — never expand."""
+    t = (cell or "").strip()
+    if re.fullmatch(r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?:%|亿元|万元|万|亿|元|倍)?", t):
+        return True
+    return bool(re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?%?", t))
 
 
 def _split_merged_numeric_cell(cell: str) -> list[str] | None:
@@ -761,7 +826,7 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
         blob = "".join(row)
         if re.search(r"\d{6}\.(?:SZ|SH)", blob):
             return True
-        nums = sum(1 for c in row if re.fullmatch(r"[-+]?\d*\.?\d+%?", (c or "").strip()))
+        nums = sum(1 for c in row if _FIN_NUMERIC_CELL_RE.match((c or "").strip()))
         return nums >= 2
 
     first_data = next(

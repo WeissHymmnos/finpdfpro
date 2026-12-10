@@ -200,3 +200,6 @@ data/eval_corpus/
 !.crew/graphs/
 !.crew/artifacts/.gitkeep
 !.crew/graphs/.gitkeep
+# MinerU local document library / service runtime
+blobs/
+.mineru-service.lock

@@ -1,0 +1,532 @@
+{
+  "ours_profile": "lite",
+  "mineru_tiers": [
+    "flash",
+    "standard"
+  ],
+  "corpora": {
+    "broker": {
+      "ours": {
+        "aggregate": {
+          "files": 5,
+          "text_recall_mean": 1.0,
+          "metric_recall": 1.0,
+          "metrics": "24/24",
+          "table_structure_mean": 1.0,
+          "cross_page_merge": "2/2",
+          "table_composite": 1.0,
+          "seconds_total": 0.263
+        },
+        "files": [
+          {
+            "name": "broker_01.pdf",
+            "seconds": 0.036,
+            "pages": 1,
+            "cjk_chars": 53,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 13,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 1,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_02.pdf",
+            "seconds": 0.062,
+            "pages": 3,
+            "cjk_chars": 72,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 37,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 1,
+            "cross_page_merge": 1
+          },
+          {
+            "name": "broker_03.pdf",
+            "seconds": 0.028,
+            "pages": 1,
+            "cjk_chars": 42,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 30,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 7,
+            "metrics_total": 7,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_04.pdf",
+            "seconds": 0.035,
+            "pages": 2,
+            "cjk_chars": 90,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 30,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_05.pdf",
+            "seconds": 0.102,
+            "pages": 4,
+            "cjk_chars": 150,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 58,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 1,
+            "cross_page_merge": 1
+          }
+        ]
+      },
+      "flash": {
+        "aggregate": {
+          "files": 5,
+          "text_recall_mean": 1.0,
+          "metric_recall": 1.0,
+          "metrics": "24/24",
+          "table_structure_mean": 1.0,
+          "cross_page_merge": "0/2",
+          "table_composite": 0.5,
+          "seconds_total": 6.907
+        },
+        "files": [
+          {
+            "name": "broker_01.pdf",
+            "seconds": 1.722,
+            "pages": 1,
+            "cjk_chars": 53,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 13,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 1,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_02.pdf",
+            "seconds": 0.946,
+            "pages": 3,
+            "cjk_chars": 72,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 37,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": 0
+          },
+          {
+            "name": "broker_03.pdf",
+            "seconds": 0.943,
+            "pages": 1,
+            "cjk_chars": 42,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 30,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 7,
+            "metrics_total": 7,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_04.pdf",
+            "seconds": 1.607,
+            "pages": 2,
+            "cjk_chars": 90,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 30,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_05.pdf",
+            "seconds": 1.689,
+            "pages": 4,
+            "cjk_chars": 150,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 58,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": 0
+          }
+        ]
+      },
+      "standard": {
+        "aggregate": {
+          "files": 5,
+          "text_recall_mean": 1.0,
+          "metric_recall": 1.0,
+          "metrics": "24/24",
+          "table_structure_mean": 1.0,
+          "cross_page_merge": "0/2",
+          "table_composite": 0.5,
+          "seconds_total": 9.8
+        },
+        "files": [
+          {
+            "name": "broker_01.pdf",
+            "seconds": 2.504,
+            "pages": 1,
+            "cjk_chars": 53,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 13,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 1,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_02.pdf",
+            "seconds": 1.671,
+            "pages": 3,
+            "cjk_chars": 72,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 37,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": 0
+          },
+          {
+            "name": "broker_03.pdf",
+            "seconds": 1.644,
+            "pages": 1,
+            "cjk_chars": 42,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 30,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 7,
+            "metrics_total": 7,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_04.pdf",
+            "seconds": 2.4,
+            "pages": 2,
+            "cjk_chars": 90,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 30,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": null
+          },
+          {
+            "name": "broker_05.pdf",
+            "seconds": 1.581,
+            "pages": 4,
+            "cjk_chars": 150,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 58,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 4,
+            "metrics_total": 4,
+            "metric_missing": [],
+            "table_structure": 1.0,
+            "tables_detected": 2,
+            "cross_page_merge": 0
+          }
+        ]
+      }
+    },
+    "annual": {
+      "ours": {
+        "aggregate": {
+          "files": 5,
+          "text_recall_mean": 0.9997,
+          "metric_recall": 1.0,
+          "metrics": "26/26",
+          "table_structure_mean": null,
+          "cross_page_merge": null,
+          "table_composite": null,
+          "seconds_total": 5.222
+        },
+        "files": [
+          {
+            "name": "000001_2023年年度报告.pdf",
+            "seconds": 0.766,
+            "pages": 15,
+            "cjk_chars": 833,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 254,
+            "token_recall": 0.9961,
+            "text_recall": 0.9991,
+            "metrics_hit": 6,
+            "metrics_total": 6,
+            "metric_missing": []
+          },
+          {
+            "name": "600519_贵州茅台2023年年度报告.pdf",
+            "seconds": 1.369,
+            "pages": 15,
+            "cjk_chars": 742,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 709,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "002594_2023年年度报告.pdf",
+            "seconds": 0.979,
+            "pages": 15,
+            "cjk_chars": 926,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 260,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "601318_中国平安2023年年度报告.pdf",
+            "seconds": 1.297,
+            "pages": 15,
+            "cjk_chars": 935,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 460,
+            "token_recall": 0.9978,
+            "text_recall": 0.9993,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "000002_2023年年度报告.pdf",
+            "seconds": 0.811,
+            "pages": 15,
+            "cjk_chars": 871,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 380,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          }
+        ]
+      },
+      "flash": {
+        "aggregate": {
+          "files": 5,
+          "text_recall_mean": 0.9998,
+          "metric_recall": 1.0,
+          "metrics": "26/26",
+          "table_structure_mean": null,
+          "cross_page_merge": null,
+          "table_composite": null,
+          "seconds_total": 14.332
+        },
+        "files": [
+          {
+            "name": "000001_2023年年度报告.pdf",
+            "seconds": 2.482,
+            "pages": 15,
+            "cjk_chars": 833,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 254,
+            "token_recall": 0.9961,
+            "text_recall": 0.9991,
+            "metrics_hit": 6,
+            "metrics_total": 6,
+            "metric_missing": []
+          },
+          {
+            "name": "600519_贵州茅台2023年年度报告.pdf",
+            "seconds": 2.651,
+            "pages": 15,
+            "cjk_chars": 742,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 709,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "002594_2023年年度报告.pdf",
+            "seconds": 2.727,
+            "pages": 15,
+            "cjk_chars": 926,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 260,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "601318_中国平安2023年年度报告.pdf",
+            "seconds": 3.655,
+            "pages": 15,
+            "cjk_chars": 935,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 460,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "000002_2023年年度报告.pdf",
+            "seconds": 2.817,
+            "pages": 15,
+            "cjk_chars": 871,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 380,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          }
+        ]
+      },
+      "standard": {
+        "aggregate": {
+          "files": 5,
+          "text_recall_mean": 0.9998,
+          "metric_recall": 1.0,
+          "metrics": "26/26",
+          "table_structure_mean": null,
+          "cross_page_merge": null,
+          "table_composite": null,
+          "seconds_total": 35.668
+        },
+        "files": [
+          {
+            "name": "000001_2023年年度报告.pdf",
+            "seconds": 7.341,
+            "pages": 15,
+            "cjk_chars": 833,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 254,
+            "token_recall": 0.9961,
+            "text_recall": 0.9991,
+            "metrics_hit": 6,
+            "metrics_total": 6,
+            "metric_missing": []
+          },
+          {
+            "name": "600519_贵州茅台2023年年度报告.pdf",
+            "seconds": 7.364,
+            "pages": 15,
+            "cjk_chars": 742,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 709,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "002594_2023年年度报告.pdf",
+            "seconds": 7.406,
+            "pages": 15,
+            "cjk_chars": 926,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 260,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "601318_中国平安2023年年度报告.pdf",
+            "seconds": 7.533,
+            "pages": 15,
+            "cjk_chars": 935,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 460,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          },
+          {
+            "name": "000002_2023年年度报告.pdf",
+            "seconds": 6.024,
+            "pages": 15,
+            "cjk_chars": 871,
+            "cjk_recall": 1.0,
+            "alnum_tokens": 380,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
+            "metrics_hit": 5,
+            "metrics_total": 5,
+            "metric_missing": []
+          }
+        ]
+      }
+    }
+  }
+}

@@ -93,13 +93,14 @@ def _assign_cells(row: list[_Word], breaks: list[float]) -> list[str]:
 def _rows_to_gfm(grid: list[list[str]]) -> str:
     if not grid:
         return ""
-    # Normalize column count
+    # Normalize column count; a cell must never contain a newline (it would
+    # split the row when the GFM is reparsed).
     n = max(len(r) for r in grid)
     if n < 2:
         return ""
     norm = []
     for r in grid:
-        rr = list(r) + [""] * (n - len(r))
+        rr = [" ".join(str(c).split()) for c in r] + [""] * (n - len(r))
         norm.append(rr[:n])
     lines = ["| " + " | ".join(norm[0]) + " |", "| " + " | ".join(["---"] * n) + " |"]
     for r in norm[1:]:
@@ -184,6 +185,24 @@ def _row_looks_tabular(row: list[_Word]) -> bool:
         if not any(("。" in c or "；" in c or "：" in c or "，" in c or "." in c) for c in cells):
             return True
     return False
+
+
+_HEADER_START_WORDS = ("估值指标", "指标", "年度", "季度", "项目", "日期", "代码", "简称", "名称")
+_PERIOD_ONLY_RE = re.compile(r"(?:20\d{2}\s*年?|[QH]\d|指标|数值|名称|代码|简称|行业|营收|净利润|毛利率|ROE|PE|PB)")
+
+
+def _row_looks_like_new_header(row: list[_Word]) -> bool:
+    """True when a row starts a new table header inside one clustered region."""
+    if len(row) < 2:
+        return False
+    cells = [w.text.strip() for w in row]
+    first = cells[0]
+    if first not in _HEADER_START_WORDS and not first.endswith(("指标", "名称", "年度", "季度")):
+        return False
+    rest = [c for c in cells[1:] if c]
+    if not rest:
+        return False
+    return all(_PERIOD_ONLY_RE.fullmatch(c) for c in rest)
 
 
 def _is_tableish(grid: list[list[str]]) -> bool:
@@ -444,6 +463,10 @@ def extract_tables_from_page(
                 for row in rows:
                     is_table_row = _row_looks_tabular(row)
                     if is_table_row:
+                        # A new header row (估值指标|2024|2025) starts a new table.
+                        if len(current) >= 2 and _row_looks_like_new_header(row):
+                            regions.append(current)
+                            current = []
                         current.append(row)
                     else:
                         if len(current) >= min_rows:
@@ -548,7 +571,7 @@ def _extract_pymupdf_find_tables(page: fitz.Page) -> list[TableExtract]:
         for row in raw:
             if not row:
                 continue
-            cells = [("" if c is None else str(c).strip()) for c in row]
+            cells = [("" if c is None else " ".join(str(c).split())) for c in row]
             if any(cells):
                 grid.append(cells)
         if len(grid) < 2:

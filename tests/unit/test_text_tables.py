@@ -189,3 +189,12 @@ def test_chinese_prose_row_with_digits_is_not_table_row() -> None:
         _Word(45, 0, 60, 10, "100.0亿元"),
     ]
     assert _row_looks_tabular(cells) is True
+
+
+def test_new_header_row_splits_region() -> None:
+    from finreportparser.extract.text_tables import _row_looks_like_new_header, _Word
+
+    header = [_Word(0, 0, 20, 5, "估值指标"), _Word(30, 0, 50, 5, "2024"), _Word(60, 0, 80, 5, "2025")]
+    assert _row_looks_like_new_header(header) is True
+    data = [_Word(0, 0, 20, 5, "PE"), _Word(30, 0, 50, 5, "40倍"), _Word(60, 0, 80, 5, "35倍")]
+    assert _row_looks_like_new_header(data) is False

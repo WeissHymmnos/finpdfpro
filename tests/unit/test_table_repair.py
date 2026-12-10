@@ -384,3 +384,45 @@ def test_text_only_table_header_not_flattened() -> None:
     result = repair_table_gfm(gfm)
     assert "flatten_header_rows" not in result.actions
     assert "foo" in result.gfm and "baz" in result.gfm
+
+
+def test_normal_financial_table_header_not_flattened() -> None:
+    """A standard 指标/2024年/2025年 table must not be flattened."""
+    gfm = (
+        "| 指标 | 2024年 | 2025年 |\n"
+        "| --- | --- | --- |\n"
+        "| 营业收入 | 80.0亿元 | 100.0亿元 |\n"
+        "| 归母净利润 | 10.0亿元 | 12.3亿元 |\n"
+        "| ROE | 12.0% | 14.5% |"
+    )
+    result = repair_table_gfm(gfm)
+    assert "flatten_header_rows" not in result.actions
+    assert "指标" in result.gfm.split("\n")[0]
+    assert "营业收入" in result.gfm and "归母净利润" in result.gfm
+
+
+def test_thousands_separated_numbers_stay_one_cell() -> None:
+    """465,739,076,702.23 must not be split into 465,739 | 076,702 | 23."""
+    from finreportparser.fusion.table_repair import _split_all_numbers
+
+    value = "465,739,076,702.23"
+    assert _split_all_numbers(value) is None
+    gfm = (
+        "| 项目 | 2023年 | 2022年 |\n"
+        "| --- | --- | --- |\n"
+        f"| 营业收入 | {value} | 503,838,367,358.76 |\n"
+        "| 净利润 | 12,162,684,368.86 | 22,617,778,516.45 |"
+    )
+    result = repair_table_gfm(gfm)
+    assert value in result.gfm
+    assert "| 465,739 |" not in result.gfm
+
+
+def test_phone_number_row_is_not_date_axis_junk() -> None:
+    """Phone numbers like 755-8988 must not trip the 22-01 date-axis filter."""
+    from finreportparser.fusion.table_repair import _is_junk_table_row
+
+    row = ["", "电话", "", "（+86）755-8988 8888-62126", "", "（+86）755-8988 8888-62126"]
+    assert _is_junk_table_row(row) is False
+    axis = ["22-01", "22-07", "", ""]
+    assert _is_junk_table_row(axis) is True
