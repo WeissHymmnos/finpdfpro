@@ -162,3 +162,33 @@ def test_render_full_page_cached_when_both_active(synthetic_pdf, tmp_path, monke
     parse_pdf(synthetic_pdf, config)
 
     assert render_count == 1
+
+
+def test_shared_cache_dir_does_not_leak_other_documents(tmp_path):
+    """A user-provided shared cache_dir must not mix pages from another PDF."""
+    pdf_a = tmp_path / "a.pdf"
+    pdf_b = tmp_path / "b.pdf"
+    for path, text in ((pdf_a, "ALPHA document body"), (pdf_b, "BETA document body")):
+        doc = fitz.open()
+        page = doc.new_page()
+        page.insert_text((72, 72), text, fontsize=12)
+        doc.save(path)
+        doc.close()
+
+    shared_cache = tmp_path / "shared-cache"
+    cfg = load_config(
+        overrides={
+            "mode": "fast",
+            "out_dir": str(tmp_path / "out"),
+            "cache_dir": str(shared_cache),
+            "resume": True,
+        }
+    )
+    doc_a = parse_pdf(pdf_a, cfg, resume=True)
+    doc_b = parse_pdf(pdf_b, cfg, resume=True)
+
+    text_a = "\n".join(b.text or "" for p in doc_a.pages for b in p.blocks)
+    text_b = "\n".join(b.text or "" for p in doc_b.pages for b in p.blocks)
+    assert "ALPHA" in text_a and "BETA" not in text_a
+    assert "BETA" in text_b and "ALPHA" not in text_b
+    assert len(doc_a.pages) == 1 and len(doc_b.pages) == 1

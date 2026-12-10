@@ -207,6 +207,7 @@ def parse_pdf(
     vlm_budget = getattr(config, "vlm_budget_per_doc", 10)
     structure_pages_used = 0
     render_opts = {"edge": int(config.image_max_edge), "dpi": 150}
+    page_keys: list[str] = []
 
     try:
         with open_pdf(pdf_path) as doc:
@@ -223,6 +224,7 @@ def parse_pdf(
                     )
                     break
                 key = page_cache_key(pdf_hash, page_num, mode_flags)
+                page_keys.append(key)
 
                 if resume and cache_store.is_cached(key):
                     logger.debug("Skipping cached page %d", page_num)
@@ -673,7 +675,9 @@ def parse_pdf(
                 except Exception as e:
                     logger.debug("Engine unload failed: %s", e)
 
-    pages = cache_store.load_all_page_results()
+    # Restrict to this document's keys: a user-provided shared cache_dir must
+    # not leak pages from another PDF (or an older page limit).
+    pages = cache_store.load_all_page_results(keys=page_keys)
 
     # Drop headers/footers (geometry + patterns + cross-page repeats)
     if getattr(config, "strip_headers_footers", True):
