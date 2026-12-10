@@ -7,6 +7,21 @@
 
 ---
 
+## Status update (2026-12)
+
+The P0–P4 CPU items below have since been implemented and verified in-repo:
+
+- **P0 scans**: higher-resolution render, autocontrast/unsharp preprocess, one 300-DPI retry, fail-closed merge when OCR is a stub.
+- **P1 formulas**: per-span bboxes, profile-aware image-formula budget, whole-equation/acronym-safe `$...$` wrapping.
+- **P2 tables**: thin-`TABLE_CANDIDATE` structure fallback, non-factor header preservation, chart-axis/legend rejection, IoU dedupe, adjacent row-fragment stitching, caption-aware cross-page merge.
+- **P3 present**: header/footer filtering keeps top-band titles, subtitles, continuation captions, and mid-page repeated labels; output/cache writes are atomic.
+- **P4 order**: full-width banner mask for formulas; `$...$` insertion no longer reorders tokens.
+- **Tooling**: `scripts/audit_text_recall.py` + CI fixture recall gate (1.000); Rust lite preserves per-page boundaries.
+
+Still open: a fresh 512-test olmOCR-Bench run (external corpus) and optional GPU document-VLM on `quality`. The numbers in this document remain the pre-implementation analysis baseline.
+
+---
+
 ## How to read this file
 
 A reader should be able to answer two questions from this document alone:
