@@ -294,6 +294,8 @@ def _is_math_token(tok: str) -> bool:
     t = tok.strip()
     if not t:
         return False
+    if _MIXED_CASE_ACRONYM_RE.fullmatch(t):
+        return True
     if any(c in _STRONG_SIGNALS or c in _GREEK for c in t):
         return True
     if _MATH_TOKEN_RE.search(t):
@@ -311,6 +313,8 @@ def _is_math_token(tok: str) -> bool:
 def _is_prose_token(tok: str) -> bool:
     t = tok.strip(".,;:!?()[]\"'")
     if not t:
+        return False
+    if _MIXED_CASE_ACRONYM_RE.fullmatch(t):
         return False
     if t in _STOP2 or t.lower() in _COMMON_PROSE:
         return True
@@ -347,6 +351,9 @@ def _emit_subscript(out: list[str], run: str) -> None:
     out.append("_" + run)
 
 
+_MIXED_CASE_ACRONYM_RE = re.compile(r"(?<![A-Za-z])(?:VaR|CVaR|CoVaR|YoY|QoQ|MoM)(?![A-Za-z])")
+
+
 def _convert_segment(seg: str) -> str:
     """Core logic to convert a math-identified segment of Unicode into LaTeX."""
     if not seg.strip():
@@ -355,7 +362,14 @@ def _convert_segment(seg: str) -> str:
     i = 0
     n = len(seg)
     brace_depth = 0
+    # Protect mixed-case finance acronyms (VaR, YoY, …) from subscript mangling.
+    acronyms = {m.start(): m.group(0) for m in _MIXED_CASE_ACRONYM_RE.finditer(seg)}
     while i < n:
+        if i in acronyms:
+            token = acronyms[i]
+            out.append(token)
+            i += len(token)
+            continue
         c = seg[i]
         prev_raw = seg[i - 1] if i > 0 else " "
 

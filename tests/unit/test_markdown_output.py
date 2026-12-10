@@ -187,3 +187,13 @@ def test_wrap_math_spans_joins_multiline_equation():
 
     out = wrap_math_spans("d(X1, X2) +\nd(X2, X1) = 1")
     assert out == "$d(X_1, X_2) + d(X_2, X_1) = 1$"
+
+
+def test_wrap_math_spans_keeps_mixed_case_finance_acronyms():
+    """VaR/CVaR/YoY must not be split into bogus subscripts (V_{a_R})."""
+    from finreportparser.fusion.math_unicode import wrap_math_spans
+
+    assert wrap_math_spans("VaR = 1.2") == "$VaR = 1.2$"
+    assert wrap_math_spans("CVaR = 2.3") == "$CVaR = 2.3$"
+    assert "V_{a_R}" not in wrap_math_spans("VaR = 1.2")
+    assert wrap_math_spans("10.5 YoY") == "10.5 YoY"

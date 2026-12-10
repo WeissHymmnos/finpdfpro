@@ -22,6 +22,7 @@ def write_document(
             stem = pdf_path.stem
         else:
             stem = Path(doc.metadata.source).stem
+    stem = _safe_stem(stem)
 
     if sidecar:
         if pdf_path:
@@ -62,6 +63,18 @@ def write_document(
     _atomic_write_text(json_path, json_content)
 
     return md_path, json_path
+
+
+def _safe_stem(stem: str) -> str:
+    """Keep an output path component inside the requested directory.
+
+    A PDF named ``..pdf`` has stem ``..``; joining it would write into the
+    parent of ``out_dir``. Flatten separators and reject dot segments.
+    """
+    name = Path(str(stem).replace("\\", "/")).name
+    if name in ("", ".", ".."):
+        return "document"
+    return name
 
 
 def _atomic_write_text(path: Path, content: str) -> None:

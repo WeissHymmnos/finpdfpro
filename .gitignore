@@ -193,3 +193,10 @@ test_write_perm*
 
 # Large generated eval PDFs (regenerate via scripts/generate_eval_corpus.py)
 data/eval_corpus/
+
+/.crew/
+/.crew
+!.crew/artifacts/
+!.crew/graphs/
+!.crew/artifacts/.gitkeep
+!.crew/graphs/.gitkeep

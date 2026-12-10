@@ -101,3 +101,18 @@ def test_atomic_write_leaves_no_temp_files():
         _atomic_write_text(target, "complete")
         assert target.read_text(encoding="utf-8") == "complete"
         assert not list(Path(tmpdir).rglob("*.tmp"))
+
+
+def test_write_document_rejects_parent_directory_stem():
+    """A PDF named '..pdf' must not write outside out_dir."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        out_dir = Path(tmpdir) / "out"
+        doc = DocumentResult(
+            metadata=DocumentMetadata(title="T", source="..pdf", mode=QualityMode.FAST),
+            pages=[PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TEXT, text="body")])],
+        )
+        md_path, json_path = write_document(doc, out_dir, stem="..")
+        assert md_path == out_dir / "document" / "document.md"
+        assert json_path == out_dir / "document" / "document.json"
+        assert md_path.exists() and json_path.exists()
+        assert not (Path(tmpdir) / "...md").exists()
