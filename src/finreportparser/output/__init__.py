@@ -43,7 +43,7 @@ def write_document(
     text_dump = None
     if append_text_layer and pdf_path is not None:
         try:
-            import fitz
+            import pymupdf as fitz
 
             with fitz.open(pdf_path) as fdoc:
                 text_dump = "\n".join(p.get_text("text") or "" for p in fdoc)

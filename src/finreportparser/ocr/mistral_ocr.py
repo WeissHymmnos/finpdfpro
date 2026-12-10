@@ -245,7 +245,7 @@ def parse_pdf_with_mistral(pdf_path: Path | str, *, mode: str = "balanced", max_
         raise ValueError("max_pages must be non-negative")
     path = Path(pdf_path)
     if max_pages:
-        import fitz
+        import pymupdf as fitz
 
         from finreportparser.extract.pdf_text import open_pdf
 

@@ -67,7 +67,7 @@ def parse_one(
         text_dump = None
         if document_backend == "native":
             try:
-                import fitz
+                import pymupdf as fitz
 
                 with fitz.open(pdf_path) as fdoc:
                     text_dump = "\n".join(p.get_text("text") or "" for p in fdoc)

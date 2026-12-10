@@ -15,7 +15,7 @@ import argparse
 import json
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 REPO = Path(__file__).resolve().parent.parent
 

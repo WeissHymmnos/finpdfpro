@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Batch server startup uses a private temp socket, waits for readiness, and terminates/joins the child reliably; sockets are cleaned up on every exit path.
 - Page cache writes are atomic (`fsync` + rename), cache keys reject path separators, corrupt entries are skipped consistently, and `load_all_page_results` can be restricted to the current document's keys.
 - Markdown/JSON outputs are published atomically (`fsync` + rename); a failed or interrupted write keeps the previous complete file and leaves no `.tmp` residue.
+- PyMuPDF is imported as `import pymupdf as fitz` everywhere, removing the `import fitz` deprecation warning on PyMuPDF ≥1.26 while staying compatible with the pinned 1.24 baseline.
 - `finreportparser batch` accepts `--profile` / `--workers` and only overrides `mode`/`resume` when explicitly passed; `parse` preserves config-file `resume` when the flag is omitted.
 - Config loading wraps YAML/validation failures in `ConfigError`; `auto_detect_device` only reports CUDA when a Paddle device is actually present.
 - Table quality: stronger author/certificate card rejection (SAC ids, 联系人/联系信息, dual-panel prose) and an occupancy gate so empty OCR/structure tables cannot replace denser text-layer grids.

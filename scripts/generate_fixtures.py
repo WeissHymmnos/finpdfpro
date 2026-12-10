@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 
 def generate_fixtures():

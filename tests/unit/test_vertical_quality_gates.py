@@ -8,7 +8,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 from finreportparser.config import load_config
 from finreportparser.extract.pdf_text import extract_document_text

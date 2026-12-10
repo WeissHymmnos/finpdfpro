@@ -1,7 +1,7 @@
 import tempfile
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 from finreportparser.config import load_config
 from finreportparser.extract.toc import extract_toc, filter_toc_entries, is_junk_toc_title

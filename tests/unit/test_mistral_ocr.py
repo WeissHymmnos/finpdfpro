@@ -129,7 +129,7 @@ def test_engine_surfaces_cloud_error_response(monkeypatch):
 
 
 def test_page_cap_limits_pdf_before_upload(tmp_path, monkeypatch):
-    import fitz
+    import pymupdf as fitz
 
     pdf = tmp_path / "three-pages.pdf"
     with fitz.open() as source:

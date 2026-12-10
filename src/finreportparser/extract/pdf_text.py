@@ -2,7 +2,7 @@ import re
 from contextlib import contextmanager
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 from finreportparser.types import BBox, BlockType, PageBlock, PageResult
 from finreportparser.utils.text_quality import is_garbled_chinese, is_garbled_english

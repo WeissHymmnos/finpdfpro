@@ -136,7 +136,7 @@ def download_pdf(
 
 def validate_pdf(path: Path) -> tuple[bool, str]:
     try:
-        import fitz
+        import pymupdf as fitz
 
         doc = fitz.open(str(path))
         pages = doc.page_count
@@ -303,7 +303,7 @@ def print_fallback_instructions() -> None:
         print(f"   {t['code']}_{t['name']}_年度报告.pdf")
     print()
     print("5. Verify with pymupdf:")
-    print("   uv run python -c \"import fitz; doc=fitz.open('data/annual/<file>.pdf'); print(doc.page_count)\"")
+    print("   uv run python -c \"import pymupdf; doc=pymupdf.open('data/annual/<file>.pdf'); print(doc.page_count)\"")
     print()
     print("The script exits 0 — manual placement is an accepted fallback.")
     print("=" * 72)

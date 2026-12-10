@@ -31,7 +31,7 @@ def resolve_pdf(pdfs_root: Path, rel: str) -> Path | None:
 
 
 def parse_pymupdf(pdf: Path) -> str:
-    import fitz
+    import pymupdf as fitz
 
     doc = fitz.open(pdf)
     parts = []

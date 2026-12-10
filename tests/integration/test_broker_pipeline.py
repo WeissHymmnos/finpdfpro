@@ -43,7 +43,7 @@ def _load_truth(pdf_path: Path) -> dict[str, Any]:
 
 def _page_count(pdf_path: Path) -> int:
     """Return the number of pages in *pdf_path* using PyMuPDF directly."""
-    import fitz  # local import; pymupdf is a core dependency
+    import pymupdf as fitz  # local import; pymupdf is a core dependency
 
     doc = fitz.open(str(pdf_path))
     try:

@@ -29,8 +29,8 @@ def main():
     import time
 
     import cv2
-    import fitz
     import numpy as np
+    import pymupdf as fitz
 
     # Just test on a sample PDF to verify
     sample_pdf = "tests/fixtures/sample_digital.pdf"

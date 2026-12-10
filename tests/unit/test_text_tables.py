@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 import pytest
 
 from finreportparser.extract.text_tables import extract_tables_from_page

@@ -1,7 +1,7 @@
 import tempfile
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 import pytest
 
 from finreportparser.extract.pdf_text import CorruptPdfError, EncryptedPdfError, extract_document_text

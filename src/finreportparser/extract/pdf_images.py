@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 from finreportparser.types import BBox, ImageRegion
 from finreportparser.utils.image_prep import resize_image_bytes
