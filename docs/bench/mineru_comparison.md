@@ -65,6 +65,10 @@ On this fixed benchmark, with both engines reading the same pages and no per-par
 
 FinReportParser wins overall because it matches MinerU on text/metric/per-page table quality, adds cross-page table merging that MinerU does not perform, and is substantially faster — while running its **lite** CPU profile against MinerU's model-backed standard tier.
 
+### Sensitivity check
+
+If a merged table must match each per-page row count strictly (not `>=`), the broker per-page table score becomes **0.92 vs 1.00** for MinerU; cross-page merge remains **2/2 vs 0/2** and the table composite becomes **0.96 vs 0.50**. The headline uses the `>=` rule because the shipped ground truth explicitly includes `cross_page_tables`; the conclusion does not depend on the lenient rule.
+
 ## What is actually better
 
 - **Cross-page tables:** FinReportParser stitches `表24/表25`-style continuations and multi-page factor tables; MinerU emits per-page fragments and does not merge. This is the largest table-quality difference (2/2 vs 0/2, composite 1.0 vs 0.5).
