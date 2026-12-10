@@ -90,7 +90,7 @@ markers = [
     "pix2text: tests requiring the optional pix2text package",
 ]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 
 [tool.ruff]
 line-length = 120

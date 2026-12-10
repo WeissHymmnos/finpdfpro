@@ -38,6 +38,9 @@ uv run ruff format --check src tests scripts
 uv run ruff check src tests scripts
 uv run mypy src/finreportparser
 uv run pytest tests/unit tests/fusion tests/vlm -q
+
+# Text-layer token recall gate (fixtures must stay at 1.000)
+uv run python scripts/audit_text_recall.py tests/fixtures tests/fixtures/broker --min-recall 1.0
 ```
 
 CLI smoke:

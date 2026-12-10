@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `formula_ocr_limit` plumbed through `reconstruct_document_pages`; `max-quality` gets 16 image formula OCRs per document while balanced keeps the existing cap of 4.
 - Text-table fallback for thin `TABLE_CANDIDATE` pages (captioned image / wireless tables) on balanced/quality.
 - `docs/edge_parser_gap.md` — prioritized gap analysis versus current edge parsers, with in-repo numbers quoted verbatim.
+- `scripts/audit_text_recall.py` — reproducible token-recall audit for any PDF corpus; CI gates the shipped fixtures at **1.000** recall.
 - Rust lite core now extracts text page-by-page (`pdf-extract::extract_text_by_pages`), preserving page boundaries; previously a 22-page report was emitted as a single page in JSON/Markdown when the extractor omitted form feeds.
 
 ### Changed
