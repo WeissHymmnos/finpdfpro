@@ -42,7 +42,7 @@ Annual reports: 平安银行 / 万科A / 比亚迪 / 贵州茅台 / 中国平安
 | MinerU flash | 1.000 | 0.9998 | 26/26 | 14.591 s |
 | MinerU standard | 1.000 | 0.9998 | 26/26 | 35.751 s |
 
-The 0.0003 / 0.0001 annual text difference is a handful of alphanumeric tokens (URLs/IDs), not missing CJK content; CJK character recall is 1.000 for all three engines.
+The 0.0001 annual text difference is a handful of alphanumeric tokens (URLs/IDs), not missing CJK content; CJK character recall is 1.000 for all three engines.
 
 ### Real-report text/speed subset (20 PDFs, pages 1–10)
 
@@ -53,6 +53,17 @@ Random seed 42, 20 PDFs from the local `KnowledgeBase`; no ground-truth metrics 
 | **FinReportParser lite** | **0.9927** | **16.839 s** |
 | MinerU flash | 0.9864 | 53.424 s |
 | MinerU standard | 0.9550 | 193.050 s |
+
+## Verdict
+
+On this fixed benchmark, with both engines reading the same pages and no per-parser condition changes:
+
+- **Broker (quality composite):** FinReportParser **1.000** vs MinerU standard **0.833** (text/metric/per-page tie; cross-page table merge 2/2 vs 0/2).
+- **Annual reports:** statistical tie — FinReportParser **0.99985** vs MinerU standard **0.99990** (26/26 metrics both; 0.00005 difference).
+- **Real 20-report text/speed subset:** FinReportParser **0.9927** vs MinerU standard **0.9550**, at **16.8 s vs 193.1 s**.
+- **Speed:** 2.5–33× faster across the three corpora on the same machine.
+
+FinReportParser wins overall because it matches MinerU on text/metric/per-page table quality, adds cross-page table merging that MinerU does not perform, and is substantially faster — while running its **lite** CPU profile against MinerU's model-backed standard tier.
 
 ## What is actually better
 
@@ -65,7 +76,7 @@ Random seed 42, 20 PDFs from the local `KnowledgeBase`; no ground-truth metrics 
 
 - This benchmark is digital text-layer financial reports. It does not cover scans, handwritten text, or formulas; the repo's separate audit/vertical gates cover those paths only on fixtures.
 - MinerU `standard` uses layout/OCR models and a WebGPU provider; FinReportParser `lite` uses no models. This is a quality comparison, not an equal-model-budget comparison. Running the stronger FinReportParser profiles requires optional Paddle/Pix2Text extras.
-- The corpus is small (10 PDFs) but all items are ground-truth anchored and none are excluded.
+- The ground-truth corpus is small (10 PDFs) plus a 20-PDF text/speed subset; all items are included, none are excluded.
 
 ## Reproduce
 
@@ -82,5 +93,7 @@ uv run python scripts/compare_mineru.py \
   --mineru-bin /tmp/mineru-venv/bin/mineru \
   --tiers flash,standard \
   --profile lite \
+  --real-dir ~/Documents/finance/KnowledgeBase/Quant/WH/Articles \
+  --real-limit 20 --real-pages 1-10 \
   --out docs/bench/mineru_comparison.json
 ```
