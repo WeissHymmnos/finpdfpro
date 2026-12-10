@@ -67,6 +67,33 @@ def _merge_markdown_tables(table1: str, table2: str) -> str:
     return "\n".join(lines1 + lines2)
 
 
+_CAPTION_RE = re.compile(r"^\s*(?:表|图|Table|Figure)\s*\d+", re.I)
+
+
+def _has_new_table_caption_above(page: PageResult, tbl_idx: int, *, max_gap: float = 90.0) -> bool:
+    """True when a numbered table/figure caption introduces this table.
+
+    A same header on the next page is not enough evidence of continuation: a
+    new table can reuse the exact header (e.g. 表24/表25 for different periods).
+    A fresh caption immediately above the table blocks the merge. Continuation
+    captions containing 续 / continued are allowed through.
+    """
+    table_bbox = page.blocks[tbl_idx].bbox
+    for block in page.blocks[:tbl_idx]:
+        if block.type != BlockType.TEXT:
+            continue
+        text = (block.text or "").strip()
+        if not text or not _CAPTION_RE.match(text):
+            continue
+        if "续" in text or "continued" in text.lower():
+            continue
+        if table_bbox is None or block.bbox is None:
+            return True
+        if block.bbox.y1 <= table_bbox.y0 + 5 and table_bbox.y0 - block.bbox.y1 <= max_gap:
+            return True
+    return False
+
+
 def _is_continuation_stub(block: PageBlock) -> bool:
     meta = block.metadata or {}
     return bool(meta.get("continued_table"))
@@ -139,6 +166,9 @@ def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
             next_page = pages[next_page_idx]
             last_block = current_page.blocks[last_tbl_idx]
             first_block = next_page.blocks[next_tbl_idx]
+
+            if _has_new_table_caption_above(next_page, next_tbl_idx):
+                continue
 
             if last_block.type == BlockType.TABLE and first_block.type == BlockType.TABLE:
                 if last_block.text and first_block.text:

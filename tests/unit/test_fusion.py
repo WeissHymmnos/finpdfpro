@@ -556,3 +556,52 @@ def test_edge_case_metric_patterns():
     assert m17[0].name == "营收"
     assert m17[0].value == 100.0
     assert m17[0].unit == "亿元"
+
+
+def test_merge_skips_new_captioned_table_with_same_header():
+    """表24 / 表25 share a header but are different tables; do not merge."""
+    from finreportparser.types import BBox
+
+    table1 = "| A | B |\n|---|---|\n| 1 | 2 |"
+    table2 = "| A | B |\n|---|---|\n| 3 | 4 |"
+    pages = [
+        PageResult(
+            page_num=1,
+            blocks=[PageBlock(type=BlockType.TABLE, text=table1, bbox=BBox(x0=50, y0=650, x1=500, y1=760))],
+        ),
+        PageResult(
+            page_num=2,
+            blocks=[
+                PageBlock(type=BlockType.TEXT, text="表25：新一期回测", bbox=BBox(x0=50, y0=590, x1=300, y1=605)),
+                PageBlock(type=BlockType.TABLE, text=table2, bbox=BBox(x0=50, y0=620, x1=500, y1=720)),
+            ],
+        ),
+    ]
+    merged = merge_continued_tables(pages)
+    assert len(merged[0].blocks) == 1
+    assert merged[0].blocks[0].text == table1
+    assert any(b.type == BlockType.TABLE and b.text == table2 for b in merged[1].blocks)
+    assert not any(b.metadata and b.metadata.get("continued_table") for b in merged[1].blocks)
+
+
+def test_merge_allows_continuation_caption():
+    """A caption containing 续 still merges the continued table."""
+    from finreportparser.types import BBox
+
+    table1 = "| A | B |\n|---|---|\n| 1 | 2 |"
+    table2 = "| A | B |\n|---|---|\n| 3 | 4 |"
+    pages = [
+        PageResult(
+            page_num=1,
+            blocks=[PageBlock(type=BlockType.TABLE, text=table1, bbox=BBox(x0=50, y0=650, x1=500, y1=760))],
+        ),
+        PageResult(
+            page_num=2,
+            blocks=[
+                PageBlock(type=BlockType.TEXT, text="表24（续）", bbox=BBox(x0=50, y0=590, x1=300, y1=605)),
+                PageBlock(type=BlockType.TABLE, text=table2, bbox=BBox(x0=50, y0=620, x1=500, y1=720)),
+            ],
+        ),
+    ]
+    merged = merge_continued_tables(pages)
+    assert "3 | 4" in (merged[0].blocks[0].text or "")

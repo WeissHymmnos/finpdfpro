@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Table phrase fixes no longer rewrite the common phrase `归因于` as `归因子`; the bare `因于→因子` rule was removed.
 - Non-factor performance tables keep their real headers (`估计方法大类`, `年化夏普比率`, `月度胜率`) instead of being rewritten to the canonical factor header.
 - Overlapping table extracts (tight + expanded bbox + headerless continuation fragment) are deduplicated by spatial IoU, so rows are no longer emitted two or three times even when the two layouts share little text.
+- Cross-page merging no longer joins a new captioned table (`表25：…`) to the previous page's table just because their headers match; continuation captions containing `续` still merge.
 - Chart-legend pseudo-tables whose header contains `图N` captions are rejected instead of exported as data tables.
 - 2-column numeric-only grids (`0.8 | 2500`) are rejected as chart-axis ticks; labelled 2-column metric tables are still accepted.
 
