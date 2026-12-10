@@ -141,7 +141,7 @@ def test_top_band_subtitle_and_section_heading_kept() -> None:
 
 
 def test_repeated_continuation_caption_kept() -> None:
-    """"财务数据预测表（续）" repeats on continuation pages but is content."""
+    """A repeated continuation caption (财务数据预测表（续）) is content, not a header."""
     pages = [
         PageResult(
             page_num=i + 1,
