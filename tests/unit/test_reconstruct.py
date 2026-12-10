@@ -261,3 +261,20 @@ def test_dedupe_keeps_side_by_side_tables():
         PageBlock(type=BlockType.TABLE, text=right, bbox=BBox(x0=210, y0=10, x1=390, y1=100)),
     ]
     assert len(dedupe_contained_tables(blocks)) == 2
+
+
+def test_dedupe_overlapping_layouts_with_low_text_overlap():
+    """Two extraction layouts of one region overlap spatially but share little text."""
+    from finreportparser.pipeline.reconstruct import dedupe_contained_tables
+
+    multi_header = (
+        "|  |  | 极端流入 |  |\n| --- | --- | --- | --- |\n|  | 指标 | 未来1日 | 未来2日 |\n| A | 1 | 2 | 3 |"
+    )
+    single_header = "|  | 未来1日 | 未来2日 |\n| --- | --- | --- |\n| A | 2 | 3 |"
+    blocks = [
+        PageBlock(type=BlockType.TABLE, text=multi_header, bbox=BBox(x0=40, y0=66, x1=560, y1=179)),
+        PageBlock(type=BlockType.TABLE, text=single_header, bbox=BBox(x0=49, y0=83, x1=556, y1=179)),
+    ]
+    kept = dedupe_contained_tables(blocks)
+    assert len(kept) == 1
+    assert kept[0].text == multi_header

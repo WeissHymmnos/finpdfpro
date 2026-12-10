@@ -106,11 +106,12 @@ def reconcile_text_with_tables(
 
 
 def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
-    """Drop table blocks fully enclosed by a richer table on the same page.
+    """Drop duplicate table extractions of the same page region.
 
     PyMuPDF ``find_tables`` and word-gap clustering often return the same grid
-    twice (tight bbox + expanded bbox) plus a headerless continuation fragment.
-    Keeping all of them duplicates rows in Markdown and skews table metrics.
+    twice (tight + expanded bbox) with different header layouts, plus headerless
+    continuation fragments. Characters overlap may be low when row/column
+    alignment differs, so spatial IoU is the primary duplicate signal.
     """
     if len(tables) < 2:
         return list(tables)
@@ -122,6 +123,21 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
             return 0.0
         return max(0.0, bb.x1 - bb.x0) * max(0.0, bb.y1 - bb.y0)
 
+    def _cells(block: PageBlock) -> int:
+        count = 0
+        for line in (block.text or "").splitlines():
+            line = line.strip()
+            if not line.startswith("|"):
+                continue
+            for cell in line.strip("|").split("|"):
+                if cell.strip() and not re.fullmatch(r":?-+:?", cell.strip()):
+                    count += 1
+        return count
+
+    def _quality(block: PageBlock) -> tuple[int, int, float]:
+        rows = len([ln for ln in (block.text or "").splitlines() if ln.strip().startswith("|")])
+        return (_cells(block), rows, _area(block))
+
     def _contained(inner: PageBlock, outer: PageBlock) -> bool:
         ib, ob = inner.bbox, outer.bbox
         if ib is None or ob is None:
@@ -130,6 +146,16 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
         inter_h = max(0.0, min(ib.y1, ob.y1) - max(ib.y0, ob.y0))
         area = _area(inner)
         return area > 0 and (inter_w * inter_h) / area >= 0.75
+
+    def _iou(a: PageBlock, b: PageBlock) -> float:
+        ab, bb = a.bbox, b.bbox
+        if ab is None or bb is None:
+            return 0.0
+        inter_w = max(0.0, min(ab.x1, bb.x1) - max(ab.x0, bb.x0))
+        inter_h = max(0.0, min(ab.y1, bb.y1) - max(ab.y0, bb.y0))
+        inter = inter_w * inter_h
+        union = _area(a) + _area(b) - inter
+        return inter / union if union > 0 else 0.0
 
     def _text_subset(inner: PageBlock, outer: PageBlock) -> bool:
         inner_t = _table_plain_text(inner.text or "")
@@ -140,17 +166,21 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
             return True
         return _content_overlap_ratio(inner.text or "", outer.text or "") >= 0.75
 
-    drop: set[int] = set()
-    for i, inner in indexed:
-        for j, outer in indexed:
-            if i == j or i in drop:
-                continue
-            if _area(outer) < _area(inner):
-                continue
-            if _contained(inner, outer) and _text_subset(inner, outer):
-                drop.add(i)
-                break
-    return [block for i, block in indexed if i not in drop]
+    def _duplicate(a: PageBlock, b: PageBlock) -> bool:
+        if a.bbox is not None and b.bbox is not None:
+            if _iou(a, b) >= 0.5:
+                return True
+            return _contained(a, b) and _text_subset(a, b)
+        return _text_subset(a, b)
+
+    # Keep the richest extraction first; it wins its overlap group.
+    kept: list[tuple[int, PageBlock]] = []
+    for i, block in sorted(indexed, key=lambda pair: _quality(pair[1]), reverse=True):
+        if any(_duplicate(block, other) for _j, other in kept):
+            continue
+        kept.append((i, block))
+    kept.sort(key=lambda pair: pair[0])
+    return [block for _i, block in kept]
 
 
 def is_fake_formula(latex: str) -> bool:

@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Header/footer filtering no longer drops top-band document subtitles, section headings, repeated continuation captions (`财务数据预测表（续）`), or short body lines in the outer bottom band (only the last 5% is treated as a footer). Token recall on all shipped fixtures is now 1.000 (broker fixtures were 0.963–0.982).
 - Table phrase fixes no longer rewrite the common phrase `归因于` as `归因子`; the bare `因于→因子` rule was removed.
 - Non-factor performance tables keep their real headers (`估计方法大类`, `年化夏普比率`, `月度胜率`) instead of being rewritten to the canonical factor header.
-- Overlapping table extracts (tight + expanded bbox + headerless continuation fragment) are deduplicated, so rows are no longer emitted two or three times.
+- Overlapping table extracts (tight + expanded bbox + headerless continuation fragment) are deduplicated by spatial IoU, so rows are no longer emitted two or three times even when the two layouts share little text.
+- Chart-legend pseudo-tables whose header contains `图N` captions are rejected instead of exported as data tables.
 
 ### Added
 

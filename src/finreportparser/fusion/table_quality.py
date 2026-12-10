@@ -431,6 +431,11 @@ def score_table(gfm: str) -> float:
     if re.search(r"图表\s*\d+", blob) and not metricish and num_data_rows <= 4:
         score -= 0.35
 
+    # Chart caption used as a table header (图39 … / 图40 …) — chart legend, not data
+    figure_headers = sum(1 for c in header_row if re.search(r"图\s*\d+", c or ""))
+    if figure_headers and not any(k in blob for k in ("展示名称", "因子名称", "转债代码", "年化")):
+        score -= 0.35 * min(figure_headers, 2)
+
     # Math formulas masquerading as tables (PP-Structure hallucinates tables on sparse equations)
     # Penalize if we see calculus/trig/geometry symbols that are rare in financial tables
     blob_full = "|".join(header_row + [c for r in data_rows for c in r])
