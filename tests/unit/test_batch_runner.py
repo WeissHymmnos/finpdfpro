@@ -109,6 +109,9 @@ def test_run_batch_counts_failures(tmp_path: Path):
 def test_run_batch_handles_uppercase_pdf_and_ignores_directories(tmp_path: Path):
     (tmp_path / "UPPER.PDF").write_bytes(b"%PDF")
     (tmp_path / "mixed.Pdf").write_bytes(b"%PDF")
+    # macOS AppleDouble resource forks and hidden files are not real PDFs.
+    (tmp_path / "._report.pdf").write_bytes(b"\x00\x05\x16\x07")
+    (tmp_path / ".hidden.pdf").write_bytes(b"%PDF")
     (tmp_path / "folder.pdf").mkdir()
     (tmp_path / "readme.txt").write_text("not a PDF", encoding="utf-8")
     cfg = load_config(overrides={"profile": "lite", "resume": False})

@@ -48,7 +48,11 @@ def _process_single_pdf(
 def run_batch(
     dir_path: Path, config: Config, out_dir: str | None = None, resume: bool | None = None
 ) -> tuple[int, int]:
-    pdf_files = sorted(path for path in dir_path.iterdir() if path.is_file() and path.suffix.lower() == ".pdf")
+    pdf_files = sorted(
+        path
+        for path in dir_path.iterdir()
+        if path.is_file() and path.suffix.lower() == ".pdf" and not path.name.startswith(".")
+    )
     if not pdf_files:
         logger.info("No PDF files found in %s", dir_path)
         return 0, 0
