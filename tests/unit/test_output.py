@@ -71,3 +71,33 @@ def test_write_document_sidecar():
         assert "title: Sidecar Test" in md_content
         assert "<!-- page: 1 -->" in md_content
         assert "Sidecar content" in md_content
+
+
+def test_atomic_write_keeps_previous_file_on_failure(monkeypatch):
+    """A failed write must not truncate the previously published document."""
+    from finreportparser.output import _atomic_write_text
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        target = Path(tmpdir) / "report.md"
+        target.write_text("previous complete output", encoding="utf-8")
+
+        def boom(fd):
+            raise OSError("disk full")
+
+        monkeypatch.setattr("finreportparser.output.os.fsync", boom)
+        try:
+            _atomic_write_text(target, "new partial content")
+        except OSError:
+            pass
+        assert target.read_text(encoding="utf-8") == "previous complete output"
+        assert not list(Path(tmpdir).glob(".report.md.*.tmp"))
+
+
+def test_atomic_write_leaves_no_temp_files():
+    from finreportparser.output import _atomic_write_text
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        target = Path(tmpdir) / "nested" / "report.md"
+        _atomic_write_text(target, "complete")
+        assert target.read_text(encoding="utf-8") == "complete"
+        assert not list(Path(tmpdir).rglob("*.tmp"))

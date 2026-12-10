@@ -1,3 +1,5 @@
+import os
+import tempfile
 from pathlib import Path
 
 from finreportparser.output.json_writer import render_json
@@ -56,7 +58,30 @@ def write_document(
     )
     json_content = render_json(doc)
 
-    md_path.write_text(md_content, encoding="utf-8")
-    json_path.write_text(json_content, encoding="utf-8")
+    _atomic_write_text(md_path, md_content)
+    _atomic_write_text(json_path, json_content)
 
     return md_path, json_path
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    """Publish *content* atomically so a crash never leaves a truncated file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as fh:
+            temp_path = Path(fh.name)
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        temp_path.replace(path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
