@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 
 from finreportparser.config import load_config
+from finreportparser.output.markdown import render_markdown
 from finreportparser.pipeline.orchestrator import parse_pdf
 from finreportparser.types import BlockType
 
@@ -129,6 +130,23 @@ class TestBrokerPipelineSmoke:
             expected = info["n_pages"]
             actual = len(info["doc"].pages)
             assert actual == expected, f"{stem}: page count mismatch (pdf={expected}, doc={actual})"
+
+
+@pytest.mark.broker
+class TestBrokerContentPreservation:
+    """Every text-layer token must survive header/footer filtering and rendering."""
+
+    def test_token_recall_is_complete(self, parsed_docs):
+        import pymupdf as fitz
+
+        for stem, info in parsed_docs.items():
+            md = render_markdown(info["doc"], strip_headers_footers=True)
+            raw = "".join(page.get_text() for page in fitz.open(str(info["pdf_path"])))
+            tokens = set(re.findall(r"[\u4e00-\u9fff]{2,}", raw)) | set(
+                re.findall(r"[A-Za-z0-9][A-Za-z0-9._%\-]{1,}", raw)
+            )
+            missing = sorted(tok for tok in tokens if tok not in md)
+            assert not missing, f"{stem}: dropped text-layer tokens {missing[:10]}"
 
 
 @pytest.mark.broker
