@@ -7,10 +7,12 @@ Usage:
         --out $BENCH_DIR/candidates/marker_balanced \
         --mode balanced
 """
+
 import argparse
 import subprocess
 import sys
 from pathlib import Path
+
 
 def main():
     parser = argparse.ArgumentParser(description="Run Marker v2 on olmOCR-bench")
@@ -36,28 +38,24 @@ def main():
     for idx, pdf_rel in enumerate(pdfs):
         pdf_path = pdfs_root / pdf_rel
         if not pdf_path.exists():
-            print(f"[{idx+1}/{len(pdfs)}] Warning: PDF {pdf_path} not found. Skipping.", file=sys.stderr)
+            print(f"[{idx + 1}/{len(pdfs)}] Warning: PDF {pdf_path} not found. Skipping.", file=sys.stderr)
             continue
 
-        print(f"[{idx+1}/{len(pdfs)}] Processing {pdf_rel} ...")
+        print(f"[{idx + 1}/{len(pdfs)}] Processing {pdf_rel} ...")
         # Ensure we output to a specific subdirectory to avoid clutter
         stem = Path(pdf_rel).stem
         pdf_out_dir = out_dir / stem
         pdf_out_dir.mkdir(exist_ok=True)
 
         # We assume marker_single is in the environment
-        cmd = [
-            "marker_single",
-            str(pdf_path),
-            "--output_dir", str(pdf_out_dir),
-            "--output_format", "markdown"
-        ]
+        cmd = ["marker_single", str(pdf_path), "--output_dir", str(pdf_out_dir), "--output_format", "markdown"]
 
         try:
             subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             print(f"  -> Success")
         except subprocess.CalledProcessError as e:
             print(f"  -> Failed: {e}", file=sys.stderr)
+
 
 if __name__ == "__main__":
     main()

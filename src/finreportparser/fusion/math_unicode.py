@@ -147,9 +147,36 @@ _GREEK = set("αβγδεϵζηθϑικλμνξπρστυφϕχψωΓΔΘΛΞΠΣ
 
 # Words that stay whole as subscripts (Γglobal → \Gamma_{global})
 _KNOWN_SUB_WORDS = {
-    "global", "tors", "tor", "max", "min", "sup", "inf", "ker", "coker", "rank",
-    "red", "new", "free", "triv", "even", "odd", "reg", "sing", "crit", "alg",
-    "Hom", "End", "Aut", "Gal", "Ext", "Spec", "eff", "loc", "vir", "top",
+    "global",
+    "tors",
+    "tor",
+    "max",
+    "min",
+    "sup",
+    "inf",
+    "ker",
+    "coker",
+    "rank",
+    "red",
+    "new",
+    "free",
+    "triv",
+    "even",
+    "odd",
+    "reg",
+    "sing",
+    "crit",
+    "alg",
+    "Hom",
+    "End",
+    "Aut",
+    "Gal",
+    "Ext",
+    "Spec",
+    "eff",
+    "loc",
+    "vir",
+    "top",
 }
 
 # base+run combos that are NOT subscripts (differentials etc.)
@@ -157,8 +184,32 @@ _NO_SUBSCRIPT = {"dx", "dy", "dt", "du", "dv", "dw", "dz", "dr", "ds", "dA", "dV
 
 # Two-letter English words that must not be treated as variables
 _STOP2 = {
-    "in", "is", "it", "we", "an", "or", "of", "to", "be", "by", "on", "at", "as",
-    "if", "so", "no", "do", "up", "us", "he", "am", "me", "my", "go", "In", "Is",
+    "in",
+    "is",
+    "it",
+    "we",
+    "an",
+    "or",
+    "of",
+    "to",
+    "be",
+    "by",
+    "on",
+    "at",
+    "as",
+    "if",
+    "so",
+    "no",
+    "do",
+    "up",
+    "us",
+    "he",
+    "am",
+    "me",
+    "my",
+    "go",
+    "In",
+    "Is",
 }
 
 _MATH_TOKEN_RE = re.compile(
@@ -171,12 +222,71 @@ _MATH_TOKEN_RE = re.compile(
 
 _PROSE_WORD_RE = re.compile(r"^[A-Za-z]{2,}$")
 _COMMON_PROSE = {
-    "the", "and", "for", "that", "this", "with", "from", "have", "has", "are", "was", "were",
-    "all", "any", "each", "every", "such", "let", "then", "when", "where", "which", "while",
-    "proof", "theorem", "lemma", "corollary", "proposition", "definition", "remark", "example",
-    "section", "figure", "table", "equation", "find", "show", "shows", "shown", "given", "gives",
-    "follows", "note", "also", "thus", "hence", "therefore", "since", "because", "implies",
-    "we", "is", "in", "it", "an", "or", "of", "to", "be", "by", "on", "at", "as", "if", "so",
+    "the",
+    "and",
+    "for",
+    "that",
+    "this",
+    "with",
+    "from",
+    "have",
+    "has",
+    "are",
+    "was",
+    "were",
+    "all",
+    "any",
+    "each",
+    "every",
+    "such",
+    "let",
+    "then",
+    "when",
+    "where",
+    "which",
+    "while",
+    "proof",
+    "theorem",
+    "lemma",
+    "corollary",
+    "proposition",
+    "definition",
+    "remark",
+    "example",
+    "section",
+    "figure",
+    "table",
+    "equation",
+    "find",
+    "show",
+    "shows",
+    "shown",
+    "given",
+    "gives",
+    "follows",
+    "note",
+    "also",
+    "thus",
+    "hence",
+    "therefore",
+    "since",
+    "because",
+    "implies",
+    "we",
+    "is",
+    "in",
+    "it",
+    "an",
+    "or",
+    "of",
+    "to",
+    "be",
+    "by",
+    "on",
+    "at",
+    "as",
+    "if",
+    "so",
 }
 
 
@@ -241,7 +351,7 @@ def _convert_segment(seg: str) -> str:
     """Core logic to convert a math-identified segment of Unicode into LaTeX."""
     if not seg.strip():
         return ""
-    out = []
+    out: list[str] = []
     i = 0
     n = len(seg)
     brace_depth = 0
@@ -267,10 +377,41 @@ def _convert_segment(seg: str) -> str:
         if mapped is not None:
             out.append(mapped)
             is_greek_cmd = mapped.strip() in _GREEK_CMDS and mapped.strip()[1:] in {
-                "alpha", "beta", "gamma", "delta", "varepsilon", "epsilon", "zeta", "eta",
-                "theta", "vartheta", "iota", "kappa", "lambda", "mu", "nu", "xi", "pi",
-                "rho", "sigma", "tau", "upsilon", "phi", "chi", "psi", "omega",
-                "Gamma", "Delta", "Theta", "Lambda", "Xi", "Pi", "Sigma", "Phi", "Psi", "Omega",
+                "alpha",
+                "beta",
+                "gamma",
+                "delta",
+                "varepsilon",
+                "epsilon",
+                "zeta",
+                "eta",
+                "theta",
+                "vartheta",
+                "iota",
+                "kappa",
+                "lambda",
+                "mu",
+                "nu",
+                "xi",
+                "pi",
+                "rho",
+                "sigma",
+                "tau",
+                "upsilon",
+                "phi",
+                "chi",
+                "psi",
+                "omega",
+                "Gamma",
+                "Delta",
+                "Theta",
+                "Lambda",
+                "Xi",
+                "Pi",
+                "Sigma",
+                "Phi",
+                "Psi",
+                "Omega",
             }
             if is_greek_cmd:
                 # Greek-letter subscript: adjacent alnum run (αn1 → \alpha_{n_1})
@@ -330,7 +471,9 @@ def _convert_segment(seg: str) -> str:
 
         # Preserve structural braces (after ^, _, \, or TeX commands); only escape set notation
         if c == "{":
-            is_structural = prev_raw in "^_\\" or (out and (out[-1].endswith("_") or out[-1].endswith("^") or out[-1].startswith("\\")))
+            is_structural = prev_raw in "^_\\" or (
+                out and (out[-1].endswith("_") or out[-1].endswith("^") or out[-1].startswith("\\"))
+            )
             if not is_structural:
                 out.append("\\{ ")
             else:
@@ -338,7 +481,7 @@ def _convert_segment(seg: str) -> str:
                 brace_depth += 1
             i += 1
             continue
-            
+
         if c == "}":
             if brace_depth > 0:
                 out.append("}")
@@ -468,7 +611,8 @@ def wrap_math_spans(text: str) -> str:
             joined.append(ln)
             continue
         buf = (buf + " " + st) if buf else st
-        if re.search(r"[=+*/<>≤≥⩽⩾·×→-]$", buf) or re.search(r"[(\[]\s*[PQR]?$", buf):
+        looks_math = any(c in _STRONG_SIGNALS or c in _GREEK for c in buf) or "=" in buf
+        if looks_math and (re.search(r"[=+*/<>≤≥⩽⩾·×→-]$", buf) or re.search(r"[(\[]\s*[PQR]?$", buf)):
             continue
         joined.append(buf)
         buf = ""

@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import pytest
 
-from finreportparser.ocr.pix2text_worker import Pix2TextClient
 from finreportparser.ocr.formula_backend import Pix2TextRecognizer
+from finreportparser.ocr.pix2text_worker import Pix2TextClient
 
 
 @pytest.fixture(autouse=True)

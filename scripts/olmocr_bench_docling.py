@@ -6,10 +6,12 @@ Usage:
         --pdf-list $BENCH_DIR/pdf_list.txt \
         --out $BENCH_DIR/candidates/docling
 """
+
 import argparse
 import subprocess
 import sys
 from pathlib import Path
+
 
 def main():
     parser = argparse.ArgumentParser(description="Run Docling on olmOCR-bench")
@@ -34,24 +36,20 @@ def main():
     for idx, pdf_rel in enumerate(pdfs):
         pdf_path = pdfs_root / pdf_rel
         if not pdf_path.exists():
-            print(f"[{idx+1}/{len(pdfs)}] Warning: PDF {pdf_path} not found. Skipping.", file=sys.stderr)
+            print(f"[{idx + 1}/{len(pdfs)}] Warning: PDF {pdf_path} not found. Skipping.", file=sys.stderr)
             continue
 
-        print(f"[{idx+1}/{len(pdfs)}] Processing {pdf_rel} ...")
+        print(f"[{idx + 1}/{len(pdfs)}] Processing {pdf_rel} ...")
 
         # docling CLI usage
-        cmd = [
-            "docling",
-            str(pdf_path),
-            "--to", "md",
-            "--output", str(out_dir)
-        ]
+        cmd = ["docling", str(pdf_path), "--to", "md", "--output", str(out_dir)]
 
         try:
             subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             print(f"  -> Success")
         except subprocess.CalledProcessError as e:
             print(f"  -> Failed: {e}", file=sys.stderr)
+
 
 if __name__ == "__main__":
     main()

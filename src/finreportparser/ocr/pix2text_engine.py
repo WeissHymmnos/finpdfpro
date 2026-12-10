@@ -36,8 +36,7 @@ def resolve_pix2text_device(preferred: str | None = None) -> str:
     if env in ("cpu", "cuda", "gpu", "mps"):
         if env in ("cuda", "gpu") and not has_ort_cuda:
             logger.warning(
-                "FINREPORTPARSER_PIX2TEXT_DEVICE=%s but ORT has no CUDA EP "
-                "(providers=%s); forcing cpu",
+                "FINREPORTPARSER_PIX2TEXT_DEVICE=%s but ORT has no CUDA EP (providers=%s); forcing cpu",
                 env,
                 providers,
             )
@@ -146,6 +145,4 @@ def create_pix2text_engine(
             logger.debug("Pix2Text init attempt failed (%s): %s", label, e)
             continue
 
-    raise RuntimeError(
-        f"Pix2Text init failed (device={chosen}, ort_providers={providers}): {last_err}"
-    )
+    raise RuntimeError(f"Pix2Text init failed (device={chosen}, ort_providers={providers}): {last_err}")

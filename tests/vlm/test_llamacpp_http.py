@@ -180,3 +180,14 @@ def test_custom_base_url(mock_client_class):
     call_url = mock_client.post.call_args[0][0]
     assert "192.168.1.100" in call_url
     assert "9090" in call_url
+
+
+@patch("finreportparser.vlm.llamacpp_http.httpx.Client")
+def test_png_payload_uses_png_mime_and_normalized_url(mock_client_class):
+    mock_client = mock_client_class.return_value
+    mock_client.post.return_value.json.return_value = {"choices": [{"message": {"content": "ok"}}]}
+    provider = LlamaCppHttpProvider(base_url="http://127.0.0.1:8080/")
+    provider._call_api(b"\x89PNG\r\n\x1a\nimage-data", "describe")
+    assert mock_client.post.call_args.args[0] == "http://127.0.0.1:8080/v1/chat/completions"
+    payload = mock_client.post.call_args.kwargs["json"]
+    assert payload["messages"][0]["content"][0]["image_url"]["url"].startswith("data:image/png;base64,")

@@ -21,14 +21,21 @@ def sanitize_text(text: str) -> str:
 
 class LlamaCppHttpProvider(BaseVLMProvider):
     def __init__(self, base_url: str = "http://127.0.0.1:8080"):
-        self.base_url = base_url
+        self.base_url = base_url.rstrip("/")
         self.client = httpx.Client(timeout=60.0, trust_env=False)
 
     def _call_api(self, image_bytes: bytes, prompt: str, schema: dict[str, Any] | None = None) -> str:
         b64_img = base64.b64encode(image_bytes).decode("utf-8")
+        mime = "image/jpeg"
+        if image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+            mime = "image/png"
+        elif image_bytes.startswith((b"GIF87a", b"GIF89a")):
+            mime = "image/gif"
+        elif image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP":
+            mime = "image/webp"
 
         content: list[dict[str, Any]] = [
-            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}},
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64_img}"}},
             {"type": "text", "text": prompt},
         ]
         messages: list[dict[str, Any]] = [{"role": "user", "content": content}]

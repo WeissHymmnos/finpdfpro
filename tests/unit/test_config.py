@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from finreportparser.config import load_config
+from finreportparser.config import Config, load_config
 from finreportparser.exceptions import ConfigError
 
 
@@ -60,3 +62,30 @@ def test_load_config_invalid_workers():
 def test_load_config_invalid_image_max_edge():
     with pytest.raises(ConfigError):
         load_config(overrides={"image_max_edge": 100})  # below minimum 512
+
+
+@pytest.mark.parametrize("content", ["[]", "false", "0", "a scalar", "mode: [", "mode: balanced\nworkers: invalid"])
+def test_invalid_yaml_raises_config_error(tmp_path: Path, content: str):
+    config_path = tmp_path / "invalid.yaml"
+    config_path.write_text(content, encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_config(str(config_path))
+
+
+def test_unreadable_config_raises_config_error(tmp_path: Path):
+    with pytest.raises(ConfigError, match="Unable to read configuration"):
+        load_config(str(tmp_path))
+
+
+def test_unknown_profile_raises_config_error():
+    with pytest.raises(ConfigError, match="Unknown profile"):
+        load_config(overrides={"profile": "unknown"})
+
+
+def test_default_model_directory_is_expanded():
+    assert Config(mode="fast").model_dir == str(Path("~/.cache/finreportparser/models").expanduser())
+
+
+def test_cpu_threads_must_be_positive():
+    with pytest.raises(ConfigError):
+        load_config(overrides={"cpu_threads": 0})

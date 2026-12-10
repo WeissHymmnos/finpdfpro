@@ -1,12 +1,13 @@
 """Layout detection abstraction — model-agnostic interface."""
+
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-import ast
 
 @dataclass
 class LayoutRegion:
@@ -14,24 +15,30 @@ class LayoutRegion:
     bbox: tuple[float, float, float, float]
     confidence: float
 
+
 class LayoutDetector:
     """ONNX Runtime layout detection wrapper for YOLOv10-based DocLayout-YOLO."""
+
     def __init__(self, model_path: Path | str):
         import onnxruntime as ort
+
         self.session = ort.InferenceSession(
             str(model_path),
             providers=["CPUExecutionProvider"],
         )
         self.input_name = self.session.get_inputs()[0].name
-        
+
         # Load metadata using ONNX Runtime
         meta = self.session.get_modelmeta()
         custom_meta = meta.custom_metadata_map
         self.names = ast.literal_eval(custom_meta.get("names", "{}"))
         self.stride = int(ast.literal_eval(custom_meta.get("stride", "32")))
 
-    def _resize_and_pad(self, image: np.ndarray, new_shape: int | tuple[int, int]) -> tuple[np.ndarray, float, tuple[int, int]]:
+    def _resize_and_pad(
+        self, image: np.ndarray, new_shape: int | tuple[int, int]
+    ) -> tuple[np.ndarray, float, tuple[int, int]]:
         import cv2
+
         if isinstance(new_shape, int):
             new_shape = (new_shape, new_shape)
         h, w = image.shape[:2]
@@ -43,27 +50,26 @@ class LayoutDetector:
         pad_h = (new_h - resized_h) % self.stride
         top, bottom = pad_h // 2, pad_h - pad_h // 2
         left, right = pad_w // 2, pad_w - pad_w // 2
-        image = cv2.copyMakeBorder(
-            image, top, bottom, left, right, cv2.BORDER_CONSTANT, value=(114, 114, 114)
-        )
+        image = cv2.copyMakeBorder(image, top, bottom, left, right, cv2.BORDER_CONSTANT, value=(114, 114, 114))
         return image, r, (left, top)
 
     def detect(self, page_image: np.ndarray) -> list[LayoutRegion]:
         import cv2
+
         orig_h, orig_w = page_image.shape[:2]
         img_bgr = cv2.cvtColor(page_image, cv2.COLOR_RGB2BGR)
         target_size = int(max(orig_h, orig_w) / self.stride) * self.stride
         if target_size < 1024:
             target_size = 1024
         pix, gain, (pad_x, pad_y) = self._resize_and_pad(img_bgr, target_size)
-        
+
         pix = np.transpose(pix, (2, 0, 1))  # CHW
         pix = np.expand_dims(pix, axis=0)  # BCHW
         pix = pix.astype(np.float32) / 255.0
 
         preds = self.session.run(None, {self.input_name: pix})[0]
         preds = preds[preds[..., 4] > 0.15]
-        
+
         regions = []
         for p in preds:
             x0, y0, x1, y1 = p[:4]
@@ -75,11 +81,9 @@ class LayoutDetector:
             conf = float(p[4])
             cls_id = int(p[5])
             label = self.names.get(cls_id, str(cls_id))
-            regions.append(LayoutRegion(
-                label=label,
-                bbox=(float(x0), float(y0), float(x1), float(y1)),
-                confidence=conf
-            ))
-            
+            regions.append(
+                LayoutRegion(label=label, bbox=(float(x0), float(y0), float(x1), float(y1)), confidence=conf)
+            )
+
         regions.sort(key=lambda r: r.confidence, reverse=True)
         return regions

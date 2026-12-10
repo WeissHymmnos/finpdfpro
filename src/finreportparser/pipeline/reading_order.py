@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from finreportparser.types import BBox, PageBlock
+from finreportparser.types import BBox, BlockType, PageBlock
 
 ReadingOrderMode = Literal["simple", "columns"]
 
@@ -113,9 +113,8 @@ def _sort_columns(
     for b in with_bbox:
         bb = b.bbox
         assert bb is not None
-        bw = bb.x1 - bb.x0
         cx = (bb.x0 + bb.x1) / 2.0
-        if bw >= width * 0.55:
+        if _is_full_width_banner(b, width):
             full.append(b)
         else:
             col_idx = 0
@@ -164,6 +163,33 @@ def assign_reading_order_indices(blocks: list[PageBlock]) -> list[PageBlock]:
         meta["reading_order"] = i
         out.append(b.model_copy(update={"metadata": meta}))
     return out
+
+
+def _is_full_width_banner(block: PageBlock, page_width: float) -> bool:
+    """True for titles/tables that interrupt columns; false for fake banners.
+
+    Short formula fragments inherit a wide parent bbox after promotion; treating
+    them as banners reorders column text (olmOCR ``order`` tests).
+    """
+    bb = block.bbox
+    if bb is None or page_width <= 0:
+        return False
+    bw = bb.x1 - bb.x0
+    bh = bb.y1 - bb.y0
+    if bw < page_width * 0.55:
+        return False
+    if block.type == BlockType.TABLE:
+        return True
+    if block.type == BlockType.FORMULA:
+        txt = block.text or ""
+        if len(txt) < 160:
+            return False
+        return bh < 80 or bw >= page_width * 0.85
+    # Titles / headers: wide and short. Body-height full-width blobs stay in columns
+    # via center-x so dual-column text extracted as one wide box still clusters.
+    if bh <= max(36.0, page_width * 0.08) or bw >= page_width * 0.90:
+        return True
+    return False
 
 
 def bbox_area(b: BBox | None) -> float:

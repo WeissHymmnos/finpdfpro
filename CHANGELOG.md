@@ -5,6 +5,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed (content preservation)
+
+- Text-layer table bboxes now cover only the emitted GFM rows. A prose paragraph above a table is no longer counted as a table row, so `reconcile_text_with_bboxes` cannot drop it. `sample_digital.pdf` keeps `同比增长 15.2%` → smoke gate green again.
+- Fail-closed scan merge: when OCR is a stub, the embedded text layer is kept and unique OCR lines are appended, instead of replacing real text with a short OCR fragment.
+- Formula promotion slices multi-line block bboxes per span, so extracted formulas and surrounding text keep their original reading order.
+
+### Added
+
+- Scan OCR recovery: higher-resolution render for scanned/thin-text pages, autocontrast + unsharp preprocessing (`prepare_scan_bytes`), and one 300-DPI retry when the first OCR pass yields <40 chars.
+- `formula_ocr_limit` plumbed through `reconstruct_document_pages`; `max-quality` gets 16 image formula OCRs per document while balanced keeps the existing cap of 4.
+- Text-table fallback for thin `TABLE_CANDIDATE` pages (captioned image / wireless tables) on balanced/quality.
+- `docs/edge_parser_gap.md` — prioritized gap analysis versus current edge parsers, with in-repo numbers quoted verbatim.
+
+### Changed
+
+- Inference server: per-request timeout, 64 MiB IPC frame limit, non-blocking accept loop, serialized engine access, safe stale-socket handling (never unlinks a regular file/symlink), mode-0600 socket, readiness event, and clean shutdown.
+- Batch server startup uses a private temp socket, waits for readiness, and terminates/joins the child reliably; sockets are cleaned up on every exit path.
+- Page cache writes are atomic (`fsync` + rename), cache keys reject path separators, corrupt entries are skipped consistently, and `load_all_page_results` can be restricted to the current document's keys.
+- `finreportparser batch` accepts `--profile` / `--workers` and only overrides `mode`/`resume` when explicitly passed; `parse` preserves config-file `resume` when the flag is omitted.
+- Config loading wraps YAML/validation failures in `ConfigError`; `auto_detect_device` only reports CUDA when a Paddle device is actually present.
+- Table quality: stronger author/certificate card rejection (SAC ids, 联系人/联系信息, dual-panel prose) and an occupancy gate so empty OCR/structure tables cannot replace denser text-layer grids.
+- Reading order: full-width formula fragments are no longer treated as banners that break column order.
+
+### Fixed
+
+- `PageBlock` had a duplicate `type` field that shadowed `BlockType`; the enum is now preserved.
+- `OcrLine` gained the `type` field used by the Pix2Text page-element path (previously `TypeError` → silently empty results).
+- `FormulaMeta.source` accepts `smolvlm` (previously a Pydantic `Literal` validation error on the SmolVLM formula path).
+- CI: `ruff format --check`, `ruff check`, and `mypy src/finreportparser` are green.
+
 ## [0.5.0] - 2026-08-01
 
 ### Added (large eval)

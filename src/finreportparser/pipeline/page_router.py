@@ -14,42 +14,58 @@ class RouteDecision:
 
 _layout_detector = None
 
+_TABLE_CAPTION_RE = re.compile(r"(?i)\btable\s*\d+|表\s*\d+")
+
+
+def has_table_caption(text: str) -> bool:
+    """True when the page names a numbered table (image/wireless table cue)."""
+    return bool(text and _TABLE_CAPTION_RE.search(text))
+
+
+def _page_text(page: PageResult) -> str:
+    return "\n".join(b.text for b in page.blocks if b.type == BlockType.TEXT and b.text).strip()
+
+
 def _get_layout_detector(config):
     """Lazy-load layout model if available."""
     global _layout_detector
     if _layout_detector is not None:
         return _layout_detector
     from pathlib import Path
+
     model_path = Path(config.model_dir) / "layout_detector.onnx"
     if not model_path.exists():
         return None
     from finreportparser.models.layout_detector import LayoutDetector
+
     _layout_detector = LayoutDetector(model_path)
     return _layout_detector
+
 
 def classify_page(page: PageResult, images: list[ImageRegion] | None = None, *, layout_regions=None) -> PageClass:
     if images is None:
         images = []
 
-    if layout_regions:
-        table_regions = [r for r in layout_regions if r.label == "table" and r.confidence > 0.7]
-        if table_regions:
-            return PageClass.TABLE_CANDIDATE
-        figure_regions = [r for r in layout_regions if r.label == "figure" and r.confidence > 0.7]
-        if figure_regions:
-            return PageClass.CHART_CANDIDATE
-
-    text_blocks = [b for b in page.blocks if b.type == BlockType.TEXT and b.text]
-    full_text = "\n".join(b.text for b in text_blocks if b.text).strip()
-
+    full_text = _page_text(page)
     has_text = len(full_text) > 0
     has_images = len(images) > 0
+    table_caption = has_table_caption(full_text)
 
     if not has_text and not has_images:
         return PageClass.BLANK
 
     if page.needs_ocr or (not has_text and has_images):
         return PageClass.SCANNED
+
+    # Table regions / captions beat figure layout — wireless image tables are
+    # often tagged as "figure" by layout models.
+    if layout_regions:
+        table_regions = [r for r in layout_regions if r.label == "table" and r.confidence > 0.7]
+        if table_regions or table_caption:
+            return PageClass.TABLE_CANDIDATE
+        figure_regions = [r for r in layout_regions if r.label == "figure" and r.confidence > 0.7]
+        if figure_regions:
+            return PageClass.CHART_CANDIDATE
 
     lines = full_text.split("\n")
     pipe_count = full_text.count("|")
@@ -59,7 +75,7 @@ def classify_page(page: PageResult, images: list[ImageRegion] | None = None, *, 
         return PageClass.TABLE_CANDIDATE
 
     # Explicit TABLE/表 captions even when body is sparse (image tables)
-    if re.search(r"(?i)\btable\s*\d+|表\s*\d+", full_text):
+    if table_caption:
         return PageClass.TABLE_CANDIDATE
 
     has_precise_chart_keyword = (
@@ -94,6 +110,9 @@ def route_page(
     run_structure = False
     run_vlm = False
 
+    full_text = _page_text(page)
+    scan_table = page_class == PageClass.SCANNED and (has_table_caption(full_text) or full_text.count("|") > 5)
+
     if mode == QualityMode.FAST:
         if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
             run_ocr = True
@@ -102,7 +121,7 @@ def route_page(
             run_ocr = True
         # Structure on table pages only — skip VLM here (major speed win:
         # logos/headers on table pages used to trigger SmolVLM per image).
-        if page_class == PageClass.TABLE_CANDIDATE:
+        if page_class == PageClass.TABLE_CANDIDATE or scan_table:
             run_structure = True
         if page_class == PageClass.CHART_CANDIDATE:
             run_vlm = True
@@ -126,6 +145,6 @@ def route_page(
             text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
             if text_len < 80:
                 run_ocr = True
-        if page_class in (PageClass.TABLE_CANDIDATE, PageClass.MIXED):
+        if page_class in (PageClass.TABLE_CANDIDATE, PageClass.MIXED) or scan_table:
             run_structure = True
     return RouteDecision(run_ocr=run_ocr, run_structure=run_structure, run_vlm=run_vlm, page_class=page_class)

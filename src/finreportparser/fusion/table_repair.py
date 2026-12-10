@@ -83,9 +83,7 @@ def _rows_to_gfm(rows: list[list[str]]) -> str:
 
 
 # Locale dual pairs (``6.50% 6,50%``) must not be rewritten by comma→period OCR fix.
-_LOCALE_DUAL_TOKEN_RE = re.compile(
-    r"([+-]?\d+)([.,])(\d+)(%?)\s+\1([.,])\3\4"
-)
+_LOCALE_DUAL_TOKEN_RE = re.compile(r"([+-]?\d+)([.,])(\d+)(%?)\s+\1([.,])\3\4")
 
 
 def apply_ocr_phrase_fixes(text: str) -> str:

@@ -235,13 +235,16 @@ class PaddleStructureExtractor(BaseTableExtractor):
                         # Use Pix2Text strictly for the cropped table region!
                         try:
                             from finreportparser.ocr.pix2text_worker import Pix2TextClient
+
                             client = Pix2TextClient.get_instance()
                             # Crop the image using the bounding box
                             import numpy as np
+
                             if isinstance(img_input, np.ndarray):
                                 x0, y0, x1, y1 = int(bbox.x0), int(bbox.y0), int(bbox.x1), int(bbox.y1)
                                 crop = img_input[y0:y1, x0:x1]
                                 from PIL import Image as _PILImage
+
                                 crop_pil = _PILImage.fromarray(crop)
                                 buf = io.BytesIO()
                                 crop_pil.save(buf, format="JPEG")

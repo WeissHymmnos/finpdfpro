@@ -373,7 +373,7 @@ def extract_tables_from_page(
     y_tol: float = 4.0,
     min_gap: float = 8.0,
     min_rows: int = 2,
-    table_regions: list = None,
+    table_regions: list | None = None,
 ) -> list[TableExtract]:
     """Extract table candidates purely from the text layer of *page*."""
     raw = page.get_text("words") or []
@@ -391,10 +391,13 @@ def extract_tables_from_page(
             regions: list[list[list[_Word]]] = []
             if table_regions:
                 # Constrain search to layout-detected table areas
-                def _bbox_overlap(box1: tuple[float, float, float, float], box2: tuple[float, float, float, float]) -> float:
+                def _bbox_overlap(
+                    box1: tuple[float, float, float, float], box2: tuple[float, float, float, float]
+                ) -> float:
                     """Calculate intersection over area of box1."""
                     try:
                         from finreportparser.finreportparser_core import bbox_overlap
+
                         return bbox_overlap(box1, box2)
                     except ImportError:
                         pass
@@ -419,16 +422,18 @@ def extract_tables_from_page(
                     if region.label != "table":
                         continue
                     region_bbox = region.bbox
-                    current = []
+                    region_rows: list[list[_Word]] = []
                     for row in rows:
                         row_bbox = (
-                            min(w.x0 for w in row), min(w.y0 for w in row),
-                            max(w.x1 for w in row), max(w.y1 for w in row)
+                            min(w.x0 for w in row),
+                            min(w.y0 for w in row),
+                            max(w.x1 for w in row),
+                            max(w.y1 for w in row),
                         )
                         if _bbox_overlap(row_bbox, region_bbox) > 0.5:
-                            current.append(row)
-                    if len(current) >= min_rows:
-                        regions.append(current)
+                            region_rows.append(row)
+                    if len(region_rows) >= min_rows:
+                        regions.append(region_rows)
             else:
                 # Existing full-page heuristic
                 current: list[list[_Word]] = []
@@ -452,11 +457,16 @@ def extract_tables_from_page(
                 breaks = _column_breaks(region, min_gap=min_gap)
                 if len(breaks) < 1:
                     continue
+                # Keep rows in sync with grid trimming so the emitted bbox covers
+                # only rows actually present in the GFM (prose rows above a table
+                # must not be swallowed into the table bbox).
+                row_meta = list(region)
                 grid = [_assign_cells(r, breaks) for r in region]
                 while grid and all(not r[-1] for r in grid) and len(grid[0]) > 2:
                     grid = [r[:-1] for r in grid]
                 while grid and sum(1 for c in grid[0] if c) <= 2 and len(grid) > 2:
                     grid = grid[1:]
+                    row_meta = row_meta[1:]
                 while len(grid) >= 3:
                     head = "".join(grid[0])
                     rest = "".join("".join(r) for r in grid[1:4])
@@ -464,6 +474,7 @@ def extract_tables_from_page(
                         "因子名称" in rest or "展示名称" in rest or "年化收益" in rest
                     ):
                         grid = grid[1:]
+                        row_meta = row_meta[1:]
                         continue
                     # Journal running headers / author lines
                     if re.search(
@@ -471,6 +482,7 @@ def extract_tables_from_page(
                         head,
                     ) and not re.search(r"(?i)(return|market|mean|std|panel|table \d)", head):
                         grid = grid[1:]
+                        row_meta = row_meta[1:]
                         continue
                     break
                 if not _is_tableish(grid):
@@ -478,10 +490,10 @@ def extract_tables_from_page(
                 gfm = _rows_to_gfm(grid)
                 if not gfm:
                     continue
-                x0 = min(w.x0 for r in region for w in r)
-                y0 = min(w.y0 for r in region for w in r)
-                x1 = max(w.x1 for r in region for w in r)
-                y1 = max(w.y1 for r in region for w in r)
+                x0 = min(w.x0 for r in row_meta for w in r)
+                y0 = min(w.y0 for r in row_meta for w in r)
+                x1 = max(w.x1 for r in row_meta for w in r)
+                y1 = max(w.y1 for r in row_meta for w in r)
                 extracts.append(
                     TableExtract(
                         gfm=gfm,

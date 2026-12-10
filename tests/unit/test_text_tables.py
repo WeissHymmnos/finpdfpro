@@ -120,3 +120,50 @@ def test_continued_table_leaves_page_stub() -> None:
     tables = [b.text or "" for b in page2.blocks if b.type == BlockType.TABLE]
     blob = "\n".join(tables)
     assert "2028E" in blob or "2030E" in blob
+
+
+def test_table_bbox_excludes_prose_above() -> None:
+    """A prose line above a table must not be swallowed into the table bbox.
+
+    sample_digital.pdf page 1 has one prose paragraph followed by a 3x3 table.
+    Regression: the paragraph was counted as a table row, so the emitted bbox
+    covered it; reconcile_text_with_bboxes then dropped the paragraph, losing
+    the ``同比增长 15.2%`` content from the Markdown output.
+    """
+    pdf = Path(__file__).resolve().parents[1] / "fixtures" / "sample_digital.pdf"
+    if not pdf.is_file():
+        pytest.skip("sample_digital.pdf missing")
+    doc = fitz.open(str(pdf))
+    page = doc[0]
+    words = page.get_text("words") or []
+    extracts = extract_tables_from_page(page)
+    doc.close()
+    assert extracts, "expected table from sample_digital"
+    table = max(extracts, key=lambda e: len(e.gfm))
+    assert table.bbox is not None
+    # Paragraph occupies the first text row (y ~ 37..53); table starts ~109.
+    top_row_y0 = min(float(w[1]) for w in words)
+    assert table.bbox.y0 > top_row_y0 + 20, "table bbox must not include the prose row"
+
+
+def test_parse_keeps_prose_above_table() -> None:
+    """End-to-end: prose above the table survives fast-mode parsing."""
+    from finreportparser.config import load_config
+    from finreportparser.pipeline.orchestrator import parse_pdf
+
+    pdf = Path(__file__).resolve().parents[1] / "fixtures" / "sample_digital.pdf"
+    if not pdf.is_file():
+        pytest.skip("sample_digital.pdf missing")
+    out = Path("/tmp/frp-test-prose-above-table")
+    cfg = load_config(
+        overrides={
+            "mode": "fast",
+            "resume": False,
+            "out_dir": str(out),
+            "cache_dir": str(out / ".cache"),
+        }
+    )
+    doc = parse_pdf(pdf, cfg, out_dir=out, resume=False)
+    text = "\n".join(b.text or "" for p in doc.pages for b in p.blocks)
+    assert "15.2%" in text
+    assert "同比增长" in text

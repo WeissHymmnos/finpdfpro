@@ -66,7 +66,6 @@ _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"^\[Table_[A-Za-z0-9_]+\]\s+\S.*$",
         r"^OLE_LINK\d+\s*$",
         r"^docStart\s*$",
-
         r"^[-—–\s]*\d{1,3}[-—–\s]*$",  # bare page number
         r"^第\s*\d+\s*页\s*(共\s*\d+\s*页)?\s*$",
         r"^\d+\s*/\s*\d+\s*$",

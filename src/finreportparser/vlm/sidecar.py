@@ -16,7 +16,9 @@ class LlamaServerManager:
 
     def start(self) -> None:
         if self.process is not None:
-            return
+            if self.process.poll() is None:
+                return
+            self.stop()
 
         cmd = [
             "llama-server",
@@ -32,25 +34,34 @@ class LlamaServerManager:
         ]
 
         logger.info("Starting llama-server: %s", " ".join(cmd))
-        self.process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-
-        self._wait_for_health()
+        # Inherit output: unread pipes fill up and can stall model loading/inference.
+        self.process = subprocess.Popen(cmd)
+        try:
+            self._wait_for_health()
+        except BaseException:
+            self.stop()
+            raise
 
     def stop(self) -> None:
         if self.process is not None:
             logger.info("Stopping llama-server")
-            self.process.terminate()
+            process = self.process
             try:
-                self.process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-            self.process = None
+                if process.poll() is None:
+                    process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+            finally:
+                self.process = None
 
     def _wait_for_health(self, timeout: int = 30) -> None:
-        start_time = time.time()
+        start_time = time.monotonic()
         url = f"http://{self.host}:{self.port}/health"
 
-        while time.time() - start_time < timeout:
+        while time.monotonic() - start_time < timeout:
             if self.process and self.process.poll() is not None:
                 raise RuntimeError(f"llama-server exited prematurely with code {self.process.returncode}")
 
@@ -60,7 +71,7 @@ class LlamaServerManager:
                     if response.status == 200:
                         logger.info("llama-server is healthy")
                         return
-            except (urllib.error.URLError, ConnectionError) as e:
+            except (urllib.error.URLError, OSError) as e:
                 logger.debug("Health check failed: %s", e)
 
             time.sleep(1)

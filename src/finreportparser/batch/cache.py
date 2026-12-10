@@ -12,6 +12,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
+import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -61,15 +64,14 @@ def canonical_mode_flags(
     The string is used as part of the cache key so that changing any
     processing parameter invalidates the cache for affected pages.
     """
-    parts: list[str] = [
-        f"mode={mode}",
-        f"table_backend={table_backend}",
-        f"vlm_backend={vlm_backend}",
-        f"image_max_edge={image_max_edge}",
-    ]
-    for k in sorted(extra):
-        parts.append(f"{k}={extra[k]}")
-    return "|".join(parts)
+    flags = {
+        "mode": mode,
+        "table_backend": table_backend,
+        "vlm_backend": vlm_backend,
+        "image_max_edge": image_max_edge,
+        **extra,
+    }
+    return json.dumps(flags, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 def page_cache_key(pdf_hash: str, page_num: int, mode_flags: str) -> str:
@@ -92,6 +94,8 @@ class PageCacheStore:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
     def _path_for_key(self, key: str) -> Path:
+        if not key or key in {".", ".."} or "/" in key or "\\" in key:
+            raise ValueError("Cache key must be a non-empty filename without path separators")
         return self.cache_dir / f"{key}.json"
 
     def _iter_cache_files(self):
@@ -107,31 +111,41 @@ class PageCacheStore:
         """
         if isinstance(key_or_page_num, int):
             return self._find_key_for_page(key_or_page_num) is not None
-        return self._path_for_key(key_or_page_num).is_file()
+        return self.read_page(key_or_page_num) is not None
 
     def _find_key_for_page(self, page_num: int) -> str | None:
         """Return the cache key whose stored ``page_num`` == *page_num*."""
         for f in self._iter_cache_files():
-            try:
-                data = json.loads(f.read_text(encoding="utf-8"))
-                if data.get("page_num") == page_num:
-                    return f.stem
-            except (json.JSONDecodeError, OSError):
-                logger.warning("Corrupt cache file skipped: %s", f)
-                continue
+            result = self.read_page(f.stem)
+            if result is not None and result.page_num == page_num:
+                return f.stem
         return None
 
     def write_page(self, page_result: PageResult, key: str) -> Path:
         """Persist *page_result* to disk immediately and return the path."""
         path = self._path_for_key(key)
-        path.write_text(page_result.model_dump_json(indent=2), encoding="utf-8")
+        temp_path: Path | None = None
+        try:
+            # Publish only complete entries, even if a process is interrupted
+            # or another batch worker reads the same cache concurrently.
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.cache_dir, prefix=f".{key}.", suffix=".tmp", delete=False
+            ) as fh:
+                temp_path = Path(fh.name)
+                fh.write(page_result.model_dump_json(indent=2))
+                fh.flush()
+                os.fsync(fh.fileno())
+            temp_path.replace(path)
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
         logger.debug("Cached page %d -> %s", page_result.page_num, path)
         return path
 
     def read_page(self, key_or_page_num: str | int) -> PageResult | None:
         """Read and return a :class:`PageResult` from cache.
 
-        Returns ``None`` if no cache entry exists.
+        Returns ``None`` if no valid cache entry exists.
         """
         if isinstance(key_or_page_num, int):
             key = self._find_key_for_page(key_or_page_num)
@@ -145,7 +159,7 @@ class PageCacheStore:
             return None
         try:
             return PageResult.model_validate_json(path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             logger.warning("Corrupt cache file skipped: %s", path)
             return None
 
@@ -153,24 +167,24 @@ class PageCacheStore:
         """Return a sorted list of page numbers present in the cache."""
         pages: list[int] = []
         for f in self._iter_cache_files():
-            try:
-                data = json.loads(f.read_text(encoding="utf-8"))
-                pn = data.get("page_num")
-                if isinstance(pn, int):
-                    pages.append(pn)
-            except (json.JSONDecodeError, OSError):
-                continue
+            result = self.read_page(f.stem)
+            if result is not None:
+                pages.append(result.page_num)
         return sorted(pages)
 
-    def load_all_page_results(self) -> list[PageResult]:
-        """Load and return every cached :class:`PageResult`, sorted by page."""
+    def load_all_page_results(self, keys: Iterable[str] | None = None) -> list[PageResult]:
+        """Load valid results sorted by page, optionally restricted to *keys*.
+
+        Passing the current document's keys prevents mixing other documents,
+        processing options, or earlier page limits in a shared cache directory.
+        """
         results: list[PageResult] = []
-        for f in self._iter_cache_files():
-            try:
-                results.append(PageResult.model_validate_json(f.read_text(encoding="utf-8")))
-            except Exception:
-                logger.warning("Corrupt cache file skipped: %s", f)
-                continue
+        if keys is None:
+            keys = (f.stem for f in self._iter_cache_files())
+        for key in keys:
+            result = self.read_page(key)
+            if result is not None:
+                results.append(result)
         results.sort(key=lambda r: r.page_num)
         return results
 

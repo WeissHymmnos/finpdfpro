@@ -82,11 +82,7 @@ class _P2TWorker(mp.Process):
                         tmp.write(img_bytes)
                         tmp.flush()
                         res = engine.recognize_page(tmp.name)
-                        md = (
-                            res.to_markdown("/tmp/p2t_out")
-                            if hasattr(res, "to_markdown")
-                            else str(res)
-                        )
+                        md = res.to_markdown("/tmp/p2t_out") if hasattr(res, "to_markdown") else str(res)
                         self.res_q.put((task_id, _clean_latex(md)))
                 elif method == "recognize_page_elements":
                     img_bytes = args[0]
@@ -98,13 +94,13 @@ class _P2TWorker(mp.Process):
                         res = engine.recognize_page(tmp.name)
                         elements = []
                         if hasattr(res, "out_elements"):
-                            for e in res.out_elements:
-                                pos = e.position
+                            for elem in res.out_elements:
+                                pos = elem.position
                                 if hasattr(pos, "tolist"):
                                     pos = pos.tolist()
 
-                                etype = str(getattr(e, "type", ""))
-                                text = _clean_latex(e.text or "")
+                                etype = str(getattr(elem, "type", ""))
+                                text = _clean_latex(elem.text or "")
                                 if etype == "embedding":
                                     text = f"${text}$"
                                 elif etype == "title":
@@ -112,24 +108,14 @@ class _P2TWorker(mp.Process):
 
                                 elements.append({"text": text, "bbox": pos, "type": etype})
                         elif isinstance(res, list):
-                            for e in res:
+                            for elem in res:
                                 pos = (
-                                    e.get("position")
-                                    if isinstance(e, dict)
-                                    else getattr(e, "position", None)
+                                    elem.get("position") if isinstance(elem, dict) else getattr(elem, "position", None)
                                 )
                                 if hasattr(pos, "tolist"):
                                     pos = pos.tolist()
-                                text = (
-                                    e.get("text", "")
-                                    if isinstance(e, dict)
-                                    else getattr(e, "text", "")
-                                )
-                                etype = (
-                                    e.get("type", "")
-                                    if isinstance(e, dict)
-                                    else getattr(e, "type", "")
-                                )
+                                text = elem.get("text", "") if isinstance(elem, dict) else getattr(elem, "text", "")
+                                etype = elem.get("type", "") if isinstance(elem, dict) else getattr(elem, "type", "")
                                 elements.append(
                                     {
                                         "text": _clean_latex(text),
@@ -167,9 +153,7 @@ class Pix2TextClient:
                 self.worker.join(timeout=2.0)
             except Exception:
                 pass
-            raise RuntimeError(
-                f"Pix2Text worker init timeout (120s); use inline CPU instead: {e}"
-            ) from e
+            raise RuntimeError(f"Pix2Text worker init timeout (120s); use inline CPU instead: {e}") from e
         if ready != "READY":
             try:
                 self.worker.terminate()
@@ -199,9 +183,7 @@ class Pix2TextClient:
     def get_instance(cls):
         with cls._lock:
             if cls._init_error is not None:
-                raise RuntimeError(
-                    f"Pix2Text worker unavailable (cached): {cls._init_error}"
-                ) from cls._init_error
+                raise RuntimeError(f"Pix2Text worker unavailable (cached): {cls._init_error}") from cls._init_error
             if cls._instance is None:
                 try:
                     cls._instance = cls()

@@ -100,3 +100,33 @@ def test_noise_chart_filter():
             data_points=[{"text": "Q1"}],
         )
     )
+
+
+def test_ocr_line_type_preserved_for_formula_elements():
+    """Pix2Text page-element types must survive into FORMULA blocks.
+
+    Regression: ``OcrLine`` lacked a ``type`` field, so ``OcrLine(type=...)``
+    raised TypeError (caught → empty result) and every element fell back to
+    plain text, losing display/inline formula classification.
+    """
+    from finreportparser.ocr.base import OcrLine
+    from finreportparser.types import BlockType
+
+    line = OcrLine(
+        text=r"E = mc^2",
+        confidence=1.0,
+        bbox=[[0, 0], [10, 0], [10, 5], [0, 5]],
+        type="embedding",
+    )
+    blocks = ocr_lines_to_blocks([line])
+    assert len(blocks) == 1
+    assert blocks[0].type is BlockType.FORMULA
+    assert (blocks[0].metadata or {})["formula_meta"]["source"] == "pix2text"
+
+
+def test_page_block_type_keeps_enum_and_formula_meta_accepts_smolvlm():
+    """Schema guards: PageBlock.type must stay a BlockType; SmolVLM source is valid."""
+    from finreportparser.types import BlockType, FormulaMeta, PageBlock
+
+    assert PageBlock(type=BlockType.TABLE).type is BlockType.TABLE
+    assert FormulaMeta(latex="x=1", source="smolvlm").source == "smolvlm"

@@ -27,11 +27,11 @@ DEFAULT_BASE = "https://api.mistral.ai"
 
 
 def mistral_api_key() -> str:
-    return (os.getenv("MISTRAL_API_KEY") or os.getenv("MISTRAL_OCR_API_KEY") or "").strip()
+    return (os.getenv("MISTRAL_API_KEY") or "").strip() or (os.getenv("MISTRAL_OCR_API_KEY") or "").strip()
 
 
 def mistral_api_base() -> str:
-    raw = (os.getenv("MISTRAL_API_BASE") or DEFAULT_BASE).strip().rstrip("/")
+    raw = (os.getenv("MISTRAL_API_BASE") or "").strip().rstrip("/") or DEFAULT_BASE
     return raw
 
 
@@ -42,9 +42,7 @@ def mistral_ocr_model() -> str:
 def require_mistral_api_key() -> str:
     key = mistral_api_key()
     if not key:
-        raise RuntimeError(
-            "Mistral OCR needs MISTRAL_API_KEY (cloud only; nothing is stored in the repo)."
-        )
+        raise RuntimeError("Mistral OCR needs MISTRAL_API_KEY (cloud only; nothing is stored in the repo).")
     return key
 
 
@@ -57,13 +55,11 @@ def _image_to_png_bytes(image: bytes | Path | Image.Image) -> bytes:
         return buf.getvalue()
     else:
         data = image
-    try:
-        img = Image.open(io.BytesIO(data)).convert("RGB")
+    with Image.open(io.BytesIO(data)) as source:
+        img = source.convert("RGB")
         buf = io.BytesIO()
         img.save(buf, format="PNG")
         return buf.getvalue()
-    except Exception:
-        return data
 
 
 def _post_ocr(payload: dict[str, Any], *, timeout: float = 180.0) -> dict[str, Any]:
@@ -84,7 +80,10 @@ def _post_ocr(payload: dict[str, Any], *, timeout: float = 180.0) -> dict[str, A
         with urlopen(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8", errors="replace")
     except HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:800]
+        try:
+            detail = exc.read(800).decode("utf-8", errors="replace")
+        finally:
+            exc.close()
         raise RuntimeError(f"Mistral OCR HTTP {exc.code}: {detail}") from exc
     except URLError as exc:
         raise RuntimeError(f"Mistral OCR request failed: {exc.reason}") from exc
@@ -134,6 +133,18 @@ def _page_markdown(page: dict[str, Any]) -> str:
     return ""
 
 
+def _validated_pages(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    pages = payload.get("pages")
+    if not isinstance(pages, list) or not pages:
+        raise RuntimeError("Mistral OCR response contains no pages")
+    for page in pages:
+        if not isinstance(page, dict) or not any(
+            isinstance(page.get(key), str) for key in ("markdown", "text", "content")
+        ):
+            raise RuntimeError("Mistral OCR response contains an invalid page")
+    return pages
+
+
 def markdown_to_ocr_lines(markdown: str) -> list[OcrLine]:
     lines: list[OcrLine] = []
     for raw in markdown.splitlines():
@@ -154,12 +165,9 @@ class MistralOcrEngine(OcrEngine):
 
     def predict(self, image: bytes | Path | Image.Image) -> list[OcrLine]:
         payload = ocr_image_bytes(image, model=self.model)
-        pages = payload.get("pages") or []
-        if isinstance(pages, list) and pages and isinstance(pages[0], dict):
-            return markdown_to_ocr_lines(_page_markdown(pages[0]))
-        if isinstance(payload.get("markdown"), str):
+        if "pages" not in payload and isinstance(payload.get("markdown"), str):
             return markdown_to_ocr_lines(payload["markdown"])
-        return []
+        return markdown_to_ocr_lines("\n\n".join(_page_markdown(page) for page in _validated_pages(payload)))
 
     def unload(self) -> None:
         return None
@@ -184,7 +192,7 @@ def document_from_mistral_payload(
         QualityMode,
     )
 
-    raw_pages = payload.get("pages") or []
+    raw_pages = _validated_pages(payload)
     pages: list[PageResult] = []
     if isinstance(raw_pages, list):
         for index, raw in enumerate(raw_pages):
@@ -196,15 +204,14 @@ def document_from_mistral_payload(
                 page_num = int(page_index) + 1 if page_index is not None else index + 1
             except (TypeError, ValueError):
                 page_num = index + 1
-            dims = raw.get("dimensions") if isinstance(raw.get("dimensions"), dict) else {}
-            blocks = [
-                PageBlock(type=BlockType.TEXT, text=md, confidence=1.0)
-            ] if md.strip() else []
+            dims_raw = raw.get("dimensions")
+            dims: dict[str, Any] = dims_raw if isinstance(dims_raw, dict) else {}
+            blocks = [PageBlock(type=BlockType.TEXT, text=md, confidence=1.0)] if md.strip() else []
             pages.append(
                 PageResult(
                     page_num=page_num,
                     blocks=blocks,
-                    classification=PageClass.SCANNED if md else PageClass.BLANK,
+                    classification=PageClass.SCANNED if md.strip() else PageClass.BLANK,
                     needs_ocr=False,
                     width=dims.get("width"),
                     height=dims.get("height"),
@@ -226,12 +233,30 @@ def document_from_mistral_payload(
         pipeline={
             "document_backend": "mistral",
             "ocr_model": payload.get("model") or mistral_ocr_model(),
-            "pages_processed": (payload.get("usage_info") or {}).get("pages_processed"),
+            "pages_processed": (
+                payload["usage_info"].get("pages_processed") if isinstance(payload.get("usage_info"), dict) else None
+            ),
         },
     )
 
 
-def parse_pdf_with_mistral(pdf_path: Path | str, *, mode: str = "balanced") -> Any:
+def parse_pdf_with_mistral(pdf_path: Path | str, *, mode: str = "balanced", max_pages: int = 0) -> Any:
+    if max_pages < 0:
+        raise ValueError("max_pages must be non-negative")
     path = Path(pdf_path)
-    payload = ocr_pdf_bytes(path.read_bytes())
+    if max_pages:
+        import fitz
+
+        from finreportparser.extract.pdf_text import open_pdf
+
+        with open_pdf(path) as source_doc:
+            if source_doc.page_count > max_pages:
+                with fitz.open() as limited_doc:
+                    limited_doc.insert_pdf(source_doc, from_page=0, to_page=max_pages - 1)
+                    pdf_bytes = limited_doc.tobytes()
+            else:
+                pdf_bytes = path.read_bytes()
+    else:
+        pdf_bytes = path.read_bytes()
+    payload = ocr_pdf_bytes(pdf_bytes)
     return document_from_mistral_payload(payload, source=str(path), mode=mode)

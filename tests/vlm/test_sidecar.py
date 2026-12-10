@@ -38,6 +38,8 @@ def test_start_stop_happy_path(mock_urlopen, mock_popen):
     assert "--no-mmproj-offload" in cmd
     assert "-ngl" in cmd
     assert "0" in cmd
+    assert mock_popen.call_args.kwargs.get("stdout") != subprocess.PIPE
+    assert mock_popen.call_args.kwargs.get("stderr") != subprocess.PIPE
 
     manager.stop()
     mock_process.terminate.assert_called_once()
@@ -87,13 +89,15 @@ def test_start_raises_on_premature_exit(mock_popen):
     manager = LlamaServerManager(model_path="dummy.gguf")
     with pytest.raises(RuntimeError, match="exited prematurely"):
         manager.start()
+    assert manager.process is None
+    mock_process.wait.assert_called_once()
 
 
 # ── health check timeout ────────────────────────────────────────────
 
 
 @patch("time.sleep")
-@patch("time.time")
+@patch("time.monotonic")
 @patch("subprocess.Popen")
 @patch("urllib.request.urlopen")
 def test_start_raises_on_health_timeout(mock_urlopen, mock_popen, mock_time, mock_sleep):
@@ -111,6 +115,8 @@ def test_start_raises_on_health_timeout(mock_urlopen, mock_popen, mock_time, moc
     manager = LlamaServerManager(model_path="dummy.gguf")
     with pytest.raises(TimeoutError, match="failed to become healthy"):
         manager.start()
+    mock_process.terminate.assert_called_once()
+    assert manager.process is None
 
 
 # ── stop with kill fallback ─────────────────────────────────────────
@@ -125,7 +131,7 @@ def test_stop_kills_on_terminate_timeout(mock_urlopen, mock_popen):
 
     mock_process = MagicMock()
     mock_process.poll.return_value = None
-    mock_process.wait.side_effect = subprocess.TimeoutExpired(cmd="llama-server", timeout=5)
+    mock_process.wait.side_effect = [subprocess.TimeoutExpired(cmd="llama-server", timeout=5), 0]
     mock_popen.return_value = mock_process
 
     manager = LlamaServerManager(model_path="dummy.gguf")
@@ -134,6 +140,7 @@ def test_stop_kills_on_terminate_timeout(mock_urlopen, mock_popen):
 
     mock_process.terminate.assert_called_once()
     mock_process.kill.assert_called_once()
+    assert mock_process.wait.call_count == 2
     assert manager.process is None
 
 
@@ -159,6 +166,35 @@ def test_custom_host_and_port(mock_urlopen, mock_popen):
     assert "0.0.0.0" in cmd
 
     manager.stop()
+
+
+@patch("subprocess.Popen")
+@patch("urllib.request.urlopen")
+def test_health_probe_timeout_is_retried(mock_urlopen, mock_popen):
+    mock_process = MagicMock()
+    mock_process.poll.return_value = None
+    mock_popen.return_value = mock_process
+    response = MagicMock()
+    response.__enter__.return_value.status = 200
+    mock_urlopen.side_effect = [TimeoutError("probe timed out"), response]
+    manager = LlamaServerManager(model_path="dummy.gguf")
+    with patch("time.sleep"):
+        manager.start()
+    assert mock_urlopen.call_count == 2
+    manager.stop()
+
+
+@patch("subprocess.Popen")
+def test_restart_after_server_exits(mock_popen):
+    old_process = MagicMock()
+    old_process.poll.return_value = 1
+    manager = LlamaServerManager(model_path="dummy.gguf")
+    manager.process = old_process
+    with patch.object(manager, "_wait_for_health"):
+        manager.start()
+    old_process.wait.assert_called_once()
+    mock_popen.assert_called_once()
+    assert manager.process is mock_popen.return_value
 
 
 # ── real llama-server (slow marker, skipped if binary missing) ──────

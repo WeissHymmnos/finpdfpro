@@ -21,6 +21,7 @@ class Pix2TextOcrEngine(OcrEngine):
 
         try:
             from finreportparser.ocr.pix2text_worker import Pix2TextClient
+
             client = Pix2TextClient.get_instance()
             res = client.call("recognize_page_elements", image)
             if not res:
@@ -35,6 +36,7 @@ class Pix2TextOcrEngine(OcrEngine):
                 etype = e.get("type", "text")
                 # Pix2Text usually gives a quad [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] or [x0, y0, x1, y1]
                 from finreportparser.ocr.paddle_ocr import _to_quad
+
                 quad = _to_quad(bbox)
                 lines.append(OcrLine(text=text, confidence=1.0, bbox=quad, type=etype))
             return lines
@@ -43,6 +45,7 @@ class Pix2TextOcrEngine(OcrEngine):
 
     def unload(self) -> None:
         pass
+
 
 class Pix2TextTableExtractor(BaseTableExtractor):
     estimated_ram_gb: float = 2.0
@@ -60,6 +63,7 @@ class Pix2TextTableExtractor(BaseTableExtractor):
 
         try:
             from finreportparser.ocr.pix2text_worker import Pix2TextClient
+
             client = Pix2TextClient.get_instance()
             res = client.call("recognize_page_markdown", image)
             return res or ""

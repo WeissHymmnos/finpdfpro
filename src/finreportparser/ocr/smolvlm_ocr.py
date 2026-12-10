@@ -12,7 +12,11 @@ class SmolVlmOcrEngine:
 
     def predict(self, image: bytes | Path | Image.Image) -> list[OcrLine]:
         img_bytes = self._ensure_bytes(image)
-        prompt = "Transcribe the text in this image exactly as written. Preserve line breaks and paragraph structure. Do not hallucinate or repeat text. Output only the transcribed text without any conversational preamble or explanation."
+        prompt = (
+            "Transcribe the text in this image exactly as written. Preserve line breaks and paragraph structure. "
+            "Do not hallucinate or repeat text. Output only the transcribed text without any conversational "
+            "preamble or explanation."
+        )
         res = self._provider._generate(img_bytes, prompt, max_new_tokens=1536)
         if not res:
             return []
@@ -28,9 +32,11 @@ class SmolVlmOcrEngine:
         if isinstance(image, Path):
             return image.read_bytes()
         import io
+
         buf = io.BytesIO()
         image.convert("RGB").save(buf, format="JPEG")
         return buf.getvalue()
+
 
 class SmolVlmTableExtractor:
     estimated_ram_gb = 0.5
@@ -53,6 +59,7 @@ class SmolVlmTableExtractor:
         if isinstance(image, Path):
             return image.read_bytes()
         import io
+
         buf = io.BytesIO()
         image.convert("RGB").save(buf, format="JPEG")
         return buf.getvalue()

@@ -50,7 +50,8 @@ def _install_katex_stub() -> None:
             x = x.replace("\\,", "").replace("\\;", "").replace("\\!", "").replace("\\quad", "").replace("\\qquad", "")
             x = x.replace("\\mid", "|").replace("\\middle|", "|")
             x = x.replace("\\leq", "\\le").replace("\\geq", "\\ge").replace("\\rightarrow", "\\to")
-            x = x.replace("\\bm", "").replace("\\mathbf", "").replace("\\mathrm", "").replace("\\rm", "").replace("\\mathcal", "").replace("\\text", "").replace("\\operatorname", "")
+            x = x.replace("\\bm", "").replace("\\mathbf", "").replace("\\mathrm", "").replace("\\rm", "")
+            x = x.replace("\\mathcal", "").replace("\\text", "").replace("\\operatorname", "")
             x = x.replace("$$", "").replace("$", "")
             return x
 

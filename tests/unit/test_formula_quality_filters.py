@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from finreportparser.fusion.formula_map import is_usable_latex
-from finreportparser.fusion.table_quality import is_acceptable_table, score_table
+from finreportparser.fusion.table_quality import (
+    is_acceptable_table,
+    prefer_challenger_table,
+    score_table,
+)
 from finreportparser.output.markdown import render_markdown
 from finreportparser.pipeline.reconstruct import is_fake_formula, promote_formulas
 from finreportparser.types import (
@@ -80,6 +84,72 @@ def test_score_table_rejects_contact_prose_dual_column():
     assert not is_acceptable_table(gfm)
 
 
+def test_score_table_rejects_residual_author_card_gfms_from_kb100():
+    """Real residual GFMs from 100-set that previously scored ~0.68–0.98."""
+    # 开源证券 股东户数: multi-col dual author + 证书编号 + long prose
+    kysec = (
+        "| 开 | 王志豪（分析师） | 分组 | 下HNpct因子的年化 | 多空收益 | 为5.55%，收益波动比为1.01。HNpct因子 |\n"
+        "| --- | --- | --- | --- | --- | --- |\n"
+        "| 源 | 证书编号：S0790522070003 |  | 的多头端区分效果不明显，空头端的负向收益更为显著。 |  |  |\n"
+    )
+    assert score_table(kysec) == 0.0
+    assert not is_acceptable_table(kysec)
+
+    # 潜伏利好/海通: related-research rows then SAC 职业证书编号 footer (beyond row 8)
+    htsec = (
+        "|  | 相关研究 |\n"
+        "| --- | --- |\n"
+        "|  | 事件驱动策略之七——高送转行情下 |\n"
+        "|  | 的事件型投资机会 |\n"
+        "| 2012.04 | 16 |\n"
+        "|  | 潜伏利好之——潜伏利好之业绩预增 |\n"
+        "| 2014.10 | 08 |\n"
+        "|  | 潜伏利好之——高送转投资全攻略 |\n"
+        "| 2014.11 | 21 |\n"
+        "|  | 金融工程首席分析师 |\n"
+        "|  | 高道德 |\n"
+        "|  | SAC 职业证书编号 S0850511010035 |\n"
+        "|  | Email：gaodd@htsec.com |\n"
+        "|  | 金融工程核心分析师 |\n"
+        "|  | 吴先兴 |\n"
+        "|  | SAC 职业证书编号 S0850511010032 |\n"
+        "|  | 联系人 |\n"
+        "|  | 罗蕾 |\n"
+        "|  | Email：ll9773@htsec.com |\n"
+    )
+    assert score_table(htsec) == 0.0
+    assert not is_acceptable_table(htsec)
+
+    # 国泰君安 数量化专题: 3-col contact + long bullet prose
+    gtja = (
+        "| 研 | 从披露原因的视角出发，分别就不同披露原因的股票组合， | 证书编号：S0880114080041 |\n"
+        "| --- | --- | --- |\n"
+        "| 究 | 其板块与行业分布进行了剖析。同时，从上榜后60个交易 | 陈奥林：（研究助理） |\n"
+    )
+    assert score_table(gtja) == 0.0
+    assert not is_acceptable_table(gtja)
+
+
+def test_prefer_challenger_rejects_emptier_ocr_table():
+    dense = (
+        "| 指标 | 2022 | 2023 | 2024 |\n"
+        "| --- | --- | --- | --- |\n"
+        "| 营业收入 | 100.0 | 120.0 | 140.0 |\n"
+        "| 净利润 | 10.0 | 15.0 | 18.0 |\n"
+        "| ROE | 12.0% | 14.5% | 15.1% |\n"
+        "| 毛利率 | 40.0% | 41.0% | 42.0% |\n"
+    )
+    emptyish = (
+        "| 指标 | 2022 | 2023 | 2024 |\n"
+        "| --- | --- | --- | --- |\n"
+        "| 营业收入 |  |  |  |\n"
+        "| 净利润 |  |  |  |\n"
+        "| ROE |  |  |  |\n"
+        "| 毛利率 |  |  |  |\n"
+    )
+    assert not prefer_challenger_table(dense, emptyish)
+
+
 def test_score_table_keeps_real_numeric_grid():
     gfm = (
         "| 指标 | 2022 | 2023 |\n"
@@ -94,19 +164,11 @@ def test_score_table_keeps_real_numeric_grid():
 
 def test_score_table_rejects_title_date_stamp_from_research_pdf():
     """Frozen multi-factor PDFs: empty col + 专题报告 / date must not pass."""
-    gfm = (
-        "|  | 量化投资专题报告 |\n"
-        "| --- | --- |\n"
-        "|  | 2010年05月26日 |\n"
-    )
+    gfm = "|  | 量化投资专题报告 |\n| --- | --- |\n|  | 2010年05月26日 |\n"
     assert score_table(gfm) == 0.0
     assert not is_acceptable_table(gfm)
 
-    gfm2 = (
-        "|  | 风格因子驱动下的行业选择：超配金融地产 |\n"
-        "| --- | --- |\n"
-        "|  | ——2010年中期量化投资专题系列报告二 |\n"
-    )
+    gfm2 = "|  | 风格因子驱动下的行业选择：超配金融地产 |\n| --- | --- |\n|  | ——2010年中期量化投资专题系列报告二 |\n"
     assert score_table(gfm2) == 0.0
     assert not is_acceptable_table(gfm2)
 

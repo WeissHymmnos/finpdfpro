@@ -8,7 +8,7 @@ Usage:
 """
 
 import argparse
-from pathlib import Path
+
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate layout models")
@@ -19,16 +19,18 @@ def main():
 
     print(f"Loading model {args.model_path}")
     from finreportparser.models.layout_detector import LayoutDetector
+
     try:
         detector = LayoutDetector(args.model_path)
     except Exception as e:
         print(f"Failed to load model: {e}")
         return
 
+    import time
+
     import cv2
     import fitz
     import numpy as np
-    import time
 
     # Just test on a sample PDF to verify
     sample_pdf = "tests/fixtures/sample_digital.pdf"
@@ -47,6 +49,7 @@ def main():
     print(f"Detected {len(regions)} regions in {t1 - t0:.3f}s:")
     for r in regions:
         print(f"  - [{r.confidence:.2f}] {r.label} @ {r.bbox}")
+
 
 if __name__ == "__main__":
     main()

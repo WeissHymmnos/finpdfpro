@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -108,3 +107,73 @@ def test_parse_pdf_with_mistral_reads_file(tmp_path: Path, monkeypatch) -> None:
     )
     doc = parse_pdf_with_mistral(pdf)
     assert doc.pages[0].blocks[0].text == "ok"
+
+
+@pytest.mark.parametrize("payload", [{}, {"error": "rejected"}, {"pages": []}, {"pages": [None]}, {"pages": [{}]}])
+def test_malformed_cloud_response_does_not_succeed_with_empty_document(payload):
+    with pytest.raises(RuntimeError, match="Mistral OCR response"):
+        document_from_mistral_payload(payload, source="demo.pdf")
+
+
+def test_blank_cloud_page_is_valid():
+    doc = document_from_mistral_payload({"pages": [{"markdown": "  \n"}]}, source="demo.pdf")
+    assert len(doc.pages) == 1
+    assert doc.pages[0].classification.value == "blank"
+    assert doc.pages[0].blocks == []
+
+
+def test_engine_surfaces_cloud_error_response(monkeypatch):
+    monkeypatch.setattr("finreportparser.ocr.mistral_ocr.ocr_image_bytes", lambda *args, **kwargs: {"error": "failed"})
+    with pytest.raises(RuntimeError, match="no pages"):
+        MistralOcrEngine().predict(b"image")
+
+
+def test_page_cap_limits_pdf_before_upload(tmp_path, monkeypatch):
+    import fitz
+
+    pdf = tmp_path / "three-pages.pdf"
+    with fitz.open() as source:
+        for n in range(3):
+            source.new_page().insert_text((50, 50), f"Page {n + 1}")
+        source.save(pdf)
+
+    def fake_ocr(pdf_bytes, *, model=None):
+        with fitz.open(stream=pdf_bytes, filetype="pdf") as uploaded:
+            assert len(uploaded) == 1
+            assert "Page 1" in uploaded[0].get_text()
+        return {"pages": [{"index": 0, "markdown": "Page 1"}]}
+
+    monkeypatch.setattr("finreportparser.ocr.mistral_ocr.ocr_pdf_bytes", fake_ocr)
+    result = parse_pdf_with_mistral(pdf, max_pages=1)
+    assert len(result.pages) == 1
+    with fitz.open(pdf) as original:
+        assert len(original) == 3
+
+
+def test_invalid_image_is_not_uploaded_as_png(monkeypatch):
+    from finreportparser.ocr.mistral_ocr import ocr_image_bytes
+
+    with patch("finreportparser.ocr.mistral_ocr._post_ocr") as post:
+        with pytest.raises(OSError):
+            ocr_image_bytes(b"not an image")
+    post.assert_not_called()
+
+
+def test_whitespace_primary_key_uses_alias(monkeypatch):
+    monkeypatch.setenv("MISTRAL_API_KEY", "  ")
+    monkeypatch.setenv("MISTRAL_OCR_API_KEY", " alias-key ")
+    assert mistral_api_key() == "alias-key"
+
+
+def test_http_error_response_is_closed(monkeypatch):
+    from urllib.error import HTTPError
+
+    from finreportparser.ocr.mistral_ocr import _post_ocr
+
+    monkeypatch.setenv("MISTRAL_API_KEY", "test-key-not-real")
+    response_body = io.BytesIO(b"bad request")
+    error = HTTPError("https://example.invalid/v1/ocr", 400, "Bad Request", {}, response_body)
+    with patch("finreportparser.ocr.mistral_ocr.urlopen", side_effect=error):
+        with pytest.raises(RuntimeError, match="HTTP 400: bad request"):
+            _post_ocr({})
+    assert response_body.closed

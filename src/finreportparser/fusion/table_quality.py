@@ -59,36 +59,105 @@ def _empty_column_count(rows: list[list[str]]) -> int:
 
 
 def _looks_like_author_card(rows: list[list[str]]) -> bool:
-    """Cover / author-info / dual-column contact+prose pseudo-tables."""
-    blob = "|".join(c for r in rows[:8] for c in r)
+    """Cover / author-info / dual-column contact+prose pseudo-tables.
+
+    Author footers often sit *after* related-research rows (beyond row 8), so
+    the full table blob is scanned. CN broker residual forms include bare
+    证书编号 / SAC 职业证书编号 / 联系人 without English "SAC No." labels.
+    """
+    # Full table — do not truncate; residual author blocks live at the bottom
+    blob = "|".join(c for r in rows for c in r)
     signals = 0
-    if re.search(r"SFC\s*No\.|SAC\s*No\.", blob, re.I):
+    # English + CN SAC/SFC labels (incl. 职业/执业 证书编号)
+    if re.search(
+        r"SFC\s*No\.|SAC\s*No\.|SAC\s*职业证书|SAC\s*执业证书|SAC\s*证书",
+        blob,
+        re.I,
+    ):
+        signals += 2
+    if re.search(r"证书编号\s*[:：]?|职业证书编号|执业证书编号", blob):
+        signals += 2
+    # SAC-style registration id: S0790522070003 / S0850511010035
+    if re.search(r"\bS\d{10,}\b", blob):
         signals += 2
     if re.search(r"@[\w.-]+\.(?:com|cn)", blob):
         signals += 1
-    if "核心观点" in blob:
-        signals += 2
-    if "研究员" in blob and ("SAC" in blob.upper() or "SFC" in blob.upper()):
+    if "核心观点" in blob or "投资要点" in blob:
         signals += 1
-    # CN broker cover: 联系人 / Tel / 执业证书 next to long prose
-    if re.search(r"联系人\s*[:：]|执业证书|登记编号", blob):
+    # Role labels: require word boundary-ish so "分析师数据" alone is weaker
+    role_hit = bool(re.search(r"(?:首席)?分析师|研究助理|研究员", blob))
+    # Stronger when role is a name line ("陶勤英 分析师") not "分析师数据"
+    strong_role = bool(
+        re.search(
+            r"(?:[\u4e00-\u9fff]{2,4}\s*)?(?:首席)?分析师\s*$|"
+            r"（分析师）|\(分析师\)|分析师\s*[:：]|研究助理",
+            blob,
+            re.M,
+        )
+    ) or bool(re.search(r"[\u4e00-\u9fff]{2,4}\s+分析师", blob))
+    if strong_role:
         signals += 2
-    if re.search(r"(?i)\bTel\s*[:：]|\bFax\s*[:：]|\bE-?mail\s*[:：]", blob):
+    elif role_hit:
+        signals += 1
+    if "研究员" in blob and re.search(r"SAC|SFC|证书", blob, re.I):
+        signals += 1
+    # bare 联系人 / 联系信息 (with or without colon) on cover/footer cards
+    if re.search(r"联系人|联系信息|作者信息", blob):
+        signals += 2
+        if re.search(r"联系人\s*[:：]|Email|邮箱|电话|Tel", blob, re.I):
+            signals += 1
+    if re.search(r"执业证书|登记编号|职业证书", blob):
+        signals += 2
+    if re.search(
+        r"(?i)\bTel\s*[:：]|\bFax\s*[:：]|\bE-?mail\s*[:：]|邮箱\s*[:：]|电话\s*[:：]",
+        blob,
+    ):
         signals += 1
     if re.search(r"\(?0\d{2,3}\)?[-\s]?\d{7,8}", blob):  # phone
         signals += 1
-    # Long prose cells in a "table" → almost always dual-column cover layout
-    long_cells = sum(1 for r in rows for c in r if len(c) >= 40)
+    # Related-research dual-col cover panels (not data grids)
+    if re.search(r"相关报告|相关研究", blob):
+        signals += 1
+    if re.search(r"风险提示", blob):
+        signals += 1
+
+    long_cells = sum(1 for r in rows for c in r if len((c or "").strip()) >= 40)
+    nums = numeric_cells_early(rows, limit=24)
+    # Long prose cells + any author/contact signal → dual-column cover layout
     if long_cells >= 3 and signals >= 1:
         return True
+    if long_cells >= 1 and signals >= 2:
+        return True
+    # Certificate / SAC id + analyst role is never a data table
+    if signals >= 2 and re.search(
+        r"证书编号|SAC\s*职业|SAC\s*执业|\bS\d{10,}\b|执业证书|职业证书",
+        blob,
+        re.I,
+    ):
+        if re.search(r"分析师|研究助理|联系人|研究员|Email|邮箱|电话|Tel|联系信息", blob, re.I):
+            return True
+    # 联系信息 / 投资要点 dual cover without numerics
+    if re.search(r"联系信息|联系人", blob) and re.search(r"投资要点|相关报告|分析师", blob):
+        if nums < 3:
+            return True
+
+    width = max((len(r) for r in rows), default=0)
     # 2-col layout: short contact cell | long paragraph cell (common on page 1)
-    if rows and len(rows[0]) == 2:
-        left_long = sum(1 for r in rows if len(r) > 0 and len(r[0]) >= 50)
-        right_long = sum(1 for r in rows if len(r) > 1 and len(r[1]) >= 50)
+    if width == 2:
+        left_long = sum(1 for r in rows if len(r) > 0 and len((r[0] or "").strip()) >= 50)
+        right_long = sum(1 for r in rows if len(r) > 1 and len((r[1] or "").strip()) >= 50)
         if (left_long >= 1 or right_long >= 1) and signals >= 1 and long_cells >= 1:
             return True
-        if left_long + right_long >= 2 and numeric_cells_early(rows[1:] if len(rows) > 1 else rows) < 2:
+        if left_long + right_long >= 2 and nums < 2:
             return True
+    # 3–6 col dual layouts: contact/author cols mixed with long prose (开源/国泰君安 covers)
+    if 3 <= width <= 6 and signals >= 2 and long_cells >= 1:
+        if nums < 3:
+            return True
+    # Dual-col cover: long prose + 风险提示/相关报告 and almost no numeric cells
+    if long_cells >= 2 and nums < 2 and re.search(r"风险提示|相关报告|相关研究|投资要点", blob):
+        return True
+
     return signals >= 3
 
 
@@ -251,9 +320,11 @@ def score_table(gfm: str) -> float:
             return 0.0
     # Entire "table" is only broker stamps / HF lines
     flat = " ".join(c for r in ([header_row] + data_rows) for c in r)
-    if len(flat) < 120 and re.search(
-        r"证券研究报告|金融工程研究|固收研究|免责声明", flat
-    ) and numeric_cells_early(data_rows) < 2:
+    if (
+        len(flat) < 120
+        and re.search(r"证券研究报告|金融工程研究|固收研究|免责声明", flat)
+        and numeric_cells_early(data_rows) < 2
+    ):
         return 0.0
 
     if total_cells == 0:
@@ -502,13 +573,17 @@ def prefer_challenger_table(
     """
     s_inc = score_table(incumbent_gfm)
     s_ch = score_table(challenger_gfm)
+    r_inc = table_richness(incumbent_gfm)
+    r_ch = table_richness(challenger_gfm)
+    # Occupancy gate: empty OCR/structure tables must not replace a denser
+    # text-layer grid even if they score a hair higher.
+    if r_inc[3] >= 8 and r_ch[3] < r_inc[3] * 0.65:
+        return False
     if s_ch > s_inc + margin:
         return True
     if s_ch < s_inc - 1e-9:
         return False
     # Near-tie: prefer richer / cleaner table
-    r_inc = table_richness(incumbent_gfm)
-    r_ch = table_richness(challenger_gfm)
     empty_inc = _empty_column_count(_parse_rows(incumbent_gfm))
     empty_ch = _empty_column_count(_parse_rows(challenger_gfm))
     # Higher periods, more rows, more content, fewer empty columns

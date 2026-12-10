@@ -3,7 +3,9 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from finreportparser.exceptions import ConfigError
 
 
 class Config(BaseModel):
@@ -18,8 +20,8 @@ class Config(BaseModel):
     out_dir: str = "./output"
     sidecar: bool = False
     cache_dir: str | None = None
-    model_dir: str = "~/.cache/finreportparser/models"
-    cpu_threads: int = 4
+    model_dir: str = Field(default="~/.cache/finreportparser/models", validate_default=True)
+    cpu_threads: int = Field(default=4, ge=1)
     enable_hpi: bool = False
     # Cap chart VLM calls per page (logos/headers skipped by area filter too)
     max_vlm_images: int = Field(default=3, ge=0, le=20)
@@ -100,7 +102,10 @@ def load_config(path: str | None = None, overrides: dict | None = None) -> Confi
     if profile_name:
         from finreportparser.profiles import resolve_profile
 
-        profile_data = resolve_profile(str(profile_name))
+        try:
+            profile_data = resolve_profile(str(profile_name))
+        except ValueError as e:
+            raise ConfigError(f"Invalid configuration: {e}") from e
 
     if path is not None:
         config_path = Path(path)
@@ -117,23 +122,24 @@ def load_config(path: str | None = None, overrides: dict | None = None) -> Confi
 
         config_path = configs_dir / filename
 
-    if not config_path.exists():
-        from finreportparser.exceptions import ConfigError
+    try:
+        with config_path.open(encoding="utf-8") as f:
+            config_data = yaml.safe_load(f)
+    except FileNotFoundError as e:
+        raise ConfigError(f"Config file not found: {config_path}") from e
+    except (OSError, UnicodeError, yaml.YAMLError) as e:
+        raise ConfigError(f"Unable to read configuration {config_path}: {e}") from e
 
-        raise ConfigError(f"Config file not found: {config_path}") from FileNotFoundError(
-            f"Config file not found: {config_path}"
-        )
-
-    with open(config_path, encoding="utf-8") as f:
-        config_data = yaml.safe_load(f) or {}
+    if config_data is None:
+        config_data = {}
+    if not isinstance(config_data, dict):
+        raise ConfigError(f"Invalid configuration: expected a YAML mapping in {config_path}")
 
     # Precedence: yaml < profile < explicit overrides
     config_data.update(profile_data)
     config_data.update(overrides)
 
     try:
-        return Config(**config_data)
-    except Exception as e:
-        from finreportparser.exceptions import ConfigError
-
+        return Config.model_validate(config_data)
+    except ValidationError as e:
         raise ConfigError(f"Invalid configuration: {e}") from e

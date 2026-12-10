@@ -103,6 +103,36 @@ def test_merge_prefers_text_when_both_present_no_needs_ocr():
     assert [b.text for b in result] == ["TEXT"]
 
 
+def test_merge_fail_closed_keeps_substantial_text_when_ocr_thin():
+    from finreportparser.pipeline.reconstruct import SCAN_OCR_MIN_CHARS
+
+    text = _block(BlockType.TEXT, y0=10, x0=0, text="A" * SCAN_OCR_MIN_CHARS)
+    ocr = _block(BlockType.TEXT, y0=10, x0=0, text="xy")
+    result = merge_page_content([text], ocr_blocks=[ocr], needs_ocr=True)
+    texts = [b.text for b in result]
+    assert "A" * SCAN_OCR_MIN_CHARS in texts
+    assert "xy" not in texts  # too short to supplement
+
+
+def test_merge_ocr_keeps_unique_text_tokens_for_present():
+    text = _block(
+        BlockType.TEXT,
+        y0=200,
+        x0=0,
+        text="UniquePresentTokenABCDEF token that OCR missed entirely",
+    )
+    ocr = _block(
+        BlockType.TEXT,
+        y0=10,
+        x0=0,
+        text="Scanned body recovered by OCR with plenty of characters in this line.",
+    )
+    result = merge_page_content([text], ocr_blocks=[ocr], needs_ocr=True)
+    blob = " ".join(b.text or "" for b in result)
+    assert "Scanned body recovered" in blob
+    assert "UniquePresentTokenABCDEF" in blob
+
+
 def test_merge_prefers_ocr_when_needs_ocr_true():
     text = _block(BlockType.TEXT, y0=10, x0=0, text="TEXT")
     ocr = _block(BlockType.TEXT, y0=10, x0=0, text="OCR")

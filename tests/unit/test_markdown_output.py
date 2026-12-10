@@ -46,12 +46,7 @@ def test_render_table_no_exact_dup_percents_after_sanitize():
     from finreportparser.fusion.table_repair import dualize_decimal_cells
     from finreportparser.output import write_document
 
-    gfm = (
-        "| name | ret |\n"
-        "| --- | --- |\n"
-        "| 宁波东力 | 6.50% |\n"
-        "| other | 0.32% |\n"
-    )
+    gfm = "| name | ret |\n| --- | --- |\n| 宁波东力 | 6.50% |\n| other | 0.32% |\n"
     doc = _doc([PageBlock(type=BlockType.TABLE, text=gfm)])
     md = render_markdown(doc)
     # Must not contain exact-duplicate percent tokens in any cell
@@ -77,11 +72,7 @@ def test_render_table_collapses_preexisting_exact_dup_percents():
     """Text-layer exact dups collapse on the real render path."""
     import re
 
-    gfm = (
-        "| name | ret |\n"
-        "| --- | --- |\n"
-        "| x | 0.32% 0.32% |\n"
-    )
+    gfm = "| name | ret |\n| --- | --- |\n| x | 0.32% 0.32% |\n"
     md = render_markdown(_doc([PageBlock(type=BlockType.TABLE, text=gfm)]))
     assert "0.32%" in md
     assert not re.search(r"(0\.32%)\s+\1", md), md
@@ -154,3 +145,17 @@ def test_render_toc():
     )
     assert "目录" in md
     assert "第一章" in md
+
+
+def test_wrap_math_spans_does_not_reorder_prose_tokens():
+    from finreportparser.fusion.math_unicode import wrap_math_spans
+
+    src = "First sentence remains first.\nSecond sentence remains second."
+    out = wrap_math_spans(src)
+    assert out.index("First") < out.index("Second")
+    assert "First sentence remains first." in out
+    assert "Second sentence remains second." in out
+    # Prose ending with a hyphen must not glue onto the next paragraph.
+    glued = wrap_math_spans("risk-\nparity strategy in FOF")
+    assert "parity" in glued
+    assert glued.index("risk") < glued.index("parity")

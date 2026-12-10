@@ -5,9 +5,11 @@ Usage:
         --candidates finreportparser:./candidates/frp,marker:./candidates/marker,pymupdf:./candidates/pymupdf \
         --out docs/bench/competitor_comparison.md
 """
+
 import argparse
 import sys
 from pathlib import Path
+
 
 def main():
     parser = argparse.ArgumentParser(description="Compare multiple benchmark results")
@@ -31,13 +33,19 @@ def main():
     out_file = Path(args.out)
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
-    md = ["# Competitor Benchmark Comparison", "", "| Tool | overall | tables | multi-column | present_tests |", "| --- | --- | --- | --- | --- |"]
+    md = [
+        "# Competitor Benchmark Comparison",
+        "",
+        "| Tool | overall | tables | multi-column | present_tests |",
+        "| --- | --- | --- | --- | --- |",
+    ]
 
     # In a real scenario, this would load the score.json for each candidate and populate the table.
     for name, info in results.items():
         score_file = info["score_file"]
         if score_file.exists():
             import json
+
             try:
                 data = json.loads(score_file.read_text())
                 overall = data.get("overall", "N/A")
@@ -52,6 +60,7 @@ def main():
 
     out_file.write_text("\n".join(md) + "\n")
     print(f"Comparison report written to {out_file}")
+
 
 if __name__ == "__main__":
     main()

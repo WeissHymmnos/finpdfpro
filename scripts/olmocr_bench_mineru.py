@@ -6,10 +6,12 @@ Usage:
         --pdf-list $BENCH_DIR/pdf_list.txt \
         --out $BENCH_DIR/candidates/mineru
 """
+
 import argparse
 import subprocess
 import sys
 from pathlib import Path
+
 
 def main():
     parser = argparse.ArgumentParser(description="Run MinerU on olmOCR-bench")
@@ -34,25 +36,20 @@ def main():
     for idx, pdf_rel in enumerate(pdfs):
         pdf_path = pdfs_root / pdf_rel
         if not pdf_path.exists():
-            print(f"[{idx+1}/{len(pdfs)}] Warning: PDF {pdf_path} not found. Skipping.", file=sys.stderr)
+            print(f"[{idx + 1}/{len(pdfs)}] Warning: PDF {pdf_path} not found. Skipping.", file=sys.stderr)
             continue
 
-        print(f"[{idx+1}/{len(pdfs)}] Processing {pdf_rel} ...")
+        print(f"[{idx + 1}/{len(pdfs)}] Processing {pdf_rel} ...")
 
         # magic-pdf is the CLI for MinerU
-        cmd = [
-            "magic-pdf",
-            "pdf-command",
-            "--pdf", str(pdf_path),
-            "--inside_model", "true",
-            "--output", str(out_dir)
-        ]
+        cmd = ["magic-pdf", "pdf-command", "--pdf", str(pdf_path), "--inside_model", "true", "--output", str(out_dir)]
 
         try:
             subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             print(f"  -> Success")
         except subprocess.CalledProcessError as e:
             print(f"  -> Failed: {e}", file=sys.stderr)
+
 
 if __name__ == "__main__":
     main()

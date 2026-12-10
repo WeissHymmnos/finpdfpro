@@ -99,9 +99,7 @@ class Pix2TextRecognizer:
             if "failed to initialize" in msg or "unavailable (cached)" in msg or "timeout" in msg.lower():
                 self._worker_disabled = True
                 self._disabled_reason = msg
-                logger.warning(
-                    "Pix2Text worker unavailable, using inline CPU only: %s", e
-                )
+                logger.warning("Pix2Text worker unavailable, using inline CPU only: %s", e)
             else:
                 logger.warning("Pix2Text worker call failed: %s", e)
         return None
@@ -117,9 +115,7 @@ class Pix2TextRecognizer:
     def recognize_mixed(self, image_bytes: bytes) -> str | None:
         return None
 
-    def recognize_page_markdown(
-        self, image_path: str, out_dir: str = "/tmp/p2t_out"
-    ) -> str | None:
+    def recognize_page_markdown(self, image_path: str, out_dir: str = "/tmp/p2t_out") -> str | None:
         try:
             from finreportparser.ocr.pix2text_worker import Pix2TextClient
 
@@ -145,12 +141,7 @@ class SmolVlmFormulaRecognizer:
         )
         res = self._provider._generate(image_bytes, prompt, max_new_tokens=256)
         if res:
-            res = (
-                res.replace("```latex", "")
-                .replace("```math", "")
-                .replace("```", "")
-                .strip()
-            )
+            res = res.replace("```latex", "").replace("```math", "").replace("```", "").strip()
             return FormulaMeta(latex=res, source="smolvlm", confidence=1.0)
         return None
 

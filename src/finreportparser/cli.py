@@ -42,13 +42,13 @@ def parse(
         "--out",
         help="Output directory (default: ./output or config out_dir).",
     ),
-    sidecar: bool = typer.Option(
-        False,
+    sidecar: bool | None = typer.Option(
+        None,
         "--sidecar/--no-sidecar",
         help="Write sidecar .md next to the PDF.",
     ),
-    resume: bool = typer.Option(
-        True,
+    resume: bool | None = typer.Option(
+        None,
         "--resume/--no-resume",
         help="Resume from cache if available.",
     ),
@@ -86,7 +86,7 @@ def parse(
     image_max_edge: int | None = typer.Option(
         None,
         "--image-max-edge",
-        help="Maximum edge length for rendered page images (512–1024).",
+        help="Maximum edge length for rendered page images (512–2048).",
     ),
     strip_headers_footers: bool | None = typer.Option(
         None,
@@ -127,9 +127,10 @@ def parse(
         overrides["mode"] = mode
     if out is not None:
         overrides["out_dir"] = out
-    if sidecar:
-        overrides["sidecar"] = True
-    overrides["resume"] = resume
+    if sidecar is not None:
+        overrides["sidecar"] = sidecar
+    if resume is not None:
+        overrides["resume"] = resume
     if workers is not None:
         overrides["workers"] = workers
     if ocr_backend is not None:
@@ -165,7 +166,7 @@ def parse(
             pdf_path,
             config,
             out_dir=out,
-            resume=resume,
+            resume=config.resume,
         )
     except EncryptedPdfError as e:
         typer.echo(f"Error: encrypted PDF — {e}", err=True)
@@ -189,9 +190,11 @@ def parse(
 @app.command()
 def batch(
     directory: str = typer.Argument(..., help="Directory containing PDF files."),
-    mode: str = typer.Option("balanced", "--mode", help="Quality mode."),
+    mode: str | None = typer.Option(None, "--mode", help="Quality mode (overrides profile mode)."),
+    profile: str | None = typer.Option(None, "--profile", help="Preset: auto | lite | balanced | quality | cloud."),
+    workers: int | None = typer.Option(None, "--workers", help="Number of worker processes (default: config value)."),
     out: str | None = typer.Option(None, "--out", help="Output directory."),
-    resume: bool = typer.Option(True, "--resume/--no-resume", help="Resume from cache."),
+    resume: bool | None = typer.Option(None, "--resume/--no-resume", help="Resume from cache (default: config value)."),
     strip_headers_footers: bool | None = typer.Option(
         None,
         "--strip-headers-footers/--no-strip-headers-footers",
@@ -210,7 +213,15 @@ def batch(
     from finreportparser.batch.runner import run_batch
     from finreportparser.config import load_config
 
-    overrides: dict = {"mode": mode, "resume": resume}
+    overrides: dict = {}
+    if mode is not None:
+        overrides["mode"] = mode
+    if profile is not None:
+        overrides["profile"] = profile
+    if workers is not None:
+        overrides["workers"] = workers
+    if resume is not None:
+        overrides["resume"] = resume
     if out is not None:
         overrides["out_dir"] = out
     if strip_headers_footers is not None:
@@ -222,7 +233,11 @@ def batch(
         typer.echo(f"Error: invalid configuration: {e}", err=True)
         raise typer.Exit(code=1) from None
 
-    success, failed = run_batch(dir_path, config, out_dir=out, resume=resume)
+    try:
+        success, failed = run_batch(dir_path, config, out_dir=out, resume=config.resume)
+    except Exception as e:
+        typer.echo(f"Error: batch processing failed: {e}", err=True)
+        raise typer.Exit(code=1) from None
 
     typer.echo(f"\nDone: {success} ok, {failed} failed")
     raise typer.Exit(code=0 if failed == 0 else 1)

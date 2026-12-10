@@ -82,9 +82,7 @@ def render_markdown(
                 # then dualize LAST. Ordering matters: apply_ocr_phrase_fixes would
                 # turn ``6.50% 6,50%`` into exact dups ``6.50% 6.50%`` if dualize ran
                 # before sanitize. dualize also collapses any remaining exact dups.
-                sanitized = sanitize_document_text(
-                    repaired.gfm, strip_headers_footers=strip_headers_footers
-                )
+                sanitized = sanitize_document_text(repaired.gfm, strip_headers_footers=strip_headers_footers)
                 if sanitized:
                     table_md = dualize_decimal_cells(sanitized)
                     parts.append(table_md)

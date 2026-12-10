@@ -168,8 +168,8 @@ def parse_one(
 ) -> dict[str, Any]:
     """Parse one PDF with one profile; never raises."""
     from finreportparser.config import load_config
-    from finreportparser.pipeline.orchestrator import parse_pdf
     from finreportparser.output import write_document
+    from finreportparser.pipeline.orchestrator import parse_pdf
 
     result: dict[str, Any] = {
         "path": str(pdf_path),
@@ -253,7 +253,7 @@ def parse_one(
 
 
 def run_key(r: dict[str, Any]) -> str:
-    return f"{r.get('path','')}|{r.get('profile','')}"
+    return f"{r.get('path', '')}|{r.get('profile', '')}"
 
 
 def parse_one_with_timeout(

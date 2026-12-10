@@ -38,6 +38,27 @@ def test_columns_left_then_right():
     assert ordered[0].metadata and ordered[0].metadata.get("reading_order") == 0
 
 
+def test_short_formula_is_not_full_width_banner():
+    """Wide-bbox formula fragments must stay in the left column, not split it."""
+    title = _b("Title full", 20, 10, x1=580, y1=30)
+    l1 = _b("L1", 40, 80, x1=200)
+    l2 = _b("L2", 40, 120, x1=200)
+    r1 = _b("R1", 360, 80, x1=520)
+    r2 = _b("R2", 360, 120, x1=520)
+    formula = PageBlock(
+        type=BlockType.FORMULA,
+        text=r"w_i = 1/\sigma_i",
+        bbox=BBox(x0=20, y0=100, x1=400, y1=112),
+    )
+    ordered = sort_blocks_reading_order(
+        [r2, formula, l2, r1, l1, title],
+        mode="columns",
+        page_width=600,
+    )
+    texts = [b.text for b in ordered]
+    assert texts == ["Title full", "L1", r"w_i = 1/\sigma_i", "L2", "R1", "R2"]
+
+
 def test_reading_order_indices_assigned():
     blocks = [_b("A", 10, 10), _b("B", 10, 50)]
     ordered = sort_blocks_reading_order(blocks, mode="simple")

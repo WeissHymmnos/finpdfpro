@@ -93,19 +93,22 @@ def auto_detect_device() -> str:
     """Detect best available compute device."""
     try:
         import torch
+
         if torch.cuda.is_available():
             return "cuda"
         if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
             return "mps"
-    except ImportError:
+    except (ImportError, OSError, RuntimeError):
         pass
     try:
         import paddle
-        if paddle.device.is_compiled_with_cuda():
+
+        if paddle.device.is_compiled_with_cuda() and paddle.device.cuda.device_count() > 0:
             return "paddle_gpu"
-    except (ImportError, Exception):
+    except (ImportError, OSError, RuntimeError):
         pass
     return "cpu"
+
 
 def auto_resolve_profile() -> str:
     """Choose profile based on detected hardware."""
@@ -115,6 +118,7 @@ def auto_resolve_profile() -> str:
     if device == "mps":
         return "balanced"
     return "lite"
+
 
 def resolve_profile(name: str | None) -> dict[str, Any]:
     if not name or name == "auto":

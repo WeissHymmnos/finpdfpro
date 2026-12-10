@@ -1,7 +1,10 @@
 """Profile presets and load_config wiring."""
 
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
 from finreportparser.config import load_config
-from finreportparser.profiles import PROFILES, resolve_profile
+from finreportparser.profiles import PROFILES, auto_detect_device, resolve_profile
 
 
 def test_resolve_profile_names() -> None:
@@ -39,3 +42,17 @@ def test_cli_override_beats_profile() -> None:
 
 def test_all_profiles_defined() -> None:
     assert set(PROFILES) == {"lite", "balanced", "quality", "cloud"}
+
+
+def test_broken_optional_torch_installation_falls_back_to_cpu() -> None:
+    torch = SimpleNamespace(cuda=SimpleNamespace(is_available=Mock(side_effect=RuntimeError("driver unavailable"))))
+    with patch.dict("sys.modules", {"torch": torch, "paddle": None}):
+        assert auto_detect_device() == "cpu"
+
+
+def test_cuda_build_without_gpu_does_not_enable_gpu_profile() -> None:
+    paddle = SimpleNamespace(
+        device=SimpleNamespace(is_compiled_with_cuda=lambda: True, cuda=SimpleNamespace(device_count=lambda: 0))
+    )
+    with patch.dict("sys.modules", {"torch": None, "paddle": paddle}):
+        assert auto_detect_device() == "cpu"

@@ -9,7 +9,6 @@ import pytest
 from finreportparser.config import load_config
 from finreportparser.pipeline.orchestrator import parse_pdf
 
-
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "sample_digital.pdf"
 
 

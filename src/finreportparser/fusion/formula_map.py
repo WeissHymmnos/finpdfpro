@@ -191,7 +191,8 @@ def worth_l3_recognition(formula_text: str, eq_number: str | None) -> bool:
         return True
 
     # Academic math support
-    if re.search(r"\\[a-zA-Z]+", formula_text) or sum(1 for c in formula_text if c in "π√∫∑∴∂∇∞∝∠≈≡≤≥∈∉⊆⊂∪∩×÷±°αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ") > 0:
+    math_chars = "π√∫∑∴∂∇∞∝∠≈≡≤≥∈∉⊆⊂∪∩×÷±°αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
+    if re.search(r"\\[a-zA-Z]+", formula_text) or sum(1 for c in formula_text if c in math_chars) > 0:
         return True
 
     # Very short dense math lines

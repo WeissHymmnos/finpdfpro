@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -62,6 +63,16 @@ class TestCanonicalModeFlags:
         f1 = canonical_mode_flags("fast", "paddle", "none", 512, z="1", a="2")
         f2 = canonical_mode_flags("fast", "paddle", "none", 512, a="2", z="1")
         assert f1 == f2
+
+    def test_delimiters_cannot_collide_with_separate_options(self):
+        f1 = canonical_mode_flags("fast", "paddle", "none", 512, a="x|b=y")
+        f2 = canonical_mode_flags("fast", "paddle", "none", 512, a="x", b="y")
+        assert f1 != f2
+
+    def test_option_types_are_distinct(self):
+        f1 = canonical_mode_flags("fast", "paddle", "none", 512, allow_ocr=False)
+        f2 = canonical_mode_flags("fast", "paddle", "none", 512, allow_ocr="False")
+        assert f1 != f2
 
 
 class TestPageCacheKey:
@@ -156,3 +167,37 @@ class TestPageCacheStore:
         results = store.load_all_page_results()
         assert len(results) == 1
         assert results[0].page_num == 1
+
+    @pytest.mark.parametrize("content", [b"not json", b"[]", b"null", b'{"page_num":1,"blocks":null}', b"\xff"])
+    def test_invalid_entries_are_cache_misses(self, store: PageCacheStore, content: bytes):
+        (store.cache_dir / "bad.json").write_bytes(content)
+        assert not store.is_cached("bad")
+        assert not store.is_cached(1)
+        assert store.read_page("bad") is None
+        assert store.read_page(1) is None
+        assert store.list_cached_pages() == []
+        assert store.load_all_page_results() == []
+
+    def test_load_only_requested_keys(self, store: PageCacheStore):
+        store.write_page(PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TEXT, text="old")]), "old")
+        store.write_page(PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TEXT, text="new")]), "new")
+        store.write_page(PageResult(page_num=2), "other-page")
+        results = store.load_all_page_results(keys=["missing", "new"])
+        assert len(results) == 1
+        assert results[0].blocks[0].text == "new"
+        assert store.load_all_page_results(keys=[]) == []
+
+    def test_failed_write_preserves_previous_entry(self, store: PageCacheStore):
+        store.write_page(PageResult(page_num=1), "same-key")
+        with patch("finreportparser.batch.cache.os.fsync", side_effect=OSError("disk failure")):
+            with pytest.raises(OSError, match="disk failure"):
+                store.write_page(PageResult(page_num=2), "same-key")
+        result = store.read_page("same-key")
+        assert result is not None
+        assert result.page_num == 1
+        assert [p.name for p in store.cache_dir.iterdir()] == ["same-key.json"]
+
+    @pytest.mark.parametrize("key", ["", "../escape", "/tmp/escape", "..\\escape"])
+    def test_keys_cannot_escape_cache_directory(self, store: PageCacheStore, key: str):
+        with pytest.raises(ValueError, match="Cache key"):
+            store.write_page(PageResult(page_num=1), key)

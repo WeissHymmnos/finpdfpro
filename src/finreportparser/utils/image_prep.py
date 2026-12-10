@@ -1,13 +1,16 @@
 import io
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps
 
 from finreportparser.types import BBox
 
+# Scan / tiny-text OCR needs more than 768px; still cap RAM on CPU laptops.
+_OCR_EDGE_CAP = 1600
+
 
 def resize_pil(image_input: Image.Image | str | Path | bytes, max_edge: int = 768) -> Image.Image:
-    clamped_max_edge = max(512, min(768, max_edge))
+    clamped_max_edge = max(512, min(_OCR_EDGE_CAP, max_edge))
 
     if isinstance(image_input, (str, Path)):
         img: Image.Image = Image.open(image_input)
@@ -36,6 +39,28 @@ def resize_image_bytes(
     image_input: Image.Image | str | Path | bytes, max_edge: int = 768, format: str = "JPEG"
 ) -> bytes:
     img = resize_pil(image_input, max_edge)
+    out_io = io.BytesIO()
+    img.save(out_io, format=format)
+    return out_io.getvalue()
+
+
+def prepare_scan_pil(img: Image.Image) -> Image.Image:
+    """Boost faded / low-contrast scans for OCR. CPU-only, no models."""
+    if img.mode != "RGB":
+        img = img.convert("RGB")
+    img = ImageOps.autocontrast(img, cutoff=1)
+    return img.filter(ImageFilter.UnsharpMask(radius=1.2, percent=140, threshold=2))
+
+
+def prepare_scan_bytes(
+    image_input: Image.Image | str | Path | bytes,
+    *,
+    max_edge: int = 1280,
+    format: str = "PNG",
+) -> bytes:
+    """Resize (allowing scan-scale edges) then contrast-boost for OCR."""
+    img = resize_pil(image_input, max_edge=max_edge)
+    img = prepare_scan_pil(img)
     out_io = io.BytesIO()
     img.save(out_io, format=format)
     return out_io.getvalue()

@@ -71,6 +71,37 @@ def test_route_text_rich_balanced():
     assert decision.page_class == PageClass.TEXT_RICH
 
 
+class _Region:
+    def __init__(self, label: str, confidence: float = 0.9):
+        self.label = label
+        self.confidence = confidence
+        self.bbox = (0.0, 0.0, 10.0, 10.0)
+
+
+def test_classify_table_caption_beats_figure_layout():
+    page = PageResult(
+        page_num=1,
+        blocks=[PageBlock(type=BlockType.TEXT, text="表 3 主要财务指标 wireless grid")],
+        needs_ocr=False,
+    )
+    images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=400, y1=300))]
+    regions = [_Region("figure", 0.95)]
+    assert classify_page(page, images, layout_regions=regions) == PageClass.TABLE_CANDIDATE
+
+
+def test_route_scanned_table_caption_runs_structure_balanced():
+    page = PageResult(
+        page_num=1,
+        blocks=[PageBlock(type=BlockType.TEXT, text="Table 2 old scan grid")],
+        needs_ocr=True,
+    )
+    images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=100, y1=100))]
+    decision = route_page(page, QualityMode.BALANCED, images)
+    assert decision.page_class == PageClass.SCANNED
+    assert decision.run_ocr is True
+    assert decision.run_structure is True
+
+
 def test_route_table_candidate_balanced():
     table_text = "Header 1 | Header 2 | Header 3\n---|---|---\n1 | 2 | 3\n4 | 5 | 6\n7 | 8 | 9\n10 | 11 | 12"
     page = PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TEXT, text=table_text)])

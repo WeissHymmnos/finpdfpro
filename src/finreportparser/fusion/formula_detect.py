@@ -14,9 +14,9 @@ def l0_regex_formulas(text: str) -> list[FormulaSpan]:
     Handles: YoY%, CAGR, simple fractions, common financial formulas.
     """
     patterns = [
-        r'(?:YoY|QoQ|CAGR)\s*[=:]\s*[-+]?\d+\.?\d*%',  # YoY = 15.3%
-        r'[-+]?\d+\.?\d*\s*[×x/÷]\s*[-+]?\d+\.?\d*',    # 3.5 × 1.2
-        r'∑|∫|√|∏|∞|≤|≥|≠|±|∈|∉|⊂|⊃|∪|∩',              # math symbols
+        r"(?:YoY|QoQ|CAGR)\s*[=:]\s*[-+]?\d+\.?\d*%",  # YoY = 15.3%
+        r"[-+]?\d+\.?\d*\s*[×x/÷]\s*[-+]?\d+\.?\d*",  # 3.5 × 1.2
+        r"∑|∫|√|∏|∞|≤|≥|≠|±|∈|∉|⊂|⊃|∪|∩",  # math symbols
     ]
     spans = []
     lines = text.split("\n")
@@ -71,7 +71,14 @@ def is_formula_line(line: str) -> bool:
         score -= 10
 
     # 5.5 Penalize English prose heavily (so text lines with inline math don't become block formulas)
-    prose_words = len(re.findall(r"\b(the|and|for|that|this|with|from|have|has|are|was|were|all|any|each|every|such|let|then|when|where|which|while|proof|theorem|lemma|corollary|proposition|definition|remark|example|section|figure|table|equation|find|show|shows|shown|given|gives|follows|note|also|thus|hence|therefore|since|because|implies|we|is|in|it|an|or|of|to|be|by|on|at|as|if|so|set|unit|vector|vectors|matrix|matrices|space|function|value|values|number|numbers|sequence|sequences)\b", line, re.IGNORECASE))
+    prose_pattern = (
+        r"\b(the|and|for|that|this|with|from|have|has|are|was|were|all|any|each|every|such|let|then|when|where|"
+        r"which|while|proof|theorem|lemma|corollary|proposition|definition|remark|example|section|figure|table|"
+        r"equation|find|show|shows|shown|given|gives|follows|note|also|thus|hence|therefore|since|because|implies|"
+        r"we|is|in|it|an|or|of|to|be|by|on|at|as|if|so|set|unit|vector|vectors|matrix|matrices|space|function|value|"
+        r"values|number|numbers|sequence|sequences)\b"
+    )
+    prose_words = len(re.findall(prose_pattern, line, re.IGNORECASE))
     if prose_words >= 2:
         score -= prose_words * 5
 
@@ -118,12 +125,12 @@ def find_formula_lines(text: str) -> list[FormulaSpan]:
         if len(lines[i].strip()) > 10:
             i += 1
             continue
-            
+
         # Look for a run of short lines
         j = i
         while j < len(lines) and len(lines[j].strip()) <= 15:
             j += 1
-            
+
         run_len = j - i
         if run_len >= 4:
             run_text = "".join(lines[i:j])
@@ -131,7 +138,7 @@ def find_formula_lines(text: str) -> list[FormulaSpan]:
             operators_count = len(re.findall(r"[=+\-*/<>\(\)\[\]_^{|}~\\\\−±×÷≤≥∈∉⊆⊂∪∩≈≡⟨⟩∥]", run_text))
             latin_count = len(re.findall(r"[a-zA-Zα-ωΑ-Ω]", run_text))
             num_count = sum(1 for c in run_text if c.isdigit())
-            
+
             # If it's mostly math characters and has at least some operators or letters, it's a scattered formula
             if cjk_count == 0 and (operators_count > 0 or latin_count > 0):
                 math_chars = operators_count + latin_count + num_count
@@ -178,14 +185,14 @@ def find_formula_lines(text: str) -> list[FormulaSpan]:
             gap = next_span.start_idx - curr.end_idx - 1
             if gap <= 2:
                 # Check if the gap lines are short and not heavy prose
-                gap_lines = lines[curr.end_idx + 1:next_span.start_idx]
+                gap_lines = lines[curr.end_idx + 1 : next_span.start_idx]
                 gap_ok = True
                 for gl in gap_lines:
                     if len(gl.strip()) > 30 or len(gl.split()) >= 4:
                         gap_ok = False
                         break
                 if gap_ok:
-                    new_lines = lines[curr.start_idx:next_span.end_idx + 1]
+                    new_lines = lines[curr.start_idx : next_span.end_idx + 1]
                     curr = FormulaSpan(curr.start_idx, next_span.end_idx, new_lines)
                 else:
                     merged.append(curr)

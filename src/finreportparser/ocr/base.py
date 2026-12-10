@@ -10,6 +10,7 @@ class OcrLine:
     text: str
     confidence: float
     bbox: list[list[float]] | None = None
+    type: str = "text"
 
 
 class OcrEngine(Protocol):

@@ -95,7 +95,6 @@ class TableExtract(BaseModel):
 class PageBlock(BaseModel):
     type: BlockType
     bbox: BBox | None = None
-    type: str = "text"
     text: str | None = None
     confidence: float | None = None
     metadata: dict[str, Any] | None = None
@@ -138,7 +137,7 @@ class MermaidBlock(BaseModel):
 
 class FormulaMeta(BaseModel):
     latex: str
-    source: Literal["l1", "pix2text", "paddle_formula", "unknown"]
+    source: Literal["l1", "pix2text", "paddle_formula", "smolvlm", "unknown"]
     display: bool = True
     confidence: float | None = None
     eq_number: str | None = None

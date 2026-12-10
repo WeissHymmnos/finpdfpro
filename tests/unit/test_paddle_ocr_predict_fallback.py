@@ -7,7 +7,7 @@ when the engine lacked a working ``predict`` path.
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from finreportparser.ocr.paddle_ocr import PaddleOcrEngine, _parse_ocr_result
 
