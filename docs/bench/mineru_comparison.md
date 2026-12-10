@@ -30,25 +30,35 @@ Annual reports: 平安银行 / 万科A / 比亚迪 / 贵州茅台 / 中国平安
 
 | Engine | Text recall | Metrics | Per-page table structure | Cross-page merge | Table composite | Wall time |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **FinReportParser lite** | **1.000** | **24/24** | **1.000** | **2/2** | **1.000** | **0.263 s** |
-| MinerU flash | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 6.907 s |
-| MinerU standard | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 9.800 s |
+| **FinReportParser lite** | **1.000** | **24/24** | **1.000** | **2/2** | **1.000** | **0.363 s** |
+| MinerU flash | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 8.448 s |
+| MinerU standard | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 12.082 s |
 
 ### Annual reports (5 PDFs, first 15 pages, 26 ground-truth metrics)
 
 | Engine | CJK char recall | Text recall | Metrics | Wall time |
 | :--- | ---: | ---: | ---: | ---: |
-| **FinReportParser lite** | **1.000** | 0.9997 | **26/26** | **5.222 s** |
-| MinerU flash | 1.000 | 0.9998 | 26/26 | 14.332 s |
-| MinerU standard | 1.000 | 0.9998 | 26/26 | 35.668 s |
+| **FinReportParser lite** | **1.000** | 0.9997 | **26/26** | **5.750 s** |
+| MinerU flash | 1.000 | 0.9998 | 26/26 | 14.591 s |
+| MinerU standard | 1.000 | 0.9998 | 26/26 | 35.751 s |
 
 The 0.0003 / 0.0001 annual text difference is a handful of alphanumeric tokens (URLs/IDs), not missing CJK content; CJK character recall is 1.000 for all three engines.
+
+### Real-report text/speed subset (20 PDFs, pages 1–10)
+
+Random seed 42, 20 PDFs from the local `KnowledgeBase`; no ground-truth metrics exist for these, so only text completeness and speed are compared.
+
+| Engine | Text recall | Wall time |
+| :--- | ---: | ---: |
+| **FinReportParser lite** | **0.9927** | **16.839 s** |
+| MinerU flash | 0.9864 | 53.424 s |
+| MinerU standard | 0.9550 | 193.050 s |
 
 ## What is actually better
 
 - **Cross-page tables:** FinReportParser stitches `表24/表25`-style continuations and multi-page factor tables; MinerU emits per-page fragments and does not merge. This is the largest table-quality difference (2/2 vs 0/2, composite 1.0 vs 0.5).
 - **Financial values:** large thousands-separated amounts (`465,739,076,702.23`) stay intact; earlier versions split them into columns. All 26 annual metrics and all 24 broker metrics are recovered by both engines in this run.
-- **Speed:** 0.263 s vs 6.9–9.8 s on the broker corpus (≈26–37×) and 5.22 s vs 14.3–35.7 s on 15-page annual reports (≈2.7–6.8×), on the same machine.
+- **Speed:** 0.363 s vs 8.4–12.1 s on the broker corpus (≈23–33×) and 5.75 s vs 14.6–35.8 s on 15-page annual reports (≈2.5–6.2×), on the same machine.
 - **Text/structure parity:** no regression vs MinerU on text recall, metric recall, or per-page table structure.
 
 ## Honest limitations

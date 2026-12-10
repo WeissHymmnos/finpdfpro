@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
 import statistics
 import subprocess
@@ -245,6 +246,7 @@ def evaluate(name: str, pdf: Path, markdown: str, truth: dict, seconds: float, m
     hit, total, missing = metric_recall(markdown, truth.get("metrics", []))
     result.update({"metrics_hit": hit, "metrics_total": total, "metric_missing": missing})
     table_truth = truth.get("tables", [])
+    result["tables_detected"] = len(parse_tables(markdown))
     if table_truth:
         result.update(table_scores(markdown, table_truth, truth.get("cross_page_tables")))
     return result
@@ -260,8 +262,9 @@ def _aggregate(rows: list[dict]) -> dict:
     return {
         "files": len(rows),
         "text_recall_mean": round(statistics.mean(r["text_recall"] for r in rows), 4),
-        "metric_recall": round(metrics_hit / max(1, metrics_total), 4),
-        "metrics": f"{metrics_hit}/{metrics_total}",
+        "metric_recall": round(metrics_hit / metrics_total, 4) if metrics_total else None,
+        "metrics": f"{metrics_hit}/{metrics_total}" if metrics_total else "n/a",
+        "tables_detected_mean": round(statistics.mean(r.get("tables_detected", 0) for r in rows), 2),
         "table_structure_mean": round(statistics.mean(structures), 4) if structures else None,
         "cross_page_merge": f"{sum(cross)}/{len(cross)}" if cross else None,
         "table_composite": (
@@ -282,6 +285,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tiers", default="flash,standard", help="Comma-separated MinerU tiers")
     parser.add_argument("--profile", default="lite", choices=["lite", "balanced", "quality"])
     parser.add_argument("--out", default="docs/bench/mineru_comparison.json")
+    parser.add_argument("--real-dir", default="", help="Optional real-PDF directory for a text/speed sanity subset")
+    parser.add_argument("--real-limit", type=int, default=0)
+    parser.add_argument("--real-pages", default="1-10")
     args = parser.parse_args(argv)
 
     tiers = [tier.strip() for tier in args.tiers.split(",") if tier.strip()]
@@ -302,6 +308,20 @@ def main(argv: list[str] | None = None) -> int:
             pdf = ANNUAL_DIR / item["filename"]
             if pdf.is_file():
                 corpora["annual"].append((pdf, item, ANNUAL_PAGES, ANNUAL_MAX_PAGES))
+
+    if args.real_dir and args.real_limit > 0:
+        real_dir = Path(args.real_dir).expanduser()
+        real_pdfs = [
+            pdf
+            for pdf in sorted(real_dir.rglob("*.pdf"))
+            if pdf.is_file() and not pdf.name.startswith(".") and pdf.stat().st_size > 0
+        ]
+        random.seed(42)
+        picked = random.sample(real_pdfs, min(args.real_limit, len(real_pdfs)))
+        real_max = (
+            int(args.real_pages.split("-")[0]) if "-" not in args.real_pages else int(args.real_pages.split("-")[1])
+        )
+        corpora["real"] = [(pdf, {}, args.real_pages, real_max) for pdf in picked]
 
     report: dict = {"ours_profile": args.profile, "mineru_tiers": tiers, "corpora": {}}
     for corpus_name, items in corpora.items():
