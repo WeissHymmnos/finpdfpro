@@ -163,3 +163,28 @@ def test_repeated_continuation_caption_kept() -> None:
         texts = [b.text for b in page.blocks]
         assert "财务数据预测表（续）" in texts
         assert any("独有正文" in (t or "") for t in texts)
+
+
+def test_short_body_line_in_outer_bottom_band_is_kept() -> None:
+    """A last-paragraph line at ~91% height is body, not a footer."""
+    page = PageResult(
+        page_num=1,
+        height=1000,
+        width=700,
+        blocks=[
+            PageBlock(
+                type=BlockType.TEXT,
+                text="鉴于大多数趋势追踪策略的多资产特性，以及收益动态变化的随机性。",
+                bbox=BBox(x0=50, y0=910, x1=600, y1=925),
+            ),
+            PageBlock(
+                type=BlockType.TEXT,
+                text="敬请阅读末页的重要说明  8",
+                bbox=BBox(x0=50, y0=975, x1=600, y1=990),
+            ),
+        ],
+    )
+    filtered = filter_document_headers_footers([page])[0]
+    texts = [b.text for b in filtered.blocks]
+    assert any("鉴于大多数" in (t or "") for t in texts)
+    assert not any(t and "敬请阅读末页" in t for t in texts)

@@ -19,6 +19,9 @@ from finreportparser.types import BlockType, PageBlock, PageResult
 # Top / bottom margins as fraction of page height
 _TOP_BAND = 0.08
 _BOTTOM_BAND = 0.10
+# Arbitrary short body lines are only dropped within 5% of the bottom edge;
+# the wider band is reserved for disclaimer-like footer text.
+_BOTTOM_BAND_SHORT = 0.05
 
 # Patterns that are almost always headers/footers (CN brokers + EN academic)
 _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
@@ -236,20 +239,25 @@ def is_header_footer_block(
         h = y1 - y0
         in_top = y1 <= page_height * _TOP_BAND or y0 <= page_height * (_TOP_BAND * 0.6)
         in_bottom = y0 >= page_height * (1.0 - _BOTTOM_BAND)
+        in_bottom_short = y0 >= page_height * (1.0 - _BOTTOM_BAND_SHORT)
         short = len(text) <= 60 and "\n" not in text
-        # slightly longer footer disclaimers sit in bottom band
+        # slightly longer footer disclaimers sit in the bottom band
         footerish = len(text) <= 100 and ("免责" in text or "请务必" in text or re.search(r"\d{1,3}$", text))
         if in_top and short and _looks_like_top_stub(text):
             return True
-        if in_bottom and (short or footerish):
+        # Only text within 5% of the edge is treated as a short footer. Body
+        # lines can sit in the outer 10% band (e.g. the last paragraph on a page).
+        if in_bottom_short and short:
+            return True
+        if in_bottom and footerish:
             return True
         # Tiny height strip at edges (still weak for titles — keep stub-like only)
         if (
             h > 0
             and h < page_height * 0.04
-            and (in_top or in_bottom)
+            and (in_top or in_bottom_short)
             and len(text) < 40
-            and (in_bottom or _looks_like_top_stub(text))
+            and (in_bottom_short or _looks_like_top_stub(text))
         ):
             return True
 
