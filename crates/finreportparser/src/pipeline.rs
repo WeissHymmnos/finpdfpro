@@ -5,7 +5,7 @@ use std::path::Path;
 use chrono::Utc;
 
 use crate::error::{Error, Result};
-use crate::extract::{extract_pdf_text, pages_from_text};
+use crate::extract::{extract_pdf_text_pages, pages_from_page_texts};
 use crate::output::{render_json, render_markdown};
 use crate::table_repair::repair_page_tables;
 use crate::types::{DocumentMetadata, DocumentResult};
@@ -19,8 +19,8 @@ pub fn parse_pdf(path: impl AsRef<Path>) -> Result<DocumentResult> {
     let path_str = path
         .to_str()
         .ok_or_else(|| Error::Arg("path is not valid UTF-8".into()))?;
-    let text = extract_pdf_text(path_str)?;
-    let mut pages = pages_from_text(&text);
+    let page_texts = extract_pdf_text_pages(path_str)?;
+    let mut pages = pages_from_page_texts(&page_texts);
     if pages.is_empty() {
         // still emit one empty page so callers see structure
         pages.push(crate::types::PageResult {
@@ -119,6 +119,27 @@ mod tests {
             md.contains("归母净利润") || md.contains("营业收入") || md.contains("亿元"),
             "expected financial keywords from fixture: {md}"
         );
+    }
+
+    #[test]
+    fn parse_multipage_fixture_preserves_pages() {
+        let candidates = [
+            PathBuf::from("tests/fixtures/broker/broker_02.pdf"),
+            PathBuf::from("../../tests/fixtures/broker/broker_02.pdf"),
+            PathBuf::from("../../../tests/fixtures/broker/broker_02.pdf"),
+        ];
+        let pdf = candidates
+            .into_iter()
+            .find(|p| p.is_file())
+            .expect("broker_02 fixture missing");
+        let doc = parse_pdf(&pdf).expect("parse");
+        assert_eq!(doc.pages.len(), 3, "page boundaries must be preserved");
+        assert_eq!(
+            doc.pages.iter().map(|p| p.page_num).collect::<Vec<_>>(),
+            vec![1, 2, 3]
+        );
+        let md = render_markdown(&doc);
+        assert_eq!(md.matches("<!-- page:").count(), 3);
     }
 
     #[test]

@@ -8,6 +8,13 @@ pub fn extract_pdf_text(path: &str) -> Result<String> {
     pdf_extract::extract_text(path).map_err(|e| Error::Pdf(e.to_string()))
 }
 
+/// Extract text page-by-page. Unlike `extract_text`, this preserves page
+/// boundaries even when the extractor does not emit form-feed separators.
+pub fn extract_pdf_text_pages(path: &str) -> Result<Vec<String>> {
+    let pages = pdf_extract::extract_text_by_pages(path).map_err(|e| Error::Pdf(e.to_string()))?;
+    Ok(pages)
+}
+
 /// Split extracted text into pages.
 ///
 /// `pdf-extract` does not always insert page breaks; we try form-feed first, then
@@ -217,6 +224,18 @@ pub fn pages_from_text(full_text: &str) -> Vec<PageResult> {
         .map(|(i, text)| PageResult {
             page_num: (i + 1) as u32,
             blocks: page_text_to_blocks(&text),
+        })
+        .collect()
+}
+
+/// Build page results from already page-split text (preferred path).
+pub fn pages_from_page_texts(page_texts: &[String]) -> Vec<PageResult> {
+    page_texts
+        .iter()
+        .enumerate()
+        .map(|(i, text)| PageResult {
+            page_num: (i + 1) as u32,
+            blocks: page_text_to_blocks(text),
         })
         .collect()
 }
