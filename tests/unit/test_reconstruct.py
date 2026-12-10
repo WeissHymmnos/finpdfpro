@@ -278,3 +278,47 @@ def test_dedupe_overlapping_layouts_with_low_text_overlap():
     kept = dedupe_contained_tables(blocks)
     assert len(kept) == 1
     assert kept[0].text == multi_header
+
+
+def test_stitch_adjacent_row_fragments():
+    """Row-by-row fragments (header 10 cols, data 11) merge into one table."""
+    from finreportparser.pipeline.reconstruct import stitch_adjacent_table_fragments
+
+    base = (
+        "| 区间汇总 | 2013年 | 2014年 | 2015年 | 2016年 | 2017年 | 2018年 | 2019年 | 2020年 | 2021年 |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 年化收益 | 33.6% | 44.9% | 18.4% | 67.8% | 36.3% | 22.4% | 28.3% | 28.0% | 29.9% | 3.5% |"
+    )
+    fragment = (
+        "| 最大回撤 | -5.2% | -3.0% | -3.9% | -5.2% | -2.8% | -1.8% | -3.5% | -1.9% | -4.3% | -1.7% |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 最大回撤 | -5.1% | -2.9% | -3.5% | -5.1% | -3.4% | -2.3% | -3.6% | -2.2% | -4.6% | -1.8% |"
+    )
+    blocks = [
+        PageBlock(type=BlockType.TABLE, text=base, bbox=BBox(x0=130, y0=150, x1=546, y1=170)),
+        PageBlock(type=BlockType.TABLE, text=fragment, bbox=BBox(x0=130, y0=171.7, x1=542, y1=252)),
+    ]
+    kept = stitch_adjacent_table_fragments(blocks)
+    assert len(kept) == 1
+    text = kept[0].text or ""
+    assert "年化收益" in text and "最大回撤" in text
+    assert text.count("最大回撤") == 2
+
+
+def test_stitch_does_not_merge_tables_with_gap_or_bad_header():
+    from finreportparser.pipeline.reconstruct import stitch_adjacent_table_fragments
+
+    t1 = "| A | B |\n| --- | --- |\n| 1 | 2 |"
+    t2 = "| 最大回撤 | -5.2% |\n| --- | --- |\n| 最大回撤 | -5.1% |"
+    far = [
+        PageBlock(type=BlockType.TABLE, text=t1, bbox=BBox(x0=10, y0=10, x1=200, y1=60)),
+        PageBlock(type=BlockType.TABLE, text=t2, bbox=BBox(x0=10, y0=100, x1=200, y1=150)),
+    ]
+    assert len(stitch_adjacent_table_fragments(far)) == 2
+    unrelated = [
+        PageBlock(type=BlockType.TABLE, text=t1, bbox=BBox(x0=10, y0=10, x1=200, y1=60)),
+        PageBlock(
+            type=BlockType.TABLE, text="| X | Y |\n| --- | --- |\n| 3 | 4 |", bbox=BBox(x0=10, y0=61, x1=200, y1=110)
+        ),
+    ]
+    assert len(stitch_adjacent_table_fragments(unrelated)) == 2

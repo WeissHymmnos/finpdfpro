@@ -23,6 +23,7 @@ from finreportparser.pipeline.reconstruct import (
     dedupe_contained_tables,
     merge_page_content,
     reconstruct_document_pages,
+    stitch_adjacent_table_fragments,
 )
 from finreportparser.types import (
     BBox,
@@ -37,6 +38,11 @@ from finreportparser.types import (
 from finreportparser.utils.memory import release_page_resources
 
 logger = logging.getLogger(__name__)
+
+# Safety cap for pathological pages. Table-quality filters already drop chart
+# legends/axes; this only stops runaway extraction, so keep it high enough to
+# preserve every real row on multi-panel factor pages.
+MAX_TABLES_PER_PAGE = 24
 
 
 def ocr_lines_to_blocks(lines: list, *, min_confidence: float = 0.25) -> list[PageBlock]:
@@ -720,13 +726,14 @@ def parse_pdf(
             else:
                 kept.append(block)
         # When a page has many weak tables, keep top-scoring ones (noise control)
+        table_candidates = stitch_adjacent_table_fragments(table_candidates)
         table_candidates = dedupe_contained_tables(table_candidates)
-        if len(table_candidates) > 6:
+        if len(table_candidates) > MAX_TABLES_PER_PAGE:
             table_candidates.sort(
                 key=lambda b: float((b.metadata or {}).get("table_score") or 0.0),
                 reverse=True,
             )
-            table_candidates = table_candidates[:6]
+            table_candidates = table_candidates[:MAX_TABLES_PER_PAGE]
         kept.extend(table_candidates)
         page.blocks = kept
     recognizer = None

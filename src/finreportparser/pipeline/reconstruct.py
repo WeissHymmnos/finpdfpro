@@ -105,6 +105,129 @@ def reconcile_text_with_tables(
     return result
 
 
+_NUMERIC_CELL_RE = re.compile(r"^[-+(]?\d[\d,.]*%?[)]?$")
+_ROW_LABELS = frozenset(
+    {
+        "年化收益",
+        "年化收益率",
+        "最大回撤",
+        "夏普比率",
+        "卡玛比率",
+        "超额收益",
+        "信息比率",
+        "胜率",
+        "月度胜率",
+        "日度胜率",
+        "波动率",
+        "区间汇总",
+        "样本协方差",
+        "因子模型",
+        "压缩估计",
+        "估计量组合",
+    }
+)
+
+
+def _parse_table_rows(text: str) -> list[list[str]]:
+    rows: list[list[str]] = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cells and all(re.fullmatch(r":?-+:?", c or "") for c in cells):
+            continue
+        rows.append(cells)
+    return rows
+
+
+def _rows_to_table_gfm(rows: list[list[str]]) -> str:
+    if not rows:
+        return ""
+    width = max(len(r) for r in rows)
+    norm = [list(r) + [""] * (width - len(r)) for r in rows]
+    lines = ["| " + " | ".join(norm[0]) + " |", "| " + " | ".join(["---"] * width) + " |"]
+    for row in norm[1:]:
+        lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines)
+
+
+def _header_is_data_row(row: list[str]) -> bool:
+    """True when a fragment's first row is really a metric data row."""
+    if not row:
+        return False
+    label = row[0].strip()
+    values = [c.strip() for c in row[1:] if c.strip()]
+    if label not in _ROW_LABELS or not values:
+        return False
+    numeric = sum(1 for value in values if _NUMERIC_CELL_RE.match(value))
+    return numeric >= max(1, len(values) * 0.8)
+
+
+def stitch_adjacent_table_fragments(tables: list[PageBlock]) -> list[PageBlock]:
+    """Merge vertically adjacent table fragments of one physical table.
+
+    Text-layer extraction often splits a factor table into one fragment per
+    row (``区间汇总`` + ``最大回撤`` …), 1–3 pt apart with identical x/width.
+    Stitching keeps every row under one header instead of exporting 20 tiny
+    tables (and hitting the per-page table cap).
+    """
+    if len(tables) < 2:
+        return list(tables)
+    ordered = sorted(tables, key=lambda b: b.bbox.y0 if b.bbox else 0.0)
+    merged: list[PageBlock] = []
+    for block in ordered:
+        if not merged or block.bbox is None or merged[-1].bbox is None:
+            merged.append(block)
+            continue
+        prev = merged[-1]
+        pb, bb = prev.bbox, block.bbox
+        assert pb is not None and bb is not None
+        aligned = abs(pb.x0 - bb.x0) <= 5.0 and abs(pb.x1 - bb.x1) <= 5.0
+        gap = bb.y0 - pb.y1
+        base_rows = _parse_table_rows(prev.text or "")
+        next_rows = _parse_table_rows(block.text or "")
+        if not aligned or not (0.0 <= gap <= 3.0) or not base_rows or not next_rows:
+            merged.append(block)
+            continue
+        width = max(len(r) for r in base_rows)
+        next_width = max(len(r) for r in next_rows)
+        if abs(width - next_width) > 1:
+            merged.append(block)
+            continue
+        width = max(width, next_width)
+        header = list(base_rows[0])
+        next_header = list(next_rows[0])
+        # A collapsed header can be one cell short (e.g. the first period value
+        # was merged with the row label). Insert the missing cell after the label.
+        if len(header) < width:
+            header = [header[0]] + [""] * (width - len(header)) + header[1:]
+        base_data = [list(r) + [""] * (width - len(r)) for r in base_rows[1:]]
+        next_data = [list(r) + [""] * (width - len(r)) for r in next_rows]
+        if [re.sub(r"\s+", "", c) for c in next_header] == [re.sub(r"\s+", "", c) for c in header]:
+            extra_rows = next_data[1:]
+        elif _header_is_data_row(next_header):
+            extra_rows = next_data
+        else:
+            merged.append(block)
+            continue
+        if not extra_rows:
+            merged.append(block)
+            continue
+        combined = [header] + base_data + extra_rows
+        metadata = dict(prev.metadata or {})
+        metadata["stitched_fragments"] = int(metadata.get("stitched_fragments", 1)) + 1
+        prev.text = _rows_to_table_gfm(combined)
+        prev.bbox = BBox(
+            x0=min(pb.x0, bb.x0),
+            y0=min(pb.y0, bb.y0),
+            x1=max(pb.x1, bb.x1),
+            y1=max(pb.y1, bb.y1),
+        )
+        prev.metadata = metadata
+    return merged
+
+
 def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
     """Drop duplicate table extractions of the same page region.
 
