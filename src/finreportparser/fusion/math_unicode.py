@@ -495,7 +495,18 @@ def _convert_segment(seg: str) -> str:
         # run (X1, a_nl, N_G). Single lowercase runs are products (gh) — skip.
         if c.isalpha() and (prev_raw in " (=+*/<>|,;:-" or prev_raw in _STRONG_SIGNALS):
             run, j = _take_run(seg, i + 1)
-            if run and (c + run) not in _NO_SUBSCRIPT and prev_raw not in ")]":
+            after = seg[j] if j < n else " "
+            # Parenthesised / standalone all-caps acronyms (TTM, ROE, ETF, PE)
+            # are labels, not subscripts. Matrix-style (AB) math is rare here.
+            acronym = (
+                len(c + run) >= 2
+                and len(c + run) <= 5
+                and (c + run).isupper()
+                and not any(ch.isdigit() for ch in c + run)
+                and (prev_raw in " (" or j >= n)
+                and (after in " (=:,;)" or j >= n)
+            )
+            if run and (c + run) not in _NO_SUBSCRIPT and prev_raw not in ")]" and not acronym:
                 subscriptable = (
                     any(ch.isdigit() for ch in run)
                     or len(run) >= 2
@@ -524,9 +535,25 @@ def _convert_segment(seg: str) -> str:
     return s
 
 
+def _wrap_math_segment(seg: str) -> str | None:
+    """Convert *seg* to ``$...$`` while keeping trailing punctuation outside."""
+    core = seg.rstrip(".,;:")
+    tail = seg[len(core) :]
+    if not core:
+        return None
+    latex = _convert_segment(core)
+    if not latex:
+        return None
+    return f"${latex}${tail}"
+
+
 def _wrap_line_math(line: str) -> str:
     """Detect math spans in one text line and wrap them in ``$...$``."""
     if not line.strip():
+        return line
+    # CJK prose labels (市盈率=12.3x) are not LaTeX; converting them turns
+    # Chinese characters into bogus subscripts. Leave such lines untouched.
+    if re.search(r"[\u3400-\u9fff\uf900-\ufaff]", line):
         return line
     has_unicode_math = any(c in _STRONG_SIGNALS or c in _GREEK for c in line)
     if not has_unicode_math and "=" not in line:
@@ -536,6 +563,13 @@ def _wrap_line_math(line: str) -> str:
     n = len(tokens)
     math_flags = [_is_math_token(t) for t in tokens]
     prose_flags = [_is_prose_token(t) for t in tokens]
+
+    # Whole-line equation: no prose tokens, at least two math tokens, and an
+    # equals sign. Avoids half-wrapped results like ``$f(x) =$ ax + b``.
+    if "=" in line and sum(math_flags) >= 2 and not any(prose_flags):
+        wrapped = _wrap_math_segment(line)
+        if wrapped:
+            return wrapped
 
     spans: list[tuple[int, int]] = []
     i = 0
@@ -571,9 +605,9 @@ def _wrap_line_math(line: str) -> str:
     cursor = 0
     for a, b in spans:
         out.extend(tokens[cursor:a])
-        latex = _convert_segment(" ".join(tokens[a:b]))
-        if latex:
-            out.append(f"${latex}$")
+        wrapped = _wrap_math_segment(" ".join(tokens[a:b]))
+        if wrapped:
+            out.append(wrapped)
         else:
             out.extend(tokens[a:b])
         cursor = b
@@ -611,7 +645,14 @@ def wrap_math_spans(text: str) -> str:
             joined.append(ln)
             continue
         buf = (buf + " " + st) if buf else st
-        looks_math = any(c in _STRONG_SIGNALS or c in _GREEK for c in buf) or "=" in buf
+        has_cjk = bool(re.search(r"[\u3400-\u9fff\uf900-\ufaff]", buf))
+        looks_math = (
+            any(c in _STRONG_SIGNALS or c in _GREEK for c in buf)
+            or "=" in buf
+            # Variable/equation lines (d(X1, X2) +) have digits but no strong
+            # Unicode signal; join them only when no CJK prose is involved.
+            or (not has_cjk and any(ch.isdigit() for ch in buf) and any(ch.isalpha() for ch in buf))
+        )
         if looks_math and (re.search(r"[=+*/<>≤≥⩽⩾·×→-]$", buf) or re.search(r"[(\[]\s*[PQR]?$", buf)):
             continue
         joined.append(buf)

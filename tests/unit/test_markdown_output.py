@@ -159,3 +159,31 @@ def test_wrap_math_spans_does_not_reorder_prose_tokens():
     glued = wrap_math_spans("risk-\nparity strategy in FOF")
     assert "parity" in glued
     assert glued.index("risk") < glued.index("parity")
+
+
+def test_wrap_math_spans_whole_equation_and_acronyms():
+    """Whole equations are wrapped once; finance acronyms are not subscripts."""
+    from finreportparser.fusion.math_unicode import wrap_math_spans
+
+    # Previously produced a half-wrapped "$f(x) =$ ax + b".
+    assert wrap_math_spans("f(x) = ax + b") == "$f(x) = ax + b$"
+    assert wrap_math_spans("1+1=2") == "$1+1=2$"
+    # Previously turned the TTM acronym into (T_{T_M}).
+    assert wrap_math_spans("PE (TTM) = 12.3x") == "$PE (TTM) = 12.3x$"
+
+
+def test_wrap_math_spans_keeps_cjk_and_punctuation():
+    """CJK labels stay plain text; trailing punctuation stays outside math."""
+    from finreportparser.fusion.math_unicode import wrap_math_spans
+
+    cjk = "市盈率(TTM) = 12.3x"
+    assert wrap_math_spans(cjk) == cjk
+    wrapped = wrap_math_spans("Beta = 1.2, Alpha = 3.4%")
+    assert "$= 1.2$," in wrapped
+
+
+def test_wrap_math_spans_joins_multiline_equation():
+    from finreportparser.fusion.math_unicode import wrap_math_spans
+
+    out = wrap_math_spans("d(X1, X2) +\nd(X2, X1) = 1")
+    assert out == "$d(X_1, X_2) + d(X_2, X_1) = 1$"

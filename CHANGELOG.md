@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Math span wrapping: whole equations get one `$...$` (no more `$f(x) =$ ax + b`), multi-line equations joined before conversion, parenthesised all-caps acronyms (TTM/ROE/ETF) no longer become subscripts, CJK label lines are left untouched, and trailing punctuation stays outside math.
 - Inference server: per-request timeout, 64 MiB IPC frame limit, non-blocking accept loop, serialized engine access, safe stale-socket handling (never unlinks a regular file/symlink), mode-0600 socket, readiness event, and clean shutdown.
 - Batch server startup uses a private temp socket, waits for readiness, and terminates/joins the child reliably; sockets are cleaned up on every exit path.
 - Page cache writes are atomic (`fsync` + rename), cache keys reject path separators, corrupt entries are skipped consistently, and `load_all_page_results` can be restricted to the current document's keys.
@@ -36,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `OcrLine` gained the `type` field used by the Pix2Text page-element path (previously `TypeError` → silently empty results).
 - `FormulaMeta.source` accepts `smolvlm` (previously a Pydantic `Literal` validation error on the SmolVLM formula path).
 - CI: `ruff format --check`, `ruff check`, and `mypy src/finreportparser` are green.
+- `pytest` registers the `pix2text` marker (unknown-mark warning removed); README document-count rows now say 407 docs consistently.
 
 ## [0.5.0] - 2026-08-01
 

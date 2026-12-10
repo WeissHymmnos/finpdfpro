@@ -44,8 +44,8 @@ uv run finreportparser parse report.pdf --ocr-backend mistral --out ./output
 | Benchmark | FinReportParser | Baseline |
 | :--- | ---: | ---: |
 | olmOCR-Bench (layout) | **54.32%** | PyMuPDF 16.57% |
-| Document completeness (400 docs) | **100%** (407/407) | 0 failures |
-| Token recall (400 docs) | **1.00** | 0 crashes |
+| Document completeness (407 docs) | **100%** (407/407) | 0 failures |
+| Token recall (407 docs) | **1.00** | 0 crashes |
 
 200 Chinese + 200 English financial PDFs. Balanced profile, MacBook Pro M-series, 16 GB RAM.
 
@@ -190,8 +190,8 @@ uv run finreportparser parse report.pdf --ocr-backend mistral --out ./output
 | 评测基准 | FinReportParser | 基线对比 |
 | :--- | ---: | ---: |
 | olmOCR-Bench（版面） | **54.32%** | PyMuPDF 16.57% |
-| 文档完整率（400 份语料） | **100%**（407/407） | 0 失败 |
-| Token 召回率（400 份语料） | **1.00** | 0 崩溃 |
+| 文档完整率（407 份） | **100%**（407/407） | 0 失败 |
+| Token 召回率（407 份） | **1.00** | 0 崩溃 |
 
 200 份中文 + 200 份英文金融 PDF，balanced 预设，MacBook Pro M 系列，16 GB 内存。
 

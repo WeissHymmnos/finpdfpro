@@ -209,3 +209,26 @@ def test_reconstruct_multiple_pages():
     result = reconstruct_document_pages([p2, p1])
     assert result[0].page_num == 2
     assert result[1].page_num == 1
+
+
+def test_promote_formulas_slices_bbox_per_line():
+    """Formula promotion must give text/formula spans non-overlapping bboxes.
+
+    Regression: every emitted span reused the whole multi-line block bbox, so
+    reading-order sorters could place the formula before its preceding prose.
+    """
+    from finreportparser.pipeline.reconstruct import promote_formulas
+
+    block = PageBlock(
+        type=BlockType.TEXT,
+        bbox=BBox(x0=0, y0=0, x1=100, y1=40),
+        text="营业收入同比增长15.2%\ny = 0.5x + 3",
+    )
+    promoted = promote_formulas([block])
+    prose = [b for b in promoted if b.type == BlockType.TEXT]
+    formulas = [b for b in promoted if b.type == BlockType.FORMULA]
+    assert len(prose) == 1 and len(formulas) == 1
+    assert prose[0].bbox is not None and formulas[0].bbox is not None
+    assert prose[0].bbox.y1 <= formulas[0].bbox.y0 + 2.0
+    assert formulas[0].bbox.y1 <= 40.0 + 0.001
+    assert formulas[0].bbox.y0 >= 18.0
