@@ -12,7 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text-layer table bboxes now cover only the emitted GFM rows. A prose paragraph above a table is no longer counted as a table row, so `reconcile_text_with_bboxes` cannot drop it. `sample_digital.pdf` keeps `同比增长 15.2%` → smoke gate green again. Chinese prose rows with multiple full-width commas + `。` are also rejected before region clustering.
 - Fail-closed scan merge: when OCR is a stub, the embedded text layer is kept and unique OCR lines are appended, instead of replacing real text with a short OCR fragment.
 - Formula promotion slices multi-line block bboxes per span, so extracted formulas and surrounding text keep their original reading order.
-- Header/footer filtering no longer drops top-band document subtitles, section headings, or repeated continuation captions (`财务数据预测表（续）`). Token recall on all shipped fixtures is now 1.000 (broker fixtures were 0.963–0.982).
+- Header/footer filtering no longer drops top-band document subtitles, section headings, repeated continuation captions (`财务数据预测表（续）`), or short body lines in the outer bottom band (only the last 5% is treated as a footer). Token recall on all shipped fixtures is now 1.000 (broker fixtures were 0.963–0.982).
+- Table phrase fixes no longer rewrite the common phrase `归因于` as `归因子`; the bare `因于→因子` rule was removed.
+- Non-factor performance tables keep their real headers (`估计方法大类`, `年化夏普比率`, `月度胜率`) instead of being rewritten to the canonical factor header.
+- Overlapping table extracts (tight + expanded bbox + headerless continuation fragment) are deduplicated, so rows are no longer emitted two or three times.
 
 ### Added
 
@@ -29,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Page cache writes are atomic (`fsync` + rename), cache keys reject path separators, corrupt entries are skipped consistently, and `load_all_page_results` can be restricted to the current document's keys.
 - Markdown/JSON outputs are published atomically (`fsync` + rename); a failed or interrupted write keeps the previous complete file and leaves no `.tmp` residue. Output stems are flattened/validated so a PDF named `..pdf` cannot write outside `out_dir`.
 - PyMuPDF is imported as `import pymupdf as fitz` everywhere, removing the `import fitz` deprecation warning on PyMuPDF ≥1.26 while staying compatible with the pinned 1.24 baseline.
-- `finreportparser batch` accepts `--profile` / `--workers` and only overrides `mode`/`resume` when explicitly passed; `parse` preserves config-file `resume` when the flag is omitted.
+- `finreportparser batch` accepts `--profile` / `--workers` and only overrides `mode`/`resume` when explicitly passed; `parse` preserves config-file `resume` when the flag is omitted. Hidden files and macOS AppleDouble `._*.pdf` resource forks are skipped.
 - Config loading wraps YAML/validation failures in `ConfigError`; `auto_detect_device` only reports CUDA when a Paddle device is actually present.
 - Table quality: stronger author/certificate card rejection (SAC ids, 联系人/联系信息, dual-panel prose) and an occupancy gate so empty OCR/structure tables cannot replace denser text-layer grids.
 - Reading order: full-width formula fragments are no longer treated as banners that break column order.

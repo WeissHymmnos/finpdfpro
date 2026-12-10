@@ -323,3 +323,26 @@ def test_apply_ocr_phrase_fixes_preserves_locale_dual() -> None:
     assert apply_ocr_phrase_fixes("6.50% 6,50%") == "6.50% 6,50%"
     # Isolated EU comma decimals still convert
     assert apply_ocr_phrase_fixes("ratio 1,16 is fine") == "ratio 1.16 is fine"
+
+
+def test_phrase_fix_does_not_corrupt_guanyin_yu() -> None:
+    """The common phrase 归因于 must not become 归因子 in body text."""
+    assert apply_ocr_phrase_fixes("策略收益波动比归因于资产β") == "策略收益波动比归因于资产β"
+    # The intended factor-header fix still works.
+    assert apply_ocr_phrase_fixes("因于IC") == "因子IC"
+
+
+def test_non_factor_performance_table_header_preserved() -> None:
+    """A GMV performance table must keep 年化夏普比率/月度胜率 columns."""
+    gfm = (
+        "| 估计方法大类 | 估计方法小类 | 年化收益 | 年化波动 | 年化夏普比率 | 最大回撤 | 月度胜率 |\n"
+        "| --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 样本协方差 | Sample | 1.41% | 17.03% | 8.30% | 59.49% | 51.32% |\n"
+        "|  | Beta | 6.87% | 17.47% | 39.35% | 38.17% | 51.32% |\n"
+        "|  | PCA | 3.37% | 18.96% | 17.77% | 52.95% | 52.98% |"
+    )
+    header = repair_table_gfm(gfm).gfm.split("\n")[0]
+    assert "估计方法大类" in header
+    assert "年化夏普比率" in header
+    assert "月度胜率" in header
+    assert "展示名称" not in header

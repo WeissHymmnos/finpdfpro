@@ -177,11 +177,36 @@ def _greedy_split_header(blob: str, *, min_parts: int = 2) -> list[str] | None:
     return parts
 
 
+# Canonical single-column metric labels. These contain several lexicon tokens
+# as substrings (年化 + 夏普) but are one column, not glued columns.
+_SINGLE_METRIC_LABELS: frozenset[str] = frozenset(
+    {
+        "年化收益",
+        "年化收益率",
+        "年化波动",
+        "年化波动率",
+        "年化夏普比率",
+        "夏普比率",
+        "最大回撤",
+        "卡玛比率",
+        "月度胜率",
+        "日度胜率",
+        "超额收益",
+        "跟踪误差",
+        "信息比率",
+        "估计方法大类",
+        "估计方法小类",
+    }
+)
+
+
 def _cell_is_multi_metric(cell: str) -> bool:
     """True if a single header cell contains ≥2 known metric tokens."""
     if not cell or len(cell) < 4:
         return False
     fixed = apply_ocr_phrase_fixes(cell)
+    if re.sub(r"\s+", "", fixed) in _SINGLE_METRIC_LABELS:
+        return False
     if "|" in fixed:
         return True
     # Space/join of two known metrics: "年化波动率 最大回撤"
@@ -250,6 +275,12 @@ def _maybe_standard_factor_header(header: list[str], data_cols: int) -> list[str
     if data_cols < 8 or data_cols > 16:
         return None
     blob = "".join(header)
+    # Only rewrite headers that are already factor-table shaped. Generic
+    # performance tables share words like 年化/回撤/夏普 but have different
+    # columns (估计方法, 月度胜率, …); canonicalising them loses real headers.
+    identity = ("展示名称", "因子名称", "中性化", "因子IC", "RankIC", "超额收益", "卡玛")
+    if not any(tok in blob for tok in identity):
+        return None
     signals = ("年化", "回撤", "夏普", "RankIC", "超额", "展示名称", "因子", "中性化", "卡玛")
     if sum(1 for s in signals if s in blob) < 3:
         return None

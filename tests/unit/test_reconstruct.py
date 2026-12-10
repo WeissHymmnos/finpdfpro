@@ -232,3 +232,32 @@ def test_promote_formulas_slices_bbox_per_line():
     assert prose[0].bbox.y1 <= formulas[0].bbox.y0 + 2.0
     assert formulas[0].bbox.y1 <= 40.0 + 0.001
     assert formulas[0].bbox.y0 >= 18.0
+
+
+def test_dedupe_contained_tables_keeps_richest_grid():
+    """A tight/expanded duplicate and a headerless fragment collapse into one."""
+    from finreportparser.pipeline.reconstruct import dedupe_contained_tables
+
+    full = "| 指标 | 2024 | 2025 |\n| --- | --- | --- |\n| 收入 | 10 | 12 |\n| 利润 | 2 | 3 |"
+    duplicate = "| 指标 | 2024 | 2025 |\n| --- | --- | --- |\n| 收入 | 10 | 12 |"
+    fragment = "| 利润 | 2 | 3 |\n| --- | --- | --- |"
+    blocks = [
+        PageBlock(type=BlockType.TABLE, text=full, bbox=BBox(x0=10, y0=10, x1=200, y1=100)),
+        PageBlock(type=BlockType.TABLE, text=duplicate, bbox=BBox(x0=20, y0=20, x1=190, y1=80)),
+        PageBlock(type=BlockType.TABLE, text=fragment, bbox=BBox(x0=20, y0=82, x1=190, y1=95)),
+    ]
+    kept = dedupe_contained_tables(blocks)
+    assert len(kept) == 1
+    assert kept[0].text == full
+
+
+def test_dedupe_keeps_side_by_side_tables():
+    from finreportparser.pipeline.reconstruct import dedupe_contained_tables
+
+    left = "| a | b |\n| --- | --- |\n| 1 | 2 |"
+    right = "| c | d |\n| --- | --- |\n| 3 | 4 |"
+    blocks = [
+        PageBlock(type=BlockType.TABLE, text=left, bbox=BBox(x0=10, y0=10, x1=190, y1=100)),
+        PageBlock(type=BlockType.TABLE, text=right, bbox=BBox(x0=210, y0=10, x1=390, y1=100)),
+    ]
+    assert len(dedupe_contained_tables(blocks)) == 2

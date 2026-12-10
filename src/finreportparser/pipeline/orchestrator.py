@@ -19,7 +19,11 @@ from finreportparser.fusion.quality import run_quality_checks
 from finreportparser.fusion.tables_cross_page import merge_continued_tables
 from finreportparser.output import write_document
 from finreportparser.pipeline.page_router import route_page
-from finreportparser.pipeline.reconstruct import merge_page_content, reconstruct_document_pages
+from finreportparser.pipeline.reconstruct import (
+    dedupe_contained_tables,
+    merge_page_content,
+    reconstruct_document_pages,
+)
 from finreportparser.types import (
     BBox,
     BlockType,
@@ -712,6 +716,7 @@ def parse_pdf(
             else:
                 kept.append(block)
         # When a page has many weak tables, keep top-scoring ones (noise control)
+        table_candidates = dedupe_contained_tables(table_candidates)
         if len(table_candidates) > 6:
             table_candidates.sort(
                 key=lambda b: float((b.metadata or {}).get("table_score") or 0.0),

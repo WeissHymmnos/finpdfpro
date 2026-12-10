@@ -238,7 +238,9 @@ _OCR_PHRASE_FIXES: tuple[tuple[str, str], ...] = tuple(
             ("评级、期厚、规模", "评级、期限、规模"),
             ("评级、期限、规模模", "评级、期限、规模"),  # OCR trailing garbage
             ("国子", "因子"),
-            ("因于", "因子"),
+            # NOTE: do not add a bare ("因于", "因子") rule. It corrupts the
+            # common phrase 归因于 → 归因子 in body text. Context-specific
+            # 因于IC / 因于名称 cases are handled by longer entries above.
         ],
         key=lambda x: len(x[0]),
         reverse=True,

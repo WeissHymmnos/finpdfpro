@@ -105,6 +105,54 @@ def reconcile_text_with_tables(
     return result
 
 
+def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
+    """Drop table blocks fully enclosed by a richer table on the same page.
+
+    PyMuPDF ``find_tables`` and word-gap clustering often return the same grid
+    twice (tight bbox + expanded bbox) plus a headerless continuation fragment.
+    Keeping all of them duplicates rows in Markdown and skews table metrics.
+    """
+    if len(tables) < 2:
+        return list(tables)
+    indexed = list(enumerate(tables))
+
+    def _area(block: PageBlock) -> float:
+        bb = block.bbox
+        if bb is None:
+            return 0.0
+        return max(0.0, bb.x1 - bb.x0) * max(0.0, bb.y1 - bb.y0)
+
+    def _contained(inner: PageBlock, outer: PageBlock) -> bool:
+        ib, ob = inner.bbox, outer.bbox
+        if ib is None or ob is None:
+            return True  # no geometry: fall back to text containment
+        inter_w = max(0.0, min(ib.x1, ob.x1) - max(ib.x0, ob.x0))
+        inter_h = max(0.0, min(ib.y1, ob.y1) - max(ib.y0, ob.y0))
+        area = _area(inner)
+        return area > 0 and (inter_w * inter_h) / area >= 0.75
+
+    def _text_subset(inner: PageBlock, outer: PageBlock) -> bool:
+        inner_t = _table_plain_text(inner.text or "")
+        outer_t = _table_plain_text(outer.text or "")
+        if not inner_t or not outer_t:
+            return False
+        if len(inner_t) >= 12 and inner_t in outer_t:
+            return True
+        return _content_overlap_ratio(inner.text or "", outer.text or "") >= 0.75
+
+    drop: set[int] = set()
+    for i, inner in indexed:
+        for j, outer in indexed:
+            if i == j or i in drop:
+                continue
+            if _area(outer) < _area(inner):
+                continue
+            if _contained(inner, outer) and _text_subset(inner, outer):
+                drop.add(i)
+                break
+    return [block for i, block in indexed if i not in drop]
+
+
 def is_fake_formula(latex: str) -> bool:
     """Detect if a formula extracted by a vision model is actually just plain text (e.g. Figure captions).
 
