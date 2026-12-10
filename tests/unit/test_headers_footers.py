@@ -188,3 +188,39 @@ def test_short_body_line_in_outer_bottom_band_is_kept() -> None:
     texts = [b.text for b in filtered.blocks]
     assert any("鉴于大多数" in (t or "") for t in texts)
     assert not any(t and "敬请阅读末页" in t for t in texts)
+
+
+def test_repeated_midpage_labels_are_not_headers() -> None:
+    """Chart axis labels repeat mid-page; only edge repeats are headers."""
+    pages = []
+    for i in range(4):
+        pages.append(
+            PageResult(
+                page_num=i + 1,
+                height=1000,
+                width=700,
+                blocks=[
+                    PageBlock(
+                        type=BlockType.TEXT,
+                        text="信号数量",
+                        bbox=BBox(x0=200, y0=400, x1=260, y1=415),
+                    ),
+                    PageBlock(
+                        type=BlockType.TEXT,
+                        text="金融工程研究",
+                        bbox=BBox(x0=50, y0=10, x1=150, y1=25),
+                    ),
+                    PageBlock(
+                        type=BlockType.TEXT,
+                        text=f"第{i + 1}页独有正文段落内容足够长不会被误删。",
+                        bbox=BBox(x0=50, y0=300, x1=500, y1=340),
+                    ),
+                ],
+            )
+        )
+    filtered = filter_document_headers_footers(pages)
+    for page in filtered:
+        texts = [b.text for b in page.blocks]
+        assert "信号数量" in texts
+        assert "金融工程研究" not in texts
+        assert any("独有正文" in (t or "") for t in texts)

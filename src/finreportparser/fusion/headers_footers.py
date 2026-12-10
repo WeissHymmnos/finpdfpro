@@ -22,6 +22,10 @@ _BOTTOM_BAND = 0.10
 # Arbitrary short body lines are only dropped within 5% of the bottom edge;
 # the wider band is reserved for disclaimer-like footer text.
 _BOTTOM_BAND_SHORT = 0.05
+# Cross-page repeat removal only applies near page edges; repeated mid-page
+# lines are chart axis labels / section headings, not running headers.
+_REPEAT_TOP_BAND = 0.15
+_REPEAT_BOTTOM_BAND = 0.15
 
 # Patterns that are almost always headers/footers (CN brokers + EN academic)
 _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
@@ -268,6 +272,12 @@ def is_header_footer_block(
             # A repeated continuation caption ("财务数据预测表（续）") is not a header.
             if _looks_like_caption(text):
                 return False
+            # Repeated mid-page text is chart axis tick / section label content.
+            if page_height and page_height > 0 and block.bbox is not None:
+                at_top = block.bbox.y1 <= page_height * _REPEAT_TOP_BAND
+                at_bottom = block.bbox.y0 >= page_height * (1.0 - _REPEAT_BOTTOM_BAND)
+                if not (at_top or at_bottom):
+                    return False
             return True
 
     return False
