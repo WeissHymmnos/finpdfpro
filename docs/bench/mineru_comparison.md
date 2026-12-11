@@ -33,9 +33,9 @@ Annual reports: 平安银行 / 万科A / 比亚迪 / 贵州茅台 / 中国平安
 
 | Engine | Text recall | Metrics | Per-page table structure | Cross-page merge | Table composite (unweighted / weighted) | Wall time |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **FinReportParser lite** | **1.000** | **24/24** | **1.000** | **2/2** | **1.000 / 1.000** | **0.142 s** |
-| MinerU flash | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 / 0.818 | 4.470 s |
-| MinerU standard | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 / 0.818 | 10.185 s |
+| **FinReportParser lite** | **1.000** | **24/24** | **1.000** | **2/2** | **1.000 / 1.000** | **0.144 s** |
+| MinerU flash | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 / 0.818 | 5.926 s |
+| MinerU standard | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 / 0.818 | 10.180 s |
 
 Text, metric recall, and per-page table structure are **ties**; the only discriminating broker result is cross-page merging (2/2 vs 0/2). Because these fixtures are synthetic and in-sample, this is a regression result, not evidence of a general real-report table win.
 
@@ -43,9 +43,9 @@ Text, metric recall, and per-page table structure are **ties**; the only discrim
 
 | Engine | CJK char coverage | Text recall | Metrics | Wall time |
 | :--- | ---: | ---: | ---: | ---: |
-| **FinReportParser lite** | **1.000** | **1.0000** | **26/26** | **4.394 s** |
-| MinerU flash | 1.000 | 0.9998 | 26/26 | 13.984 s |
-| MinerU standard | 1.000 | 0.9998 | 26/26 | 37.206 s |
+| **FinReportParser lite** | **1.000** | **1.0000** | **26/26** | **4.368 s** |
+| MinerU flash | 1.000 | 0.9998 | 26/26 | 13.412 s |
+| MinerU standard | 1.000 | 0.9998 | 26/26 | 35.509 s |
 
 The annual text difference is **one alphanumeric token on one file** (0.9998 vs 1.0000), so this is a tie within one token, not a meaningful text-quality win. CJK character-set coverage is 1.000 for all three engines. Both engines recover every ground-truth metric (26/26).
 
@@ -55,11 +55,17 @@ No ground-truth metrics or table annotations exist for these PDFs, so only text 
 
 | Engine | Text recall | Wall time |
 | :--- | ---: | ---: |
-| **FinReportParser lite** | **0.9970** | **14.249 s** |
-| MinerU flash | 0.9916 | 44.120 s |
-| MinerU standard | 0.9705 | 167.003 s |
+| **FinReportParser lite** | **0.9970** | **14.089 s** |
+| MinerU flash | 0.9916 | 41.213 s |
+| MinerU standard | 0.9705 | 168.110 s |
 
 This is the only sizable real-report text-completeness difference. Neither engine is perfect: FinReportParser's misses are concentrated in alphanumeric tokens (chart axis labels/URLs), while MinerU standard misses more overall on these reports.
+
+### Complex-page visual comparison
+
+Original page 11 of the 600519 annual report next to the actual page-level output from FinReportParser, MinerU flash, and MinerU standard. All three read pages 1–11. FinReportParser preserves the PDF line breaks, so its rendered column is narrower; MinerU reflows paragraphs. No cells or text were manually rewritten for the figure.
+
+![Complex page: original vs parsed output](complex_page_comparison.png)
 
 ### Visual comparison
 
@@ -70,6 +76,18 @@ Actual parsed cells for the held-out 600519 table (same pages 1–12):
 Benchmark summary:
 
 ![Benchmark summary](parsing_comparison.png)
+
+### Speed vs the previous revision (same-session A/B)
+
+Full-benchmark wall times vary with host load, so the old/new speed claim uses an alternating same-session check: old `138ca38` vs new `5f035fe`, same PDFs, same config, 3–5 repeats.
+
+| Corpus | Old median | New median | Change |
+| :--- | ---: | ---: | ---: |
+| Broker 5 | 0.1769 s | 0.1164 s | −34% |
+| Annual 5 × 15 pages | 4.711 s | 4.163 s | −12% |
+| Real 20 × 10 pages | 14.183 s | 12.721 s | −10% |
+
+The gain comes from skipping per-page `gc.collect()` in the model-free lite profile; heavy profiles keep per-page collection.
 
 ### No fixture-specific recognition hardcodes
 
@@ -90,8 +108,8 @@ On this fixed benchmark, with the same PDFs/pages and no per-parser modification
 
 - **Annual reports:** metrics tie at **26/26**; text is a **tie within one alphanumeric token** (1.0000 vs 0.9998). No meaningful quality win here.
 - **Broker fixtures:** text, metrics, and per-page table structure all tie at 1.000; FinReportParser wins cross-page merging **2/2 vs 0/2** and the table composite **1.000 vs 0.500 (unweighted)** / **1.000 vs 0.818 (weighted)**. This corpus is synthetic and in-sample, so treat it as regression evidence, not a general table-accuracy claim.
-- **Real 20-report subset:** FinReportParser has higher text completeness (**0.9970 vs 0.9916/0.9705**) and lower wall time (**14.2 s vs 44.1/167.0 s**).
-- **Speed:** 3.1–11.7× faster on the real subset, 3.2–8.5× on annual reports, and 31.5–71.7× on the broker fixtures. These are end-to-end wall-clock measurements: FinReportParser runs in-process, while each MinerU file pays CLI startup plus server IPC (about 2.4 s per invocation on a 1-page PDF). The broker ratio is therefore dominated by per-invocation overhead, not by table-parsing throughput.
+- **Real 20-report subset:** FinReportParser has higher text completeness (**0.9970 vs 0.9916/0.9705**) and lower wall time (**14.1 s vs 41.2/168.1 s**).
+- **Speed:** 2.9–11.9× faster on the real subset, 3.1–8.1× on annual reports, and 41.2–70.7× on the broker fixtures. These are end-to-end wall-clock measurements: FinReportParser runs in-process, while each MinerU file pays CLI startup plus server IPC (about 2.4 s per invocation on a 1-page PDF). The broker ratio is therefore dominated by per-invocation overhead, not by table-parsing throughput.
 
 **Bottom line:** FinReportParser beats MinerU on real-report text completeness and wall-clock speed, ties it on annual metrics and broker per-page table structure, and merges cross-page tables that MinerU fragments. The cross-page table win is demonstrated on synthetic regression fixtures plus one scored held-out real table (600519 pages 11–12: 16/16 rows in one table vs MinerU 11/16 split); a larger held-out real-report table corpus would be needed before claiming a general real-table accuracy win.
 
@@ -104,7 +122,7 @@ If a merged table must equal each per-page truth row count exactly (the strict b
 - **Cross-page tables:** FinReportParser stitches `表24/表25`-style continuations and multi-page factor tables; MinerU emits per-page fragments and does not merge. On the synthetic broker corpus this is 2/2 vs 0/2. The same behavior is visible on real reports, but it is not yet scored against a real held-out table ground truth.
 - **Real-report text completeness:** 0.9970 vs 0.9916 (flash) / 0.9705 (standard) on 20 unique real PDFs, with zero failed files.
 - **Split date cells:** generic repair rejoins `2008 | -04` into `2008-04` and prevents realignment from re-splitting it. On the CTA report, this recovers the full 2008-04…2017-04 axis label sequence; before the repair those ten tokens were separated into `2008` + `-04` pairs.
-- **Speed:** 14.2 s vs 44.1 s (flash) / 167.0 s (standard) on the real subset; 4.4 s vs 14.0/37.2 s on 15-page annual reports. End-to-end wall time, including MinerU's per-file CLI/server overhead.
+- **Speed:** 14.1 s vs 41.2 s (flash) / 168.1 s (standard) on the real subset; 4.4 s vs 13.4/35.5 s on 15-page annual reports. End-to-end wall time, including MinerU's per-file CLI/server overhead.
 - **Parity where it matters:** 26/26 annual metrics, 24/24 broker metrics, and 1.000 per-page broker table structure for both engines under the non-strict rule (0.82 vs 1.00 under the exact-equality strict bound).
 
 ### Held-out real table audit
