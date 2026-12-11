@@ -556,7 +556,7 @@ def extract_tables_from_page(
     if not extracts:
         extracts.extend(_extract_pipe_text_tables(page))
 
-    # PyMuPDF lattice/stream tables (IEEE / image-adjacent digital tables)
+    # PyMuPDF lattice/stream tables (academic / image-adjacent digital tables)
     extracts.extend(_extract_pymupdf_find_tables(page))
     return extracts
 

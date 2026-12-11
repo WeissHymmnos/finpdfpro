@@ -150,7 +150,7 @@ def _looks_like_author_card(rows: list[list[str]]) -> bool:
             return True
         if left_long + right_long >= 2 and nums < 2:
             return True
-    # 3–6 col dual layouts: contact/author cols mixed with long prose (开源/国泰君安 covers)
+    # 3–6 col dual layouts: contact/author cols mixed with long prose
     if 3 <= width <= 6 and signals >= 2 and long_cells >= 1:
         if nums < 3:
             return True
@@ -382,15 +382,9 @@ def score_table(gfm: str) -> float:
             score -= 0.2
             break
 
-    # Known garbage OCR patterns that indicate unrepaired text
-    garbage_markers = ("收孟", "波暗", "W撒", "因于IC", "超收盖", "温价率", "讨级")
-    blob = "|".join(header_row + [c for r in data_rows[:3] for c in r])
-    hits = sum(1 for m in garbage_markers if m in blob)
-    if hits:
-        score -= 0.12 * hits
-
     # Chart date-axis residue (22-01 / 22-07 …) without factor metrics
     dateish = sum(1 for c in header_row if re.search(r"\d{2}-\d{2}", c or ""))
+    blob = "|".join(header_row + [c for r in data_rows[:3] for c in r])
     metricish = any(k in blob for k in ("因子", "展示名称", "年化", "夏普", "RankIC", "转债代码"))
     if dateish >= max(2, num_cols // 3) and not metricish:
         score -= 0.5
@@ -426,7 +420,7 @@ def score_table(gfm: str) -> float:
         score -= 0.6
 
     # Cover / analyst card (SFC, SAC, research email, 核心观点)
-    if re.search(r"SFC\s*No\.|SAC\s*No\.|@htsc\.com|核心观点|研究员", blob):
+    if re.search(r"SFC\s*No\.|SAC\s*No\.|核心观点|研究员", blob):
         if not metricish and "转债代码" not in blob:
             score -= 0.85
 
@@ -489,12 +483,14 @@ def score_table(gfm: str) -> float:
     if num_data_rows >= 2 and empty_ratio < 0.15 and period_headers >= 1:
         score += 0.02
 
-    # Journal running headers / dual-panel debris common in academic PDF text layers
-    if re.search(r"Pacific-Basin|Finance Journal|et al\.\s*$|Elsevier|ScienceDirect|IEEE Access", blob, re.I):
-        if num_data_rows <= 3 and not metricish:
-            score -= 0.45
-        if re.search(r"Y\.-C\.|Tsai et al", blob):
-            score -= 0.5
+    # Generic academic running-header debris: a citation-like blob with very
+    # few data rows. No journal or author names are hardcoded.
+    if (
+        num_data_rows <= 3
+        and not metricish
+        and re.search(r"(?i)\b(?:et al\.?|journal|proceedings|transactions|vol\.?|no\.?)\b", blob)
+    ):
+        score -= 0.45
 
     numeric_cells = sum(1 for r in data_rows for c in r if re.search(r"[+-]?\d+(?:\.\d+)?%?", c or ""))
     numeric_ratio = numeric_cells / max(1, total_cells)
