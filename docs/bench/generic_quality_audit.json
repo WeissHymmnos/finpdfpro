@@ -1,0 +1,27 @@
+{
+  "case": "CTA report: 20191125-华泰证券-华泰证券人工智能系列之二十六：遗传规划在CTA信号挖掘中的应用.pdf",
+  "pages": "1-10",
+  "old_commit": "138ca38",
+  "new_code_commit": "5458f9b",
+  "purpose": "Before/after check for the generic split-date repair; no document-specific tokens were added to the parser.",
+  "text_recall": {
+    "old": 0.9882,
+    "new": 1.0
+  },
+  "alnum_token_recall": {
+    "old": 0.9565,
+    "new": 1.0
+  },
+  "axis_date_tokens": {
+    "expected": 10,
+    "old_present": 0,
+    "new_present": 10,
+    "tokens": ["2008-04", "2009-04", "2010-04", "2011-04", "2012-04", "2013-04", "2014-04", "2015-04", "2016-04", "2017-04"]
+  },
+  "speed_ab_medians_seconds": {
+    "broker_5": {"old": 0.1769, "new": 0.1164},
+    "annual_5x15": {"old": 4.711, "new": 4.163},
+    "real_20x10": {"old": 14.183, "new": 12.721}
+  },
+  "hardcode_guard": "tests/unit/test_no_fixture_hardcodes.py"
+}

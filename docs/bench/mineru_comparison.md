@@ -91,6 +91,10 @@ Full-benchmark wall times vary with host load, so the old/new speed claim uses a
 
 The gain comes from skipping per-page `gc.collect()` in the model-free lite profile; heavy profiles keep per-page collection.
 
+### Generic quality audit (old vs new)
+
+`docs/bench/generic_quality_audit.json` records the before/after check on the CTA report (pages 1–10). The generic split-date repair changes the exact same page from **0.9882 → 1.0000** text recall and recovers **0/10 → 10/10** axis date tokens (`2008-04`…`2017-04`). No CTA-specific token was added to the parser; the change is the generic year/month cell rule.
+
 ### No fixture-specific recognition hardcodes
 
 The parser no longer keys on broker/brand names, journal names, fixture series names, or expected PDF values:
