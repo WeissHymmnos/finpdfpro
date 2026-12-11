@@ -63,7 +63,7 @@ This is the only sizable real-report text-completeness difference. Neither engin
 
 ### Complex-page visual comparison
 
-Original page 11 of the 600519 annual report next to the actual page-level output from FinReportParser, MinerU flash, and MinerU standard. All three read pages 1–11. FinReportParser preserves the PDF line breaks, so its rendered column is narrower; MinerU reflows paragraphs. No cells or text were manually rewritten for the figure.
+Original page 11 of the 600519 annual report next to the actual page-level output from FinReportParser, MinerU flash, and MinerU standard. All three read pages 1–11. FinReportParser merges same-paragraph continuation lines while keeping checkbox/heading/table boundaries; MinerU reflows paragraphs. No cells or text were manually rewritten for the figure.
 
 ![Complex page: original vs parsed output](complex_page_comparison.png)
 

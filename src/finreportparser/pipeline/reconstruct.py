@@ -708,6 +708,78 @@ def sort_blocks_reading_order(blocks: list[PageBlock]) -> list[PageBlock]:
     return sorted_with + without_bbox
 
 
+_PARA_START_RE = re.compile(
+    r"^(?:[A-Z]\.|\d+(?:\.\d+)*[.、]|[（(]\d+[）)]|√|□|注\s*[:：]|图表\s*\d|表\s*\d|图\s*\d|<!--|#)"
+)
+_PARA_END_RE = re.compile(r"[。！？!?；;]\s*$")
+_SHORT_MARKER_RE = re.compile(r"^(?:√|□|☑|☐|■|●).{0,12}$|^(?:适用|不适用)$")
+
+
+def _join_paragraph_text(left: str, right: str) -> str:
+    left = left.rstrip()
+    right = right.lstrip()
+    if left.endswith("-") and right and right[0].islower():
+        return left[:-1] + right
+    if left and right and ("\u4e00" <= left[-1] <= "\u9fff") and ("\u4e00" <= right[0] <= "\u9fff"):
+        return left + right
+    return left + " " + right
+
+
+def merge_text_paragraphs(blocks: list[PageBlock]) -> list[PageBlock]:
+    """Join adjacent text blocks that are visual continuation lines.
+
+    PDF text layers often expose every line as a separate block. That is bad
+    for Markdown readability. Merge only when the blocks share a column, are
+    vertically adjacent, and neither is a heading/checkbox/caption. Generic
+    geometry + text-boundary rules; no document-specific strings.
+    """
+    if len(blocks) < 2:
+        return blocks
+    out: list[PageBlock] = []
+    for block in blocks:
+        if block.type != BlockType.TEXT or not block.text or block.bbox is None or not out:
+            out.append(block)
+            continue
+        prev = out[-1]
+        if prev.type != BlockType.TEXT or not prev.text or prev.bbox is None:
+            out.append(block)
+            continue
+        prev_text = prev.text.strip()
+        text = block.text.strip()
+        if not prev_text or not text:
+            out.append(block)
+            continue
+        if _PARA_START_RE.match(text) or _PARA_START_RE.match(prev_text):
+            out.append(block)
+            continue
+        if _SHORT_MARKER_RE.match(text) or _SHORT_MARKER_RE.match(prev_text):
+            out.append(block)
+            continue
+        if _PARA_END_RE.search(prev_text):
+            out.append(block)
+            continue
+        # Same column and tight vertical gap (line height ~ bbox height).
+        prev_h = max(1.0, prev.bbox.y1 - prev.bbox.y0)
+        gap = block.bbox.y0 - prev.bbox.y1
+        x_shift = abs(block.bbox.x0 - prev.bbox.x0)
+        if x_shift > 24 or gap > max(8.0, prev_h * 1.5) or gap < -2.0:
+            out.append(block)
+            continue
+        joined = _join_paragraph_text(prev_text, text)
+        out[-1] = PageBlock(
+            type=BlockType.TEXT,
+            text=joined,
+            bbox=BBox(
+                x0=min(prev.bbox.x0, block.bbox.x0),
+                y0=prev.bbox.y0,
+                x1=max(prev.bbox.x1, block.bbox.x1),
+                y1=max(prev.bbox.y1, block.bbox.y1),
+            ),
+            metadata={**(prev.metadata or {}), "merged_paragraph": True},
+        )
+    return out
+
+
 def merge_page_content(
     text_blocks: list[PageBlock],
     ocr_blocks: list[PageBlock] | None = None,
@@ -791,7 +863,7 @@ def merge_page_content(
             reconciled_text + formula_blocks + list(table_blocks) + list(image_placeholders) + list(layout_formulas)
         )
 
-    return sort_blocks_reading_order(merged)
+    return merge_text_paragraphs(sort_blocks_reading_order(merged))
 
 
 # Cap Pix2Text/image formula OCR per document (balanced wall-time).

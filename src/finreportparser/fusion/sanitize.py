@@ -96,6 +96,25 @@ def dehyphenate_line_breaks(text: str) -> str:
     return text
 
 
+_CHECKBOX_LINE_RE = re.compile(r"^(?:√|□|☑|☐)\s*(?:适用|不适用)(?:\s+(?:√|□)\s*(?:适用|不适用))?")
+
+
+def _split_semantic_lines(text: str) -> str:
+    """Separate checkbox/heading runs that PDF merged into one text block.
+
+    PDF blocks sometimes contain ``□适用 √不适用B.公司...√适用...正文`` in one
+    string. Keep the body text, but insert paragraph boundaries at the generic
+    UI/heading markers so Markdown is readable. No document-specific strings.
+    """
+    text = re.sub(
+        r"(?<!\n)((?:√|□|☑|☐)\s*(?:适用|不适用)(?:\s+(?:√|□)\s*(?:适用|不适用))?)(?=\S)",
+        r"\1\n\n",
+        text,
+    )
+    text = re.sub(r"\n(?=(?:[A-Z]\.|\d+\.\s|[（(]\d+[）)]))", "\n\n", text)
+    return text
+
+
 def sanitize_document_text(text: str, *, strip_headers_footers: bool = True) -> str:
     """Clean residual noise in free text.
 
@@ -118,5 +137,6 @@ def sanitize_document_text(text: str, *, strip_headers_footers: bool = True) -> 
     except Exception as e:
         logger.debug("OCR phrase fix skipped: %s", e)
 
+    text = _split_semantic_lines(text)
     text = _collapse_cjk_latin_spacing(text)
     return text
