@@ -34,3 +34,16 @@ def test_aggregate_counts_errors_and_weights_tables() -> None:
     assert aggregate["metrics"] == "2/4"
     assert aggregate["cross_page_merge"] == "1/2"
     assert aggregate["table_composite_weighted"] == 0.5
+
+
+def test_parse_tables_reads_html_tables() -> None:
+    from scripts.compare_mineru import parse_tables
+
+    markdown = (
+        "<table><tbody>"
+        "<tr><td>公司研发人员的数量</td><td>800</td></tr>"
+        '<tr><td colspan="2">研发人员学历结构</td></tr>'
+        "<tr><td>博士研究生</td><td>85</td></tr>"
+        "</tbody></table>"
+    )
+    assert parse_tables(markdown) == [[["公司研发人员的数量", "800"], ["研发人员学历结构", ""], ["博士研究生", "85"]]]

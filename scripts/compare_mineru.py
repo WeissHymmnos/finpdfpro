@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import platform
 import random
@@ -112,9 +113,33 @@ def metric_recall(markdown: str, metrics: list[dict]) -> tuple[int, int, list[st
     return hits, len(metrics), missing
 
 
-def parse_tables(markdown: str) -> list[list[list[str]]]:
-    """Group contiguous pipe rows into tables (GFM or MinerU pipe output)."""
+_HTML_TABLE_RE = re.compile(r"<table\b.*?</table>", re.I | re.S)
+_HTML_ROW_RE = re.compile(r"<tr\b.*?</tr>", re.I | re.S)
+_HTML_CELL_RE = re.compile(r"<t[dh]\b([^>]*)>(.*?)</t[dh]>", re.I | re.S)
+_COLSPAN_RE = re.compile(r"colspan\s*=\s*[\"']?(\d+)", re.I)
+
+
+def _html_tables(markdown: str) -> list[list[list[str]]]:
     tables: list[list[list[str]]] = []
+    for table_html in _HTML_TABLE_RE.findall(markdown):
+        rows: list[list[str]] = []
+        for row_html in _HTML_ROW_RE.findall(table_html):
+            cells: list[str] = []
+            for attrs, raw in _HTML_CELL_RE.findall(row_html):
+                text = html.unescape(re.sub(r"<[^>]+>", "", raw)).strip()
+                span_match = _COLSPAN_RE.search(attrs)
+                span = int(span_match.group(1)) if span_match else 1
+                cells.extend([text] + [""] * (span - 1))
+            if cells:
+                rows.append(cells)
+        if rows:
+            tables.append(rows)
+    return tables
+
+
+def parse_tables(markdown: str) -> list[list[list[str]]]:
+    """Parse GFM pipe tables and MinerU's HTML tables into cell rows."""
+    tables: list[list[list[str]]] = _html_tables(markdown)
     current: list[list[str]] = []
 
     def _flush() -> None:
