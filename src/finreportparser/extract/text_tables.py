@@ -504,11 +504,19 @@ def extract_tables_from_page(
                         grid = grid[1:]
                         row_meta = row_meta[1:]
                         continue
-                    # Journal running headers / author lines
-                    if re.search(
-                        r"(?i)(pacific-basin|finance journal|ieee access|et al\.|science ?direct|elsevier)",
-                        head,
-                    ) and not re.search(r"(?i)(return|market|mean|std|panel|table \d)", head):
+                    # Generic journal/running-header guard: a long Latin line
+                    # with no digits and no financial-table vocabulary is prose,
+                    # not a table header. Do not key on a journal name.
+                    head_text = head.strip()
+                    if (
+                        len(head_text) >= 30
+                        and re.search(r"[A-Za-z]{4}", head_text)
+                        and not re.search(r"\d", head_text)
+                        and not re.search(
+                            r"(?i)(return|market|mean|std|panel|table|factor|alpha|beta|portfolio)",
+                            head_text,
+                        )
+                    ):
                         grid = grid[1:]
                         row_meta = row_meta[1:]
                         continue

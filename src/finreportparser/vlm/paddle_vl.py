@@ -30,16 +30,12 @@ _FLOW_KEYWORDS = (
     "初始种群",
 )
 _NOISE_KEYWORDS = {
-    "haitong",
-    "海通证券",
     "证券研究报告",
-    "金融工程研究",
     "请务必阅读",
     "资料来源",
     "数据来源",
     "chatgp",
     "chatgpt",
-    "华泰研究",
 }
 
 

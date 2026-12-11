@@ -94,9 +94,6 @@ def _is_noise_chart(chart_meta) -> bool:
         blob = f"{title} {desc}".lower()
         if any(n in blob for n in noisy):
             return True
-    # Broker header logos often mis-tagged as charts
-    if title in ("HAITONG", "华泰研究", "海通证券") or desc in ("HAITONG", "图表，数据：HAITONG"):
-        return True
     return False
 
 

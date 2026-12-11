@@ -82,7 +82,7 @@ _FRAME_KW = (
     "总框架",
 )
 _TABLE_KW = ("展示名称", "年化收益", "rankic", "icir", "夏普", "最大回撤", "中性化处理")
-_NOISE = {"资料来源", "数据来源", "请务必阅读", "chatgpt", "华泰研究", "haitong"}
+_NOISE = {"资料来源", "数据来源", "请务必阅读", "chatgpt"}
 
 
 def parse_vlm_label(raw: str) -> tuple[ChartType, float]:

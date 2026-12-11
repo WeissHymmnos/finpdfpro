@@ -104,8 +104,6 @@ def render_markdown(
 
                     if is_header_footer_block(block):
                         continue
-                if description.strip() == "图表，数据：HAITONG":
-                    description = "图中主要为图形元素，OCR 文本有限"
                 # Classify-first metadata line
                 cls = chart_meta.get("classification") or {}
                 conf = cls.get("confidence")

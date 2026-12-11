@@ -16,12 +16,15 @@ def test_disclaimer_footer() -> None:
 
 def test_department_header() -> None:
     assert is_header_footer_text("固收研究")
-    assert is_header_footer_text("华泰证券")
-    assert is_header_footer_text("HUATAI SECURITIES")
+    # A bare company/brand name is not enough by itself: without geometry or
+    # cross-page repetition it can be legitimate body content. Do not hardcode
+    # broker names as header/footer text.
+    assert not is_header_footer_text("华泰证券")
+    assert not is_header_footer_text("HUATAI SECURITIES")
+    assert not is_header_footer_text("渤海证券")
     # Combined department + report-type (common single text span)
     assert is_header_footer_text("金融工程研究 证券研究报告")
     assert is_header_footer_text("固定收益研究 证券研究报告")
-    assert is_header_footer_text("渤海证券")
     # Word-export junk that leaks into body
     assert is_header_footer_text("[Table_MainInfo]")
     assert is_header_footer_text("[Table_Title] 相关研究")

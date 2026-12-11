@@ -165,11 +165,10 @@ def _looks_like_title_stamp_table(rows: list[list[str]]) -> bool:
     """Cover title / series / date stamps mis-read as narrow tables.
 
     Patterns:
-      |  | 量化投资专题报告 |          (2-col, empty first col)
+      |  | 专题报告 |          (2-col, empty first col)
       |  | 2010年05月26日 |
-      | 金融工程深度 | 报告日期：… |  |  (3-col cover header)
-      | 全球宏观投资… |  |  |
-      | ——学海纵横系列之六 |  |  |
+      | 深度报告 | 报告日期：… |  |  (3-col cover header)
+      | 系列之六 |  |  |
     """
     if not rows:
         return False
@@ -200,7 +199,7 @@ def _looks_like_title_stamp_table(rows: list[list[str]]) -> bool:
 
     stamp_hits = 0
     if re.search(
-        r"专题报告|系列报告|深度报告|研究报告|量化投资|金融工程专题|金融工程深度|学海纵横|学海拾珠",
+        r"专题报告|系列报告|深度报告|研究报告",
         blob,
     ):
         stamp_hits += 2
@@ -210,7 +209,7 @@ def _looks_like_title_stamp_table(rows: list[list[str]]) -> bool:
         stamp_hits += 1
     if re.search(r"——|系列之[一二三四五六七八九十\d]+", blob):
         stamp_hits += 1
-    if re.search(r"证券研究报告|固收研究|金融工程研究\s*$", blob):
+    if re.search(r"证券研究报告", blob):
         stamp_hits += 1
 
     # Sparse cover layouts: many empty cells + report-ish wording
@@ -309,10 +308,7 @@ def score_table(gfm: str) -> float:
     if data_rows and data_rows[0]:
         first_cell = data_rows[0][0]
         contamination_keywords = [
-            "HAITONG",
-            "海通证券",
             "证券研究报告",
-            "金融工程研究",
             "免责声明",
             "请务必阅读",
         ]
@@ -320,11 +316,7 @@ def score_table(gfm: str) -> float:
             return 0.0
     # Entire "table" is only broker stamps / HF lines
     flat = " ".join(c for r in ([header_row] + data_rows) for c in r)
-    if (
-        len(flat) < 120
-        and re.search(r"证券研究报告|金融工程研究|固收研究|免责声明", flat)
-        and numeric_cells_early(data_rows) < 2
-    ):
+    if len(flat) < 120 and re.search(r"证券研究报告|免责声明", flat) and numeric_cells_early(data_rows) < 2:
         return 0.0
 
     if total_cells == 0:

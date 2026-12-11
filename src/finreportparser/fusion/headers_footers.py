@@ -45,21 +45,6 @@ _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"^策略研究\s+证券研究报告\s*$",
         r"^证券研究报告\s*$",
         r"^深度研究\s*$",
-        r"^华泰证券\s*$",
-        r"^华泰研究\s*$",
-        r"^HUATAI\s*SECURITIES\s*$",
-        r"^HAITONG\s*$",
-        r"^海通证券\s*$",
-        r"^中信证券\s*$",
-        r"^中金公司\s*$",
-        r"^国泰君安\s*$",
-        r"^招商证券\s*$",
-        r"^渤海证券\s*$",
-        r"^广发证券\s*$",
-        r"^东方证券\s*$",
-        r"^东吴证券\s*$",
-        r"^华安证券\s*$",
-        r"^华宝证券\s*$",
         r"^免责声明和披露以及分析师声明是报告的一部分[，,].*请务必一起阅读[。.]?\s*\d*\s*$",
         r"^请务必阅读正文之后的信息披露和法律声明\s*$",
         r"^请仔细阅读本报告末页声明\s*$",
@@ -81,9 +66,6 @@ _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"^Publication\s+[\w\-./]+\s*$",
         r"^\d{4}\s*[-–—]\s*\d{4}\s*$",  # year ranges like 2013-2014
         r"^\*?\d+\s*USC\s+\d+\s*$",
-        r"^Virginia Cooperative Extension\s*$",
-        r"^Virginia State University\s*$",
-        r"^Virginia Tech\s*$",
         r"^www\.\S+\s*$",
         r"^https?://\S+\s*$",
         r"^arXiv:\S+\s*$",
@@ -97,8 +79,6 @@ _HEADER_FOOTER_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"^\d{1,2}-[A-Za-z]{3,9}-\d{2,4}$",
         r"^ISSN\s+\d{4}-\d{3}[\dX]\b.*$",
         r"^\d{6,}\s+\d{5,}\s+[\d\-]+.*$",
-        r"^Mash-o-matic\s*$",
-        r"^DCmind\s+BÜRSTENLOSE.*$",
     )
 )
 
@@ -109,9 +89,6 @@ _SHORT_MARKERS: tuple[str, ...] = (
     "请务必阅读正文之后",
     "敬请参阅末页重要声明",
     "敬请参阅末页",
-    "HUATAI SECURITIES",
-    "HUATAI SECURITES",  # OCR typo
-    "Virginia Cooperative Extension",
     "All rights reserved",
     "Authorized licensed use",
     "Downloaded from",
@@ -186,10 +163,6 @@ def is_header_footer_text(text: str | None, *, allow_long: bool = False) -> bool
             if m in stripped and len(stripped) < 120:
                 return True
 
-    # Very short all-caps brand lines
-    if len(stripped) <= 24 and re.fullmatch(r"[A-Z][A-Z\s\.]+", stripped):
-        return True
-
     return False
 
 
@@ -219,10 +192,11 @@ def is_header_footer_block(
         title = ""
         if block.metadata and isinstance(block.metadata.get("chart_meta"), dict):
             title = str(block.metadata["chart_meta"].get("title") or "")
-        blob = f"{title}\n{text}"
         if is_header_footer_text(title) or is_header_footer_text(text.split("\n")[0] if text else "", allow_long=False):
-            # logo-only: short description + brand keywords
-            if len(text) < 200 and any(k in blob for k in ("华泰证券", "HUATAI", "HAITONG", "海通证券")):
+            # logo-only: short description + header/footer-like text
+            # Generic logo-only chart: short, header/footer-like text, no
+            # quantitative content. Do not key on a specific broker brand.
+            if len(text) < 200 and not re.search(r"\d", text):
                 return True
         return False
 

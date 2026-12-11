@@ -53,15 +53,11 @@ def strip_repeated_headers_footers(text: str, *, enabled: bool = True) -> str:
 
                 cell_stripped = cell.strip()
 
-                if cell_stripped == "HAITONG":
-                    cleaned_cells.append(" " * len(cell))
-                elif cell_stripped == "海通证券":
-                    cleaned_cells.append(" " * len(cell))
-                elif cell_stripped in ["金融工程研究", "证券研究报告", "金融工程专题报告", "固收研究"]:
-                    cleaned_cells.append(" " * len(cell))
-                elif cell_stripped.startswith("请务必阅读正文之后"):
+                if cell_stripped.startswith("请务必阅读正文之后"):
                     cleaned_cells.append(" " * len(cell))
                 elif cell_stripped.startswith("免责声明和披露"):
+                    cleaned_cells.append(" " * len(cell))
+                elif cell_stripped == "证券研究报告":
                     cleaned_cells.append(" " * len(cell))
                 elif sparse_row and re.match(r"^[-—\s]*\d{1,4}[-—\s]*$", cell_stripped):
                     cleaned_cells.append(" " * len(cell))
