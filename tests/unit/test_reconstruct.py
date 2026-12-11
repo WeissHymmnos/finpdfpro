@@ -364,3 +364,59 @@ def test_table_overlap_with_unique_number_is_kept():
     table.bbox = BBox(x0=72, y0=490, x1=530, y1=560)
     kept = reconcile_text_with_bboxes([row], [table])
     assert any("13.3" in (b.text or "") for b in kept)
+
+
+def test_dedupe_prefers_dense_grid_over_padded_duplicate():
+    """Two extractors, same region: keep the well-formed grid, not the padded one."""
+    from finreportparser.pipeline.reconstruct import dedupe_contained_tables
+
+    padded = PageBlock(
+        type=BlockType.TABLE,
+        bbox=BBox(x0=40, y0=80, x1=560, y1=260),
+        text=(
+            "|  |  |  | 2022 年12 | 月31 | 日 |  | 比年初数增减 |\n"
+            "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+            "| 项目 | 2023 年12 月31 日 |  |  |  |  |  |  |\n"
+            "| 资产总额 | 1,504,850,172,117.83 |  | 1,757,124,444,202.95 |  | 1,757,804,935,896.04 |  | -14.39% |\n"
+        ),
+    )
+    dense = PageBlock(
+        type=BlockType.TABLE,
+        bbox=BBox(x0=40, y0=80, x1=560, y1=260),
+        text=(
+            "| 项目 | 2023 年12 月31 日 | 2022 年12 月31 日 | 比年初数增减 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| 资产总额 | 1,504,850,172,117.83 | 1,757,124,444,202.95 | -14.39% |\n"
+        ),
+    )
+    kept = dedupe_contained_tables([padded, dense])
+    assert len(kept) == 1
+    # The padded grid carries one more value; no data loss wins over tidiness.
+    assert "1,757,804,935,896.04" in kept[0].text
+
+
+def test_dedupe_prefers_dense_grid_when_both_are_complete():
+    """Same numbers, but one extractor emitted empty padding columns."""
+    from finreportparser.pipeline.reconstruct import dedupe_contained_tables
+
+    padded = PageBlock(
+        type=BlockType.TABLE,
+        bbox=BBox(x0=40, y0=80, x1=560, y1=260),
+        text=(
+            "| 项目 | 2023 年 |  | 2022 年 |  |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| 资产总额 | 1,504,850,172,117.83 |  | 1,757,124,444,202.95 |  |\n"
+        ),
+    )
+    dense = PageBlock(
+        type=BlockType.TABLE,
+        bbox=BBox(x0=40, y0=80, x1=560, y1=260),
+        text=(
+            "| 项目 | 2023 年 | 2022 年 |\n"
+            "| --- | --- | --- |\n"
+            "| 资产总额 | 1,504,850,172,117.83 | 1,757,124,444,202.95 |\n"
+        ),
+    )
+    kept = dedupe_contained_tables([padded, dense])
+    assert len(kept) == 1
+    assert kept[0].text.splitlines()[0] == "| 项目 | 2023 年 | 2022 年 |"

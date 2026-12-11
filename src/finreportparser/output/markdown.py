@@ -67,7 +67,15 @@ def render_markdown(
                             latex = f"${latex}$"
                         parts.append(f"{latex} ")
                     else:
-                        parts.append(f"$$\n{latex}\n$$\n\n")
+                        from finreportparser.fusion.math_unicode import (
+                            latex_equation_number,
+                            normalize_math_alphanumerics,
+                        )
+
+                        latex = normalize_math_alphanumerics(latex)
+                        body, number = latex_equation_number(latex)
+                        tag = f"\\tag{{{number}}}" if number else ""
+                        parts.append(f"$$\n{body}{tag}\n$$\n\n")
                 continue
 
             # Final table gate at render time (covers cache / older pages)

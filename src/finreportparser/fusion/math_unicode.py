@@ -16,6 +16,7 @@ presence/order tests are unaffected.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 # ---------------------------------------------------------------------------
 # Unicode → LaTeX mapping (calibrated against arXiv text-layer extraction)
@@ -138,6 +139,59 @@ CHAR_MAP: dict[str, str] = {
     "ﬃ": "ffi",
     "ﬄ": "ffl",
 }
+
+_EQ_NUMBER_RE = re.compile(r"^\s*[（(]\s*(\d+(?:\.\d+)*)\s*[)）]\s*$")
+_EQ_NUMBER_INLINE_RE = re.compile(r"\s*[（(]\s*(\d+(?:\.\d+)*)\s*[)）]\s*$")
+
+
+def latex_equation_number(latex: str) -> tuple[str, str | None]:
+    """Split a trailing ``(1.20)`` / ``（1.20）`` equation number off a formula.
+
+    Equation numbers are typeset separately in the PDF and often land inside the
+    formula block; they become ``\\tag{1.20}`` instead of part of the math.
+    """
+    if not latex:
+        return latex, None
+    lines = latex.rstrip().split("\n")
+    if lines:
+        match = _EQ_NUMBER_RE.match(lines[-1])
+        if match:
+            return "\n".join(lines[:-1]).rstrip(), match.group(1)
+        inline = _EQ_NUMBER_INLINE_RE.search(lines[-1])
+        if inline and inline.start() > 0:
+            lines[-1] = lines[-1][: inline.start()].rstrip()
+            return "\n".join(lines).rstrip(), inline.group(1)
+    return latex, None
+
+
+_MATH_ALNUM_RANGES = (
+    (0x1D400, 0x1D7CB),  # bold/italic/script/fraktur/double-struck/sans/mono
+    (0x1D7CE, 0x1D7FF),  # math digits
+    (0x210E, 0x210E),  # PLANCK CONSTANT (italic h)
+)
+
+
+def normalize_math_alphanumerics(text: str) -> str:
+    """Map Unicode math alphanumerics (𝑅, 𝑖, 𝜎, 𝟏) back to ASCII letters.
+
+    LaTeX-produced PDFs store variables in the Mathematical Alphanumeric
+    Symbols block. NFKC folds them to plain ASCII, which is what downstream
+    LaTeX wrapping and substring tests expect. Only that block is normalized so
+    unrelated compatibility characters in prose are untouched.
+    """
+    if not text:
+        return text
+    if not any(0x1D400 <= ord(ch) <= 0x1D7FF or ord(ch) == 0x210E for ch in text):
+        return text
+    out: list[str] = []
+    for ch in text:
+        cp = ord(ch)
+        if any(lo <= cp <= hi for lo, hi in _MATH_ALNUM_RANGES):
+            out.append(unicodedata.normalize("NFKC", ch))
+        else:
+            out.append(ch)
+    return "".join(out)
+
 
 _GREEK_CMDS = {v.strip() for v in CHAR_MAP.values() if v.strip().startswith("\\") and "a" <= v.strip()[1:2] <= "z"}
 
@@ -358,6 +412,7 @@ def _convert_segment(seg: str) -> str:
     """Core logic to convert a math-identified segment of Unicode into LaTeX."""
     if not seg.strip():
         return ""
+    seg = normalize_math_alphanumerics(seg)
     out: list[str] = []
     i = 0
     n = len(seg)
@@ -637,6 +692,9 @@ def wrap_math_spans(text: str) -> str:
     """
     if not text:
         return text
+    # Fold Mathematical Alphanumeric Symbols (𝑅, 𝑖, 𝜎, 𝟏) to ASCII first: the
+    # rest of the pipeline and the emitted LaTeX both expect plain characters.
+    text = normalize_math_alphanumerics(text)
     text = text.replace(r"\geqslant", r"\ge").replace(r"\leqslant", r"\le")
     text = text.replace(". . .", r"\ldots").replace(". . .", r"\ldots")
     # Fast path: need at least one math signal or an equals sign

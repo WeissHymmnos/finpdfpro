@@ -71,6 +71,29 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
             if not text:
                 continue
 
+            # Pure-math blocks: rebuild LaTeX from span geometry (no model).
+            if not rotated_lines:
+                from finreportparser.fusion.math_layer import math_block_latex
+
+                latex, eq_number = math_block_latex(block.get("lines") or [])
+                if latex:
+                    blocks.append(
+                        PageBlock(
+                            type=BlockType.FORMULA,
+                            bbox=BBox(x0=bbox[0], y0=bbox[1], x1=bbox[2], y1=bbox[3]),
+                            text=latex,
+                            metadata={
+                                "formula_meta": {
+                                    "latex": latex,
+                                    "source": "text_layer",
+                                    "display": True,
+                                    "eq_number": eq_number,
+                                }
+                            },
+                        )
+                    )
+                    continue
+
             avg_font_size = sum(font_sizes) / len(font_sizes) if font_sizes else 0
 
             blocks.append(

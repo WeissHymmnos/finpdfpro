@@ -259,9 +259,33 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
                     count += 1
         return count
 
-    def _quality(block: PageBlock) -> tuple[int, int, float]:
-        rows = len([ln for ln in (block.text or "").splitlines() if ln.strip().startswith("|")])
-        return (_cells(block), rows, _area(block))
+    def _grid_stats(block: PageBlock) -> tuple[int, int, int, int]:
+        """(filled cells, total cells, rows, columns) for a GFM table."""
+        grid = [
+            [c for c in line.strip().strip("|").split("|") if not re.fullmatch(r"\s*:?-+:?\s*", c)]
+            for line in (block.text or "").splitlines()
+            if line.strip().startswith("|")
+        ]
+        grid = [row for row in grid if row]
+        if not grid:
+            return (0, 0, 0, 0)
+        total = sum(len(row) for row in grid)
+        filled = sum(1 for row in grid for cell in row if cell.strip())
+        cols = max(len(row) for row in grid)
+        return (filled, total, len(grid), cols)
+
+    def _quality(block: PageBlock) -> tuple[int, float, int, int, float]:
+        """Rank overlapping candidates: no data loss first, then tidiness.
+
+        Two extractors often describe the same region. Keep the candidate that
+        carries the most numeric tokens (so a value is never dropped), and among
+        equally complete ones prefer the denser grid — fewer empty padding
+        columns, no ragged rows.
+        """
+        filled, total, rows, _cols = _grid_stats(block)
+        density = (filled / total) if total else 0.0
+        numbers = len(re.findall(r"[+-]?\d[\d,]*\.?\d*%?", block.text or ""))
+        return (numbers, round(filled * density, 2), filled, rows, _area(block))
 
     def _contained(inner: PageBlock, outer: PageBlock) -> bool:
         ib, ob = inner.bbox, outer.bbox
@@ -569,6 +593,17 @@ def salvage_rejected_table_text(gfm: str, existing_text: str, *, max_rows: int =
     return "\n".join(kept) if kept else None
 
 
+def _is_row_inside_table(text: str, table_text: str) -> bool:
+    """True when every cell of *text* already appears in the table cells."""
+    cells = [re.sub(r"\s+", "", cell) for cell in re.split(r"[|\n\t]", text or "")]
+    cells = [cell for cell in cells if len(cell) >= 2]
+    if len(cells) < 2:
+        return False
+    table_cells = {re.sub(r"\s+", "", cell) for cell in re.split(r"[|\n]", table_text or "")}
+    table_cells = {cell for cell in table_cells if cell}
+    return all(any(cell in existing for existing in table_cells) for cell in cells)
+
+
 def _has_unique_numeric(text: str, table_text: str) -> bool:
     """True when *text* carries a number the table block does not contain."""
     table_norm = _norm_chars(table_text)
@@ -610,9 +645,14 @@ def reconcile_text_with_bboxes(
                 # Bbox overlap alone must not delete text that the table did not
                 # actually capture (e.g. a row the table extractor missed).
                 if tgt.type == BlockType.TABLE:
-                    ratio = _content_overlap_ratio(block.text or "", tgt.text or "")
-                    if ratio < 0.6 or _has_unique_numeric(block.text or "", tgt.text or ""):
-                        continue
+                    # A row the table already contains verbatim is a duplicate,
+                    # even when column splitting makes the overlap ratio low.
+                    if _is_row_inside_table(block.text or "", tgt.text or ""):
+                        pass
+                    else:
+                        ratio = _content_overlap_ratio(block.text or "", tgt.text or "")
+                        if ratio < 0.6 or _has_unique_numeric(block.text or "", tgt.text or ""):
+                            continue
                 t_bbox = tgt.bbox
                 ix0 = max(o_bbox.x0, t_bbox.x0)
                 iy0 = max(o_bbox.y0, t_bbox.y0)
