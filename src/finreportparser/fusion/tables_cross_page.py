@@ -68,6 +68,60 @@ def _merge_markdown_tables(table1: str, table2: str) -> str:
 
 
 _CAPTION_RE = re.compile(r"^\s*(?:表|图|Table|Figure)\s*\d+", re.I)
+_HEADER_KEYWORDS = (
+    "项目",
+    "指标",
+    "年度",
+    "季度",
+    "名称",
+    "类别",
+    "时间",
+    "年份",
+    "单位",
+    "代码",
+    "简称",
+    "科目",
+)
+_NUMERIC_CELL_RE = re.compile(r"^\(?-?[\d,]+(?:\.\d+)?%?\)?$")
+
+
+def _is_separator_row(line: str) -> bool:
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    return bool(cells) and all(re.fullmatch(r":?-+:?", c or "") for c in cells)
+
+
+def _looks_like_data_row(header: str) -> bool:
+    cells = [c.strip() for c in header.strip().strip("|").split("|")]
+    joined = "".join(cells)
+    if any(keyword in joined for keyword in _HEADER_KEYWORDS):
+        return False
+    numeric = sum(1 for cell in cells if _NUMERIC_CELL_RE.match(cell))
+    return numeric >= 1
+
+
+def _table_at_page_top(page: PageResult, block: PageBlock) -> bool:
+    if block.bbox is None:
+        return False
+    height = page.height or 842.0
+    return block.bbox.y0 <= height * 0.2
+
+
+def _table_at_page_bottom(page: PageResult, block: PageBlock) -> bool:
+    if block.bbox is None:
+        return False
+    height = page.height or 842.0
+    return block.bbox.y1 >= height * 0.6
+
+
+def _merge_continuation_tables(table1: str, table2: str) -> str:
+    """Append a headerless continuation table, keeping its first data row."""
+    lines1 = table1.strip().split("\n")
+    lines2 = table2.strip().split("\n")
+    while lines2 and _is_separator_row(lines2[0]):
+        lines2 = lines2[1:]
+    if len(lines2) >= 2 and _is_separator_row(lines2[1]):
+        lines2 = [lines2[0], *lines2[2:]]
+    return "\n".join(lines1 + lines2)
 
 
 def _has_new_table_caption_above(page: PageResult, tbl_idx: int, *, max_gap: float = 90.0) -> bool:
@@ -181,8 +235,16 @@ def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
                     norm_header1 = _normalize_header(header1)
                     norm_header2 = _normalize_header(header2)
 
-                    if norm_header1 == norm_header2:
-                        if cols1 != cols2:
+                    same_header = norm_header1 == norm_header2
+                    continuation = (
+                        not same_header
+                        and cols1 == cols2
+                        and _looks_like_data_row(header2)
+                        and _table_at_page_bottom(current_page, last_block)
+                        and _table_at_page_top(next_page, first_block)
+                    )
+                    if same_header or continuation:
+                        if same_header and cols1 != cols2:
                             logger.warning(
                                 f"Column count mismatch between tables on page {current_page.page_num} "
                                 f"({cols1} cols) and {next_page.page_num} ({cols2} cols). Attempting reconciliation."
@@ -196,7 +258,10 @@ def merge_continued_tables(pages: list[PageResult]) -> list[PageResult]:
                                 cols2 = target_cols
 
                         if cols1 > 0:
-                            merged_text = _merge_markdown_tables(last_block.text, first_block.text)
+                            if continuation:
+                                merged_text = _merge_continuation_tables(last_block.text, first_block.text)
+                            else:
+                                merged_text = _merge_markdown_tables(last_block.text, first_block.text)
 
                             last_block.text = merged_text
                             if not last_block.metadata:

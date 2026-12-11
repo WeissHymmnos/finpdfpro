@@ -5,7 +5,15 @@ from finreportparser.fusion.quality import run_quality_checks
 from finreportparser.fusion.rules_numbers import check_table_sum_consistency, parse_numbers
 from finreportparser.fusion.tables_cross_page import merge_continued_tables
 from finreportparser.fusion.terms import canonicalize
-from finreportparser.types import BlockType, DocumentMetadata, DocumentResult, PageBlock, PageResult, QualityMode
+from finreportparser.types import (
+    BBox,
+    BlockType,
+    DocumentMetadata,
+    DocumentResult,
+    PageBlock,
+    PageResult,
+    QualityMode,
+)
 
 
 def test_parse_numbers():
@@ -242,6 +250,34 @@ def test_merge_continued_tables():
     assert merged_text.count("| A | B |") == 1
 
     assert merged_pages[0].blocks[0].metadata["source_pages"] == [1, 2]
+
+
+def test_merge_continued_tables_without_repeated_header():
+    table1 = "| 项目 | 2023 | 2022 |\n|---|---|---|\n| 营业收入 | 100 | 90 |"
+    table2 = "| 经营活动现金流 | 30 | 20 |\n|---|---|---|\n| 每股收益 | 1.2 | 1.1 |"
+
+    pages = [
+        PageResult(
+            page_num=1,
+            height=842,
+            blocks=[PageBlock(type=BlockType.TABLE, text=table1, bbox=BBox(x0=50, y0=50, x1=550, y1=780))],
+        ),
+        PageResult(
+            page_num=2,
+            height=842,
+            blocks=[PageBlock(type=BlockType.TABLE, text=table2, bbox=BBox(x0=50, y0=60, x1=550, y1=200))],
+        ),
+    ]
+
+    merged_pages = merge_continued_tables(pages)
+
+    assert len(merged_pages) == 2
+    _assert_continuation_stub(merged_pages[1], into_page=1)
+    merged_text = merged_pages[0].blocks[0].text
+    assert "营业收入" in merged_text
+    assert "经营活动现金流" in merged_text
+    assert "每股收益" in merged_text
+    assert merged_text.count("|---|---|---|") == 1
 
 
 def test_run_quality_checks():
