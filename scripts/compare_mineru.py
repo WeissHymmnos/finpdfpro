@@ -365,12 +365,18 @@ def main(argv: list[str] | None = None) -> int:
         git_sha = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=30
         ).stdout.strip()
+        git_status = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=REPO, capture_output=True, text=True, timeout=30
+        ).stdout.strip()
     except Exception:  # pragma: no cover - best-effort provenance
         git_sha = ""
+        git_status = ""
     report: dict = {
         "meta": {
             "started_at": datetime.now(UTC).isoformat(),
             "git_sha": git_sha,
+            "git_status": git_status,
+            "script_sha256": _sha256(Path(__file__).resolve()),
             "ours_profile": args.profile,
             "ours_header_footers": "kept (strip_headers_footers=False, benchmark mode)",
             "mineru_bin": args.mineru_bin,
