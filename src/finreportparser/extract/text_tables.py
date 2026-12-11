@@ -156,6 +156,9 @@ _TABLE_ROW_KEYWORDS = (
 )
 
 
+_SECTION_HEADING_RE = re.compile(r"^\d+(?:\.\d+){1,3}(?:\s+|(?=[\u4e00-\u9fff]))")
+
+
 def _row_looks_tabular(row: list[_Word]) -> bool:
     """True if a word-row should stay inside a table region.
 
@@ -166,6 +169,9 @@ def _row_looks_tabular(row: list[_Word]) -> bool:
         return False
     cells = [w.text for w in row]
     row_text = "".join(cells)
+    # "2.2 主要会计数据和财务指标" is a section heading, not a table row.
+    if len(row_text) <= 80 and _SECTION_HEADING_RE.match(row_text):
+        return False
     # Long English prose lines often contain years / R2 / p-values — do not
     # treat a single long sentence as a table row just because it has digits.
     if len(cells) >= 12 and sum(len(c) for c in cells) >= 60:
@@ -572,6 +578,10 @@ def _extract_pymupdf_find_tables(page: fitz.Page) -> list[TableExtract]:
             if not row:
                 continue
             cells = [("" if c is None else " ".join(str(c).split())) for c in row]
+            row_text = " ".join(c for c in cells if c)
+            # A numbered section heading is prose, not a table row.
+            if _SECTION_HEADING_RE.match(row_text) and len(row_text) <= 80:
+                continue
             if any(cells):
                 grid.append(cells)
         if len(grid) < 2:

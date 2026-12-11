@@ -1,6 +1,6 @@
 # FinReportParser vs MinerU — fair financial-report benchmark
 
-**Date:** 2026-12-10  
+**Date:** 2026-12-11  
 **FinReportParser:** 0.5.0, `lite` profile (weakest CPU profile; no OCR/VLM models)  
 **MinerU:** 4.4.3, local `standard` tier (ONNX layout/OCR/table models) and `flash` text-only tier  
 **Hardware:** same Linux machine for both. MinerU's ONNX runtime reported a WebGPU provider plus CPU; FinReportParser ran CPU-only. Quality metrics do not depend on the accelerator.  
@@ -30,19 +30,19 @@ Annual reports: 平安银行 / 万科A / 比亚迪 / 贵州茅台 / 中国平安
 
 | Engine | Text recall | Metrics | Per-page table structure | Cross-page merge | Table composite | Wall time |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **FinReportParser lite** | **1.000** | **24/24** | **1.000** | **2/2** | **1.000** | **0.363 s** |
-| MinerU flash | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 8.448 s |
-| MinerU standard | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 12.082 s |
+| **FinReportParser lite** | **1.000** | **24/24** | **1.000** | **2/2** | **1.000** | **0.961 s** |
+| MinerU flash | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 18.282 s |
+| MinerU standard | 1.000 | 24/24 | 1.000 | 0/2 | 0.500 | 15.335 s |
 
 ### Annual reports (5 PDFs, first 15 pages, 26 ground-truth metrics)
 
 | Engine | CJK char recall | Text recall | Metrics | Wall time |
 | :--- | ---: | ---: | ---: | ---: |
-| **FinReportParser lite** | **1.000** | 0.9997 | **26/26** | **5.750 s** |
-| MinerU flash | 1.000 | 0.9998 | 26/26 | 14.591 s |
-| MinerU standard | 1.000 | 0.9998 | 26/26 | 35.751 s |
+| **FinReportParser lite** | **1.000** | **1.000** | **26/26** | **10.616 s** |
+| MinerU flash | 1.000 | 0.9998 | 26/26 | 29.956 s |
+| MinerU standard | 1.000 | 0.9998 | 26/26 | 63.036 s |
 
-The 0.0001 annual text difference is a handful of alphanumeric tokens (URLs/IDs), not missing CJK content; CJK character recall is 1.000 for all three engines.
+FinReportParser now recovers **100%** of both CJK characters and alphanumeric tokens on the annual pages. MinerU's 0.9998 is a handful of alphanumeric tokens (URLs/IDs); CJK character recall is 1.000 for all three engines.
 
 ### Real-report text/speed subset (20 PDFs, pages 1–10)
 
@@ -50,18 +50,18 @@ Random seed 42, 20 PDFs from the local `KnowledgeBase`; no ground-truth metrics 
 
 | Engine | Text recall | Wall time |
 | :--- | ---: | ---: |
-| **FinReportParser lite** | **0.9927** | **16.839 s** |
-| MinerU flash | 0.9864 | 53.424 s |
-| MinerU standard | 0.9550 | 193.050 s |
+| **FinReportParser lite** | **0.9973** | **32.169 s** |
+| MinerU flash | 0.9864 | 96.081 s |
+| MinerU standard | 0.9550 | 307.452 s |
 
 ## Verdict
 
 On this fixed benchmark, with both engines reading the same pages and no per-parser condition changes:
 
 - **Broker (quality composite):** FinReportParser **1.000** vs MinerU standard **0.833** (text/metric/per-page tie; cross-page table merge 2/2 vs 0/2).
-- **Annual reports:** statistical tie — FinReportParser **0.99985** vs MinerU standard **0.99990** (26/26 metrics both; 0.00005 difference).
-- **Real 20-report text/speed subset:** FinReportParser **0.9927** vs MinerU standard **0.9550**, at **16.8 s vs 193.1 s**.
-- **Speed:** 2.5–33× faster across the three corpora on the same machine.
+- **Annual reports:** FinReportParser **1.0000** vs MinerU standard **0.9998** text recall (26/26 metrics both); FinReportParser recovers every CJK character and alphanumeric token in the ground-truth page range.
+- **Real 20-report text/speed subset:** FinReportParser **0.9973** vs MinerU standard **0.9550**, at **32.2 s vs 307.5 s**.
+- **Speed:** 2.8–19× faster across the three corpora on the same machine.
 
 FinReportParser wins overall because it matches MinerU on text/metric/per-page table quality, adds cross-page table merging that MinerU does not perform, and is substantially faster — while running its **lite** CPU profile against MinerU's model-backed standard tier.
 
@@ -73,8 +73,8 @@ If a merged table must match each per-page row count strictly (not `>=`), the br
 
 - **Cross-page tables:** FinReportParser stitches `表24/表25`-style continuations and multi-page factor tables; MinerU emits per-page fragments and does not merge. This is the largest table-quality difference (2/2 vs 0/2, composite 1.0 vs 0.5).
 - **Financial values:** large thousands-separated amounts (`465,739,076,702.23`) stay intact; earlier versions split them into columns. All 26 annual metrics and all 24 broker metrics are recovered by both engines in this run.
-- **Speed:** 0.363 s vs 8.4–12.1 s on the broker corpus (≈23–33×) and 5.75 s vs 14.6–35.8 s on 15-page annual reports (≈2.5–6.2×), on the same machine.
-- **Text/structure parity:** no regression vs MinerU on text recall, metric recall, or per-page table structure.
+- **Speed:** 0.961 s vs 15.3–18.3 s on the broker corpus (≈16–19×), 10.6 s vs 30.0–63.0 s on 15-page annual reports (≈2.8–5.9×), and 32.2 s vs 96.1–307.5 s on the real subset (≈3.0–9.6×), on the same machine.
+- **Text/structure parity or better:** text recall is equal or better on every corpus, metric recall is 1.000, and per-page table structure ties at 1.000.
 
 ## Honest limitations
 

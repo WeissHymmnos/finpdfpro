@@ -322,3 +322,45 @@ def test_stitch_does_not_merge_tables_with_gap_or_bad_header():
         ),
     ]
     assert len(stitch_adjacent_table_fragments(unrelated)) == 2
+
+
+def test_heading_not_dropped_by_table_bbox():
+    from finreportparser.pipeline.reconstruct import reconcile_text_with_bboxes
+
+    heading = _block(BlockType.TEXT, y0=439, x0=73, text="2.2 主要会计数据和财务指标")
+    table = _block(BlockType.TABLE, y0=155, x0=72, text="| a | b |")
+    table.bbox = BBox(x0=72, y0=155, x1=530, y1=455)
+    kept = reconcile_text_with_bboxes([heading], [table])
+    assert any("2.2" in (b.text or "") for b in kept)
+
+
+def test_unrelated_text_inside_table_bbox_is_kept():
+    from finreportparser.pipeline.reconstruct import reconcile_text_with_bboxes
+
+    row = _block(BlockType.TEXT, y0=500, x0=72, text="扣除非经常性损益后的加权平均净资产收益率(%)\n9.7\n10.1\n13.3")
+    table = _block(BlockType.TABLE, y0=490, x0=72, text="| 项目 | 2023 | 2022 |\n| --- | --- | --- |\n| 其他 | 1 | 2 |")
+    table.bbox = BBox(x0=72, y0=490, x1=530, y1=560)
+    kept = reconcile_text_with_bboxes([row], [table])
+    assert any("13.3" in (b.text or "") for b in kept)
+
+
+def test_table_overlap_with_unique_number_is_kept():
+    from finreportparser.pipeline.reconstruct import reconcile_text_with_bboxes
+
+    row = _block(
+        BlockType.TEXT,
+        y0=500,
+        x0=72,
+        text="扣除非经常性损益后的加权平均净资产收益率(%)\n9.7\n10.1\n13.3",
+    )
+    table = _block(
+        BlockType.TABLE,
+        y0=490,
+        x0=72,
+        text=(
+            "| 项目 | 2023 | 2022 |\n| --- | --- | --- |\n| 扣除非经常性损益后的加权平均净资产收益率(%) | 9.7 | 10.1 |"
+        ),
+    )
+    table.bbox = BBox(x0=72, y0=490, x1=530, y1=560)
+    kept = reconcile_text_with_bboxes([row], [table])
+    assert any("13.3" in (b.text or "") for b in kept)

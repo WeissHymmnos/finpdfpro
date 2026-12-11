@@ -198,3 +198,12 @@ def test_new_header_row_splits_region() -> None:
     assert _row_looks_like_new_header(header) is True
     data = [_Word(0, 0, 20, 5, "PE"), _Word(30, 0, 50, 5, "40倍"), _Word(60, 0, 80, 5, "35倍")]
     assert _row_looks_like_new_header(data) is False
+
+
+def test_section_heading_row_is_not_tabular() -> None:
+    from finreportparser.extract.text_tables import _row_looks_tabular, _Word
+
+    row = [_Word(0, 0, 20, 10, "2.2 主要会计数据和财务指标")]
+    assert _row_looks_tabular(row) is False
+    data = [_Word(0, 0, 20, 10, "营业收入"), _Word(30, 0, 50, 10, "164,699")]
+    assert _row_looks_tabular(data) is True

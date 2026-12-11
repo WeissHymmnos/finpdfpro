@@ -95,11 +95,13 @@ def reconcile_text_with_tables(
             result.append(block)
             continue
         max_overlap = 0.0
+        best_table = ""
         for tt in table_texts:
             ratio = _content_overlap_ratio(block.text, tt)
             if ratio > max_overlap:
                 max_overlap = ratio
-        if max_overlap > overlap_threshold:
+                best_table = tt
+        if max_overlap > overlap_threshold and not _has_unique_numeric(block.text, best_table):
             continue
         result.append(block)
     return result
@@ -520,6 +522,25 @@ def is_likely_formula(text: str) -> bool:
     return False
 
 
+_HEADING_RE = re.compile(
+    r"^\s*(?:\d+(?:\.\d+){1,3}[\s、．.]|第[一二三四五六七八九十百]+[章节]|[一二三四五六七八九十]+[、.])"
+)
+
+
+def _looks_like_heading(text: str) -> bool:
+    """Section headings are content even when they overlap a table bbox."""
+    return bool(text and len(text.strip()) <= 80 and _HEADING_RE.match(text))
+
+
+def _has_unique_numeric(text: str, table_text: str) -> bool:
+    """True when *text* carries a number the table block does not contain."""
+    table_norm = _norm_chars(table_text)
+    for token in re.findall(r"\d[\d,.]*%?", text or ""):
+        if _norm_chars(token) not in table_norm:
+            return True
+    return False
+
+
 def reconcile_text_with_bboxes(
     text_blocks: list[PageBlock],
     target_blocks: list[PageBlock],
@@ -535,6 +556,11 @@ def reconcile_text_with_bboxes(
         if not block.bbox:
             result.append(block)
             continue
+        # A numbered section heading can fall inside an over-wide table bbox;
+        # never drop it as table-overlap text.
+        if _looks_like_heading(block.text or ""):
+            result.append(block)
+            continue
 
         overlap = False
         o_bbox = block.bbox
@@ -544,6 +570,12 @@ def reconcile_text_with_bboxes(
             for tgt in target_blocks:
                 if not tgt.bbox:
                     continue
+                # Bbox overlap alone must not delete text that the table did not
+                # actually capture (e.g. a row the table extractor missed).
+                if tgt.type == BlockType.TABLE:
+                    ratio = _content_overlap_ratio(block.text or "", tgt.text or "")
+                    if ratio < 0.6 or _has_unique_numeric(block.text or "", tgt.text or ""):
+                        continue
                 t_bbox = tgt.bbox
                 ix0 = max(o_bbox.x0, t_bbox.x0)
                 iy0 = max(o_bbox.y0, t_bbox.y0)
