@@ -104,10 +104,10 @@ cfg = load_config(overrides={"profile": "lite", "max_pages": 16, "resume": False
 doc = parse_pdf("data/annual/000001_2023年年度报告.pdf", cfg, resume=False)
 print(render_markdown(doc, strip_headers_footers=False))
 PY
-# MinerU: page 15-16 only (same table region; this side is intentionally narrower)
+# MinerU: same page range
 /tmp/mineru-venv/bin/mineru parse 'data/annual/000001_2023年年度报告.pdf' \
   --tier standard --format markdown --output /tmp/mineru.md \
-  --pages 15-16 --wait 300 --force
+  --pages 1-16 --wait 300 --force
 
 # Same check for the held-out 贵州茅台 case
 uv run python - <<'PY'
@@ -120,7 +120,7 @@ print(render_markdown(doc, strip_headers_footers=False))
 PY
 /tmp/mineru-venv/bin/mineru parse 'data/annual/600519_贵州茅台2023年年度报告.pdf' \
   --tier standard --format markdown --output /tmp/mineru_600519.md \
-  --pages 11-12 --wait 300 --force
+  --pages 1-12 --wait 300 --force
 ```
 
 ## Honest limitations
