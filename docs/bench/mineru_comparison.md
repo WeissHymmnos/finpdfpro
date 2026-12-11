@@ -67,6 +67,8 @@ Original page 11 of the 600519 annual report next to the actual page-level outpu
 
 ![Complex page: original vs parsed output](complex_page_comparison.png)
 
+Raw page-level outputs used for the figure: [FinReportParser](complex_page_p11_ours.md) · [MinerU flash](complex_page_p11_mineru_flash.md) · [MinerU standard](complex_page_p11_mineru_standard.md).
+
 ### Visual comparison
 
 Actual parsed cells for the held-out 600519 table (same pages 1–12):
