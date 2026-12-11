@@ -18,7 +18,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import platform
 import random
 import re
 import statistics
@@ -26,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pymupdf as fitz
@@ -48,6 +51,14 @@ ANNUAL_MAX_PAGES = 15
 
 def _norm(text: str) -> str:
     return re.sub(r"\s+", "", text or "")
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _value_forms(value: object) -> set[str]:
@@ -246,22 +257,33 @@ def evaluate(name: str, pdf: Path, markdown: str, truth: dict, seconds: float, m
     hit, total, missing = metric_recall(markdown, truth.get("metrics", []))
     result.update({"metrics_hit": hit, "metrics_total": total, "metric_missing": missing})
     table_truth = truth.get("tables", [])
+    cross_truth = truth.get("cross_page_tables", [])
     result["tables_detected"] = len(parse_tables(markdown))
+    result["table_truth_count"] = len(table_truth)
+    result["cross_truth_count"] = len(cross_truth)
     if table_truth:
-        result.update(table_scores(markdown, table_truth, truth.get("cross_page_tables")))
+        result.update(table_scores(markdown, table_truth, cross_truth))
     return result
 
 
 def _aggregate(rows: list[dict]) -> dict:
     if not rows:
         return {}
-    metrics_hit = sum(r["metrics_hit"] for r in rows)
-    metrics_total = sum(r["metrics_total"] for r in rows)
-    structures = [r["table_structure"] for r in rows if r.get("table_structure") is not None]
-    cross = [r["cross_page_merge"] for r in rows if r.get("cross_page_merge") is not None]
+    metrics_hit = sum(r.get("metrics_hit", 0) for r in rows)
+    metrics_total = sum(r.get("metrics_total", 0) for r in rows)
+    structures = [(r.get("table_structure") or 0.0) for r in rows if r.get("table_truth_count", 0)]
+    cross = [(r.get("cross_page_merge") or 0) for r in rows if r.get("cross_truth_count", 0)]
+    table_weight = sum(r.get("table_truth_count", 0) for r in rows)
+    cross_weight = sum(r.get("cross_truth_count", 0) for r in rows)
+    weighted = None
+    if table_weight + cross_weight:
+        structure_sum = sum((r.get("table_structure") or 0.0) * r.get("table_truth_count", 0) for r in rows)
+        cross_sum = sum((r.get("cross_page_merge") or 0) * r.get("cross_truth_count", 0) for r in rows)
+        weighted = round((structure_sum + cross_sum) / (table_weight + cross_weight), 4)
     return {
         "files": len(rows),
-        "text_recall_mean": round(statistics.mean(r["text_recall"] for r in rows), 4),
+        "errors": sum(1 for r in rows if "error" in r),
+        "text_recall_mean": round(statistics.mean(r.get("text_recall", 0.0) for r in rows), 4),
         "metric_recall": round(metrics_hit / metrics_total, 4) if metrics_total else None,
         "metrics": f"{metrics_hit}/{metrics_total}" if metrics_total else "n/a",
         "tables_detected_mean": round(statistics.mean(r.get("tables_detected", 0) for r in rows), 2),
@@ -275,7 +297,8 @@ def _aggregate(rows: list[dict]) -> dict:
             if structures
             else None
         ),
-        "seconds_total": round(sum(r["seconds"] for r in rows), 3),
+        "table_composite_weighted": weighted,
+        "seconds_total": round(sum(r.get("seconds", 0.0) for r in rows), 3),
     }
 
 
@@ -311,19 +334,58 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.real_dir and args.real_limit > 0:
         real_dir = Path(args.real_dir).expanduser()
-        real_pdfs = [
-            pdf
-            for pdf in sorted(real_dir.rglob("*.pdf"))
-            if pdf.is_file() and not pdf.name.startswith(".") and pdf.stat().st_size > 0
-        ]
+        if "-" in args.real_pages:
+            start_s, end_s = args.real_pages.split("-", 1)
+            if int(start_s) != 1:
+                raise SystemExit("--real-pages must start at 1 for a symmetric page range")
+            real_max = int(end_s) - int(start_s) + 1
+        else:
+            real_max = int(args.real_pages)
+        seen_hashes: set[str] = set()
+        real_pdfs: list[Path] = []
+        for pdf in sorted(real_dir.rglob("*.pdf")):
+            if not pdf.is_file() or pdf.name.startswith(".") or pdf.stat().st_size <= 0:
+                continue
+            digest = _sha256(pdf)
+            if digest in seen_hashes:
+                continue
+            seen_hashes.add(digest)
+            real_pdfs.append(pdf)
         random.seed(42)
         picked = random.sample(real_pdfs, min(args.real_limit, len(real_pdfs)))
-        real_max = (
-            int(args.real_pages.split("-")[0]) if "-" not in args.real_pages else int(args.real_pages.split("-")[1])
-        )
         corpora["real"] = [(pdf, {}, args.real_pages, real_max) for pdf in picked]
 
-    report: dict = {"ours_profile": args.profile, "mineru_tiers": tiers, "corpora": {}}
+    try:
+        mineru_version = subprocess.run(
+            [args.mineru_bin, "--version"], capture_output=True, text=True, timeout=30
+        ).stdout.strip()
+    except Exception:  # pragma: no cover - best-effort provenance
+        mineru_version = ""
+    try:
+        git_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=30
+        ).stdout.strip()
+    except Exception:  # pragma: no cover - best-effort provenance
+        git_sha = ""
+    report: dict = {
+        "meta": {
+            "started_at": datetime.now(UTC).isoformat(),
+            "git_sha": git_sha,
+            "ours_profile": args.profile,
+            "ours_header_footers": "kept (strip_headers_footers=False, benchmark mode)",
+            "mineru_bin": args.mineru_bin,
+            "mineru_version": mineru_version,
+            "mineru_tiers": tiers,
+            "seed": 42,
+            "argv": sys.argv,
+            "python": sys.version.split()[0],
+            "platform": platform.platform(),
+            "processor": platform.processor(),
+        },
+        "ours_profile": args.profile,
+        "mineru_tiers": tiers,
+        "corpora": {},
+    }
     for corpus_name, items in corpora.items():
         if not items:
             continue
@@ -331,18 +393,34 @@ def main(argv: list[str] | None = None) -> int:
         results: dict[str, list[dict]] = {engine: [] for engine in engines}
         for index, (pdf, truth, pages, max_pages) in enumerate(items):
             ours = run_ours(pdf, args.profile, max_pages, work_root / f"{corpus_name}-{index}-ours")
-            results["ours"].append(evaluate(pdf.name, pdf, ours["markdown"], truth, ours["seconds"], max_pages))
+            ours_row = evaluate(pdf.name, pdf, ours["markdown"], truth, ours["seconds"], max_pages)
+            ours_row["pdf_sha256"] = _sha256(pdf)
+            results["ours"].append(ours_row)
             for tier in tiers:
                 mineru = run_mineru(pdf, args.mineru_bin, tier, pages, work_root / f"{corpus_name}-{index}-{tier}")
                 if "error" in mineru:
-                    results[tier].append({"name": pdf.name, "error": mineru["error"], "seconds": mineru["seconds"]})
+                    results[tier].append(
+                        {
+                            "name": pdf.name,
+                            "error": mineru["error"],
+                            "seconds": mineru["seconds"],
+                            "text_recall": 0.0,
+                            "metrics_hit": 0,
+                            "metrics_total": len(truth.get("metrics", [])),
+                            "tables_detected": 0,
+                            "table_truth_count": len(truth.get("tables", [])),
+                            "cross_truth_count": len(truth.get("cross_page_tables", [])),
+                            "pdf_sha256": _sha256(pdf),
+                        }
+                    )
                     continue
-                results[tier].append(evaluate(pdf.name, pdf, mineru["markdown"], truth, mineru["seconds"], max_pages))
+                mineru_row = evaluate(pdf.name, pdf, mineru["markdown"], truth, mineru["seconds"], max_pages)
+                mineru_row["pdf_sha256"] = _sha256(pdf)
+                results[tier].append(mineru_row)
 
         corpus_report: dict = {}
         for engine, rows in results.items():
-            ok_rows = [row for row in rows if "error" not in row]
-            corpus_report[engine] = {"aggregate": _aggregate(ok_rows), "files": rows}
+            corpus_report[engine] = {"aggregate": _aggregate(rows), "files": rows}
         report["corpora"][corpus_name] = corpus_report
 
     out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -1,35 +1,36 @@
-"""Metric/table evaluators used by the fair MinerU comparison."""
-
-from scripts.compare_mineru import metric_recall, parse_tables, table_scores
+from scripts.compare_mineru import _aggregate
 
 
-def test_metric_recall_accepts_aliases_and_thousands():
-    metrics = [
-        {"name": "营业收入", "value": 120.0},
-        {"name": "总资产", "value": 5587116},
+def test_aggregate_counts_errors_and_weights_tables() -> None:
+    rows = [
+        {
+            "text_recall": 1.0,
+            "metrics_hit": 2,
+            "metrics_total": 2,
+            "tables_detected": 1,
+            "table_structure": 1.0,
+            "cross_page_merge": 1,
+            "table_truth_count": 2,
+            "cross_truth_count": 1,
+            "seconds": 1.0,
+        },
+        {
+            "text_recall": 0.0,
+            "metrics_hit": 0,
+            "metrics_total": 2,
+            "tables_detected": 0,
+            "table_structure": 0.0,
+            "cross_page_merge": None,
+            "table_truth_count": 2,
+            "cross_truth_count": 1,
+            "seconds": 1.0,
+            "error": "boom",
+        },
     ]
-    md = "2025年营收120.0亿元。资产总额5,587,116百万元。"
-    hits, total, missing = metric_recall(md, metrics)
-    assert (hits, total) == (2, 2)
-    assert missing == []
-
-
-def test_parse_tables_detects_gfm_and_pipe_rows():
-    gfm = "| A | B |\n| --- | --- |\n| 1 | 2 |"
-    plain = "A | B\n1 | 2"
-    assert len(parse_tables(gfm)) == 1
-    assert len(parse_tables(plain)) == 1
-    assert parse_tables("no table") == []
-
-
-def test_table_scores_accept_merged_cross_page_table():
-    truth = [
-        {"page": 2, "rows": 5, "cols": 4, "header": ["年度", "营业收入", "归母净利润", "ROE"]},
-        {"page": 3, "rows": 3, "cols": 4, "header": ["年度", "营业收入", "归母净利润", "ROE"]},
-    ]
-    merged = "| 年度 | 营业收入 | 归母净利润 | ROE |\n| --- | --- | --- | --- |\n" + "\n".join(
-        f"| 20{20 + i}年 | {i} | {i} | {i}% |" for i in range(8)
-    )
-    result = table_scores(merged, truth, [{"header": truth[0]["header"], "total_rows": 8}])
-    assert result["table_structure"] == 1.0
-    assert result["cross_page_merge"] == 1
+    aggregate = _aggregate(rows)
+    assert aggregate["files"] == 2
+    assert aggregate["errors"] == 1
+    assert aggregate["text_recall_mean"] == 0.5
+    assert aggregate["metrics"] == "2/4"
+    assert aggregate["cross_page_merge"] == "1/2"
+    assert aggregate["table_composite_weighted"] == 0.5
