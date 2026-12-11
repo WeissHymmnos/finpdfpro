@@ -69,7 +69,7 @@ def test_cache_resume(synthetic_pdf, tmp_path):
     assert len(list(cache_dir.glob("*.json"))) == 1
 
 
-def test_gc_called(synthetic_pdf, tmp_path, monkeypatch):
+def test_gc_skipped_for_lite(synthetic_pdf, tmp_path, monkeypatch):
     called = False
 
     def mock_gc_collect():
@@ -78,6 +78,21 @@ def test_gc_called(synthetic_pdf, tmp_path, monkeypatch):
 
     monkeypatch.setattr("finreportparser.utils.memory.gc.collect", mock_gc_collect)
     config = load_config(overrides={"mode": "fast", "out_dir": str(tmp_path / "out")})
+    parse_pdf(synthetic_pdf, config)
+
+    # Lite/fast loads no models; per-page collection is pure overhead.
+    assert not called
+
+
+def test_gc_called_for_heavy_mode(synthetic_pdf, tmp_path, monkeypatch):
+    called = False
+
+    def mock_gc_collect():
+        nonlocal called
+        called = True
+
+    monkeypatch.setattr("finreportparser.utils.memory.gc.collect", mock_gc_collect)
+    config = load_config(overrides={"mode": "balanced", "out_dir": str(tmp_path / "out")})
     parse_pdf(synthetic_pdf, config)
 
     assert called

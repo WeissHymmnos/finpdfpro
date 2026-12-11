@@ -111,10 +111,14 @@ def force_gc() -> None:
     gc.collect()
 
 
-def release_page_resources(*objs: object) -> None:
+def release_page_resources(*objs: object, collect: bool = True) -> None:
     for obj in objs:
         if isinstance(obj, list):
             obj.clear()
         elif isinstance(obj, dict):
             obj.clear()
-    force_gc()
+    # The lite/fast profile loads no OCR/structure/VLM models, so a full
+    # collection after every page is pure overhead. Heavy profiles keep the
+    # per-page collection for memory safety.
+    if collect:
+        force_gc()

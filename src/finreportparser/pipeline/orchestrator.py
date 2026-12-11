@@ -326,7 +326,7 @@ def parse_pdf(
                 if decision.page_class == PageClass.BLANK:
                     page_result.classification = decision.page_class
                     cache_store.write_page(page_result, key)
-                    release_page_resources(images, ocr_blocks, table_blocks)
+                    release_page_resources(images, ocr_blocks, table_blocks, collect=config.mode != "fast")
                     continue
 
                 from finreportparser.fusion.table_quality import (
@@ -669,7 +669,7 @@ def parse_pdf(
                 except Exception as e:
                     logger.debug("Failed to write trace: %s", e)
 
-                release_page_resources(images, ocr_blocks, table_blocks)
+                release_page_resources(images, ocr_blocks, table_blocks, collect=config.mode != "fast")
     finally:
         for eng in (shared_ocr_engine, shared_structure_extractor, shared_vlm):
             if eng is not None and hasattr(eng, "unload"):
