@@ -413,8 +413,19 @@ def _is_junk_table_row(row: list[str]) -> bool:
         return True
     if re.search(r"电话[：:]|传真[：:]|电子邮件", blob):
         return True
-    # Pure date-axis labels: 22-01 22-07 …
     cells = [c for c in row if c and c != "---"]
+    # Footnote rows that text extraction merged into the table body.
+    # Footnote rows merged into the table body (注1：… / 注：…).
+    if re.match(r"^\s*注\s*\d*\s*[：:]", blob.strip()):
+        return True
+    # Continuation of a wrapped footnote row: prose split across many cells.
+    prose_cells = [c for c in cells if re.search(r"[\u4e00-\u9fff]{6,}", c)]
+    if len(prose_cells) >= 2 and re.search(r"[，。、；]", blob):
+        return True
+    # A row made only of long prose cells is wrapped text, not a data row.
+    if cells and all(len(c.strip()) >= 20 for c in cells) and not re.search(r"\d[\d,]*\.\d{2}", blob):
+        return True
+    # Pure date-axis labels: 22-01 22-07 …
     if cells and sum(1 for c in cells if re.fullmatch(r"\d{2}-\d{2}", c.strip())) >= max(2, len(cells) // 2):
         if _header_row_score(row) < 3:
             return True

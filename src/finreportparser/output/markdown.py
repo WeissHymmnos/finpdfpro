@@ -73,7 +73,7 @@ def render_markdown(
             # Final table gate at render time (covers cache / older pages)
             if block.type == BlockType.TABLE:
                 from finreportparser.fusion.table_quality import is_acceptable_table
-                from finreportparser.fusion.table_repair import dualize_decimal_cells, repair_table_gfm
+                from finreportparser.fusion.table_repair import repair_table_gfm
 
                 repaired = repair_table_gfm(block.text)
                 if not is_acceptable_table(repaired.gfm):
@@ -84,8 +84,10 @@ def render_markdown(
                 # before sanitize. dualize also collapses any remaining exact dups.
                 sanitized = sanitize_document_text(repaired.gfm, strip_headers_footers=strip_headers_footers)
                 if sanitized:
-                    table_md = dualize_decimal_cells(sanitized)
-                    parts.append(table_md)
+                    # Locale dual annotation (``6.50% 6,50%``) is opt-in via
+                    # table_repair.dualize_decimal_cells; duplicating every
+                    # percentage in normal output is noise, not information.
+                    parts.append(sanitized)
                     parts.append("\n\n")
                 continue
 
