@@ -61,6 +61,16 @@ No ground-truth metrics or table annotations exist for these PDFs, so only text 
 
 This is the only sizable real-report text-completeness difference. Neither engine is perfect: FinReportParser's misses are concentrated in alphanumeric tokens (chart axis labels/URLs), while MinerU standard misses more overall on these reports.
 
+### Visual comparison
+
+Actual parsed cells for the held-out 600519 table (same pages 1–12):
+
+![Actual parsed output comparison](parsing_result_comparison.png)
+
+Benchmark summary:
+
+![Benchmark summary](parsing_comparison.png)
+
 ## Verdict
 
 On this fixed benchmark, with the same PDFs/pages and no per-parser modification of ground truth:
