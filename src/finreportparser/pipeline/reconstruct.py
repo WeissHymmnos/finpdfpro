@@ -532,6 +532,43 @@ def _looks_like_heading(text: str) -> bool:
     return bool(text and len(text.strip()) <= 80 and _HEADING_RE.match(text))
 
 
+_SALVAGE_JUNK = ("table_", "ole_link", "docstart", "http://", "https://")
+
+
+def salvage_rejected_table_text(gfm: str, existing_text: str, *, max_rows: int = 12) -> str | None:
+    """Preserve alphanumeric content from a rejected pseudo-table.
+
+    A low-quality table can still contain real chart-axis labels or unique
+    values (e.g. 2008-04, 2015-8). Dropping the grid is correct, but silently
+    dropping those tokens is not. Keep only rows that carry a numeric/Latin
+    token absent from the rest of the page; no filename/brand rules.
+    """
+    lines = [line.strip() for line in (gfm or "").splitlines() if line.strip().startswith("|")]
+    if len(lines) < 2:
+        return None
+    current = re.sub(r"\s+", "", existing_text or "")
+    kept: list[str] = []
+    for line in lines[1:]:
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not cells or all(re.fullmatch(r":?-+:?", cell or "") for cell in cells):
+            continue
+        unique: list[str] = []
+        for cell in cells:
+            if not cell or not re.search(r"[A-Za-z0-9]", cell):
+                continue
+            low = cell.lower()
+            if any(junk in low for junk in _SALVAGE_JUNK):
+                continue
+            compact = re.sub(r"\s+", "", cell)
+            if compact and compact not in current:
+                unique.append(cell)
+        if unique:
+            kept.append(" ".join(unique))
+        if len(kept) >= max_rows:
+            break
+    return "\n".join(kept) if kept else None
+
+
 def _has_unique_numeric(text: str, table_text: str) -> bool:
     """True when *text* carries a number the table block does not contain."""
     table_norm = _norm_chars(table_text)

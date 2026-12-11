@@ -335,7 +335,15 @@ def parse_pdf(
                 )
                 from finreportparser.fusion.table_repair import repair_table_gfm
 
-                def _accept_tables(extracts: list, *, source: str) -> list[PageBlock]:
+                salvaged_text: list[PageBlock] = []
+
+                def _accept_tables(
+                    extracts: list,
+                    *,
+                    source: str,
+                    _page_blocks: list = page_result.blocks,
+                    _salvaged: list = salvaged_text,
+                ) -> list[PageBlock]:
                     accepted: list[PageBlock] = []
                     for extract in extracts:
                         gfm_raw = extract if isinstance(extract, str) else extract.gfm
@@ -360,6 +368,20 @@ def parse_pdf(
                                     },
                                 )
                             )
+                        else:
+                            from finreportparser.pipeline.reconstruct import salvage_rejected_table_text
+
+                            existing = "\n".join(b.text or "" for b in _page_blocks + _salvaged)
+                            salvaged = salvage_rejected_table_text(gfm, existing)
+                            if salvaged:
+                                _salvaged.append(
+                                    PageBlock(
+                                        type=BlockType.TEXT,
+                                        text=salvaged,
+                                        bbox=bbox,
+                                        metadata={"salvaged_table": True},
+                                    )
+                                )
                     return accepted
 
                 # --- Zero-load path: text-layer tables (digital PDFs) ---
@@ -637,6 +659,9 @@ def parse_pdf(
                                 )
                             )
 
+                if salvaged_text:
+                    page_result.blocks.extend(salvaged_text)
+
                 merged_blocks = merge_page_content(
                     page_result.blocks,
                     ocr_blocks,
@@ -646,7 +671,6 @@ def parse_pdf(
                     page_result.needs_ocr,
                     getattr(config, "force_ocr", False),
                 )
-
                 page_result.blocks = merged_blocks
                 page_result.classification = decision.page_class
 
@@ -712,6 +736,19 @@ def parse_pdf(
                         page.page_num,
                         sc,
                     )
+                    from finreportparser.pipeline.reconstruct import salvage_rejected_table_text
+
+                    existing = "\n".join(b.text or "" for b in kept)
+                    salvaged = salvage_rejected_table_text(block.text, existing)
+                    if salvaged:
+                        kept.append(
+                            PageBlock(
+                                type=BlockType.TEXT,
+                                text=salvaged,
+                                bbox=block.bbox,
+                                metadata={"salvaged_table": True},
+                            )
+                        )
                     continue
                 # Dedup near-identical tables on the same page (dual-panel echo)
                 sig = re.sub(r"\s+", "", block.text)[:240]

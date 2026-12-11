@@ -426,3 +426,12 @@ def test_phone_number_row_is_not_date_axis_junk() -> None:
     assert _is_junk_table_row(row) is False
     axis = ["22-01", "22-07", "", ""]
     assert _is_junk_table_row(axis) is True
+
+
+def test_join_split_date_cells() -> None:
+    from finreportparser.fusion.table_repair import repair_table_gfm
+
+    gfm = "| 年度 | 值 |\n| --- | --- |\n| 2008 | -04 |\n| 2009 | -04 |"
+    repaired = repair_table_gfm(gfm)
+    assert "2008-04" in repaired.gfm
+    assert "2009-04" in repaired.gfm

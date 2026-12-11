@@ -648,6 +648,8 @@ def _split_bond_names(cell: str) -> list[str] | None:
 
 def _expand_cell_tokens(cell: str) -> list[str] | None:
     """Best multi-token expansion for a single cell (codes, names, numbers)."""
+    if re.fullmatch(r"\d{4}-\d{1,2}", (cell or "").strip()):
+        return None
     return (
         _split_bond_codes(cell) or _split_bond_names(cell) or _split_all_numbers(cell) or _split_name_then_numbers(cell)
     )
@@ -778,6 +780,36 @@ def _drop_empty_columns(
     return new_header, new_data, width - len(keep)
 
 
+_YEAR_CELL_RE = re.compile(r"^\d{4}$")
+_MONTH_CELL_RE = re.compile(r"^-\d{1,2}$")
+
+
+def _join_split_date_cells(rows: list[list[str]]) -> tuple[list[list[str]], bool]:
+    """Rejoin ``2008 | -04`` cells into ``2008-04``.
+
+    Text extraction sometimes splits a date at the hyphen into separate cells.
+    This is a general date-token repair, not a document-specific rule.
+    """
+    changed = False
+    out: list[list[str]] = []
+    for row in rows:
+        merged: list[str] = []
+        i = 0
+        while i < len(row):
+            cell = (row[i] or "").strip()
+            if i + 1 < len(row):
+                nxt = (row[i + 1] or "").strip()
+                if _YEAR_CELL_RE.fullmatch(cell) and _MONTH_CELL_RE.fullmatch(nxt):
+                    merged.append(cell + nxt)
+                    changed = True
+                    i += 2
+                    continue
+            merged.append(row[i])
+            i += 1
+        out.append(merged)
+    return out, changed
+
+
 def repair_table_gfm(gfm: str) -> TableRepairResult:
     """Main entry: return repaired GFM + audit trail."""
     if not gfm or not gfm.strip():
@@ -785,6 +817,9 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
 
     actions: list[str] = []
     rows = _parse_gfm_rows(gfm)
+    rows, joined_dates = _join_split_date_cells(rows)
+    if joined_dates:
+        actions.append("join_split_date_cells")
     if len(rows) < 2:
         fixed = apply_ocr_phrase_fixes(gfm)
         return TableRepairResult(
