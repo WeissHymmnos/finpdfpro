@@ -74,14 +74,14 @@ On this fixed benchmark, with the same PDFs/pages and no per-parser modification
 
 ### Sensitivity check
 
-If a merged table must match each per-page row count strictly (not `>=`), the broker per-page table score becomes **0.92 vs 1.00** for MinerU: the per-page ranking reverses. Cross-page merge remains **2/2 vs 0/2** and the unweighted table composite remains **0.96 vs 0.50**. The headline uses the `>=` rule because the shipped ground truth explicitly includes `cross_page_tables`; the composite conclusion survives, but the per-page structure claim does not.
+If a merged table must equal each per-page truth row count exactly (the strict bound, instead of `rows >= truth_rows - 1`), our broker per-page table score falls to **0.82** and the unweighted composite to **0.91**; MinerU stays at 1.00 per-page and 0.50 composite. The per-page ranking reverses, while cross-page merge remains **2/2 vs 0/2** and the composite still favors FinReportParser. The headline uses the `>=` rule because the shipped ground truth explicitly includes `cross_page_tables`; the composite conclusion survives, but the per-page structure claim does not.
 
 ## What is actually better
 
 - **Cross-page tables:** FinReportParser stitches `表24/表25`-style continuations and multi-page factor tables; MinerU emits per-page fragments and does not merge. On the synthetic broker corpus this is 2/2 vs 0/2. The same behavior is visible on real reports, but it is not yet scored against a real held-out table ground truth.
 - **Real-report text completeness:** 0.9970 vs 0.9916 (flash) / 0.9705 (standard) on 20 unique real PDFs, with zero failed files.
 - **Speed:** 29.7 s vs 81.2 s (flash) / 248.9 s (standard) on the real subset; 9.3 s vs 26.7/60.3 s on 15-page annual reports. End-to-end wall time, including MinerU's per-file CLI/server overhead.
-- **Parity where it matters:** 26/26 annual metrics, 24/24 broker metrics, and 1.000 per-page broker table structure for both engines under the non-strict rule (0.92 vs 1.00 under the strict rule).
+- **Parity where it matters:** 26/26 annual metrics, 24/24 broker metrics, and 1.000 per-page broker table structure for both engines under the non-strict rule (0.82 vs 1.00 under the exact-equality strict bound).
 
 ### Real cross-page example (qualitative, outside the scored range)
 
