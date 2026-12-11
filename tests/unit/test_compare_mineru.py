@@ -47,3 +47,18 @@ def test_parse_tables_reads_html_tables() -> None:
         "</tbody></table>"
     )
     assert parse_tables(markdown) == [[["公司研发人员的数量", "800"], ["研发人员学历结构", ""], ["博士研究生", "85"]]]
+
+
+def test_score_table_requires_label_and_value_in_same_row() -> None:
+    from scripts.audit_real_table_continuity import score_table
+
+    expected = [["公司研发人员的数量", "800"], ["60岁及以上", "15"]]
+    split = [
+        [["公司研发人员的数量", "800"], ["年龄结构类别", "年龄结构人数"]],
+        [["60岁及以上", "15"]],
+    ]
+    merged = [[["公司研发人员的数量", "800"], ["60岁及以上", "15"]]]
+
+    assert score_table(split, expected)["continuity"] is False
+    assert score_table(split, expected)["rows_in_best_table"] == 1
+    assert score_table(merged, expected)["continuity"] is True

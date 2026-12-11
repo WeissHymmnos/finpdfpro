@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "name": "研发人员情况表",
+      "filename": "600519_贵州茅台2023年年度报告.pdf",
+      "pages": "1-12",
+      "held_out": true,
+      "engines": {
+        "ours": {
+          "rows_total": 16,
+          "rows_in_best_table": 16,
+          "row_recall": 1.0,
+          "continuity": true,
+          "tables_detected": 20
+        },
+        "mineru_standard": {
+          "rows_total": 16,
+          "rows_in_best_table": 11,
+          "row_recall": 0.6875,
+          "continuity": false,
+          "tables_detected": 21
+        }
+      }
+    }
+  ]
+}
