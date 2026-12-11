@@ -38,14 +38,15 @@ def score_table(tables: list[list[list[str]]], expected: list[list[str]]) -> dic
     best_hits = 0
     for table in tables:
         hits = 0
-        for label, value in expected:
+        for expected_row in expected:
+            label, values = expected_row[0], expected_row[1:]
             want_label = _norm(label)
-            want_value = _norm(value)
+            want_values = [_norm(v) for v in values if _norm(v)]
             for row in table:
                 if not row or _norm(row[0]) != want_label:
                     continue
                 cells = [_norm(c) for c in row[1:]]
-                if not want_value or want_value in cells:
+                if all(value in cells for value in want_values):
                     hits += 1
                     break
         best_hits = max(best_hits, hits)

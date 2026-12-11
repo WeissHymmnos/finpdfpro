@@ -21,6 +21,28 @@
           "tables_detected": 21
         }
       }
+    },
+    {
+      "name": "主要会计数据（万科 2023）",
+      "filename": "000002_2023年年度报告.pdf",
+      "pages": "1-11",
+      "held_out": true,
+      "engines": {
+        "ours": {
+          "rows_total": 8,
+          "rows_in_best_table": 8,
+          "row_recall": 1.0,
+          "continuity": true,
+          "tables_detected": 4
+        },
+        "mineru_standard": {
+          "rows_total": 8,
+          "rows_in_best_table": 8,
+          "row_recall": 1.0,
+          "continuity": true,
+          "tables_detected": 5
+        }
+      }
     }
   ]
 }

@@ -116,29 +116,80 @@ def _line_latex(spans: list[dict]) -> tuple[str, bool]:
     return _tidy("".join(out)), True
 
 
-def math_block_latex(lines: list[dict]) -> tuple[str, str | None]:
-    """LaTeX for a block of lines, plus a trailing equation number if present.
+def block_latex(lines: list[dict], bars: list[tuple[float, float, float]] | None = None) -> tuple[str, str | None]:
+    """LaTeX for a block of lines; ``bars`` are horizontal fraction rules.
 
-    Returns ``("", None)`` when the block is not pure math, so callers can leave
-    ordinary text blocks untouched.
+    Returns ``("", None)`` when the block is not pure math, so ordinary text
+    blocks are left untouched.
     """
-    collected: list[str] = []
+    collected: list[tuple[str, tuple[float, float, float, float]]] = []
     for line in lines:
         latex, is_math = _line_latex(line.get("spans") or [])
+        bbox = line.get("bbox") or (0.0, 0.0, 0.0, 0.0)
         if not is_math:
             plain = "".join(s.get("text", "") for s in line.get("spans") or []).strip()
-            # An equation number is typeset in the text font, not a math font.
             if plain and _EQ_NO_RE.match(plain):
-                collected.append(plain)
+                collected.append((plain, tuple(bbox)))
                 continue
             return "", None
-        collected.append(latex)
-    if sum(len(part) for part in collected) < 8:
+        collected.append((latex, tuple(bbox)))
+
+    if sum(len(text) for text, _ in collected) < 8:
         return "", None
+
     number = None
     if collected:
-        match = _EQ_NO_RE.match(collected[-1].strip())
+        match = _EQ_NO_RE.match(collected[-1][0].strip())
         if match:
             number = match.group(1)
             collected = collected[:-1]
-    return "\n".join(part for part in collected if part.strip()), number
+
+    if bars:
+        collected = _merge_fractions(collected, bars)
+    return "\n".join(text for text, _ in collected if text.strip()), number
+
+
+def _merge_fractions(
+    items: list[tuple[str, tuple[float, float, float, float]]],
+    bars: list[tuple[float, float, float]],
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Turn ``num`` over ``den`` into ``\\frac{num}{den}`` using rule geometry."""
+    merged = list(items)
+    changed = True
+    while changed and len(merged) > 1:
+        changed = False
+        for index in range(len(merged) - 1):
+            top_text, top_box = merged[index]
+            bottom_text, bottom_box = merged[index + 1]
+            rule = _rule_between(top_box, bottom_box, bars)
+            if rule is None:
+                continue
+            fraction = f"\\frac{{{top_text}}}{{{bottom_text}}}"
+            box = (
+                min(top_box[0], bottom_box[0]),
+                min(top_box[1], bottom_box[1]),
+                max(top_box[2], bottom_box[2]),
+                max(top_box[3], bottom_box[3]),
+            )
+            merged[index : index + 2] = [(fraction, box)]
+            changed = True
+            break
+    return merged
+
+
+def _rule_between(
+    top: tuple[float, float, float, float],
+    bottom: tuple[float, float, float, float],
+    bars: list[tuple[float, float, float]],
+) -> tuple[float, float, float] | None:
+    """A horizontal rule sitting between two stacked text boxes."""
+    for x0, x1, y in bars:
+        if not (top[3] - 1.0 <= y <= bottom[1] + 1.0):
+            continue
+        overlap = min(x1, max(top[2], bottom[2])) - max(x0, min(top[0], bottom[0]))
+        if overlap <= 0:
+            continue
+        narrow = min(max(top[2] - top[0], 1.0), max(bottom[2] - bottom[0], 1.0))
+        if overlap / narrow >= 0.5:
+            return (x0, x1, y)
+    return None

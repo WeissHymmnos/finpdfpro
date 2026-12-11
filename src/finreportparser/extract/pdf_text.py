@@ -36,9 +36,36 @@ def open_pdf(path: str | Path) -> fitz.Document:
         doc.close()
 
 
+def _fraction_rules(page: fitz.Page) -> list[tuple[float, float, float]]:
+    """Horizontal rule segments that can act as fraction bars.
+
+    Page-wide rules (tables, section separators) are excluded by width; the
+    remaining short segments are LaTeX fraction bars.
+    """
+    rules: list[tuple[float, float, float]] = []
+    try:
+        drawings = page.get_drawings()
+    except Exception:  # pragma: no cover - defensive
+        return rules
+    for drawing in drawings:
+        for item in drawing.get("items", []):
+            if item[0] == "l":
+                p1, p2 = item[1], item[2]
+                if abs(p1.y - p2.y) <= 0.8:
+                    x0, x1 = sorted((p1.x, p2.x))
+                    if 12 <= x1 - x0 <= 140:
+                        rules.append((x0, x1, (p1.y + p2.y) / 2))
+            elif item[0] == "re":
+                rect = item[1]
+                if rect.height <= 1.6 and 12 <= rect.width <= 140:
+                    rules.append((rect.x0, rect.x1, (rect.y0 + rect.y1) / 2))
+    return rules
+
+
 def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
     """Extract text blocks from a single PDF page."""
     page_dict = page.get_text("dict")
+    fraction_rules: list[tuple[float, float, float]] | None = None
     blocks = []
     rotated_lines = 0
 
@@ -73,9 +100,11 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
 
             # Pure-math blocks: rebuild LaTeX from span geometry (no model).
             if not rotated_lines:
-                from finreportparser.fusion.math_layer import math_block_latex
+                from finreportparser.fusion.math_layer import block_latex
 
-                latex, eq_number = math_block_latex(block.get("lines") or [])
+                if fraction_rules is None:
+                    fraction_rules = _fraction_rules(page)
+                latex, eq_number = block_latex(block.get("lines") or [], fraction_rules)
                 if latex:
                     blocks.append(
                         PageBlock(

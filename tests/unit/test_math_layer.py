@@ -1,6 +1,6 @@
 """Text-layer display-formula reconstruction (geometry only, no model)."""
 
-from finreportparser.fusion.math_layer import math_block_latex
+from finreportparser.fusion.math_layer import block_latex
 from finreportparser.fusion.math_unicode import latex_equation_number, normalize_math_alphanumerics
 
 
@@ -16,7 +16,7 @@ def test_math_alphanumerics_fold_to_ascii() -> None:
 
 def test_prose_block_is_not_converted() -> None:
     lines = [{"spans": [_span("这是一个零投资组合", 10.0, 100.0, 40.0, "FandolKai-Regular")]}]
-    assert math_block_latex(lines) == ("", None)
+    assert block_latex(lines) == ("", None)
 
 
 def test_superscript_and_subscript_levels() -> None:
@@ -30,7 +30,7 @@ def test_superscript_and_subscript_levels() -> None:
             ]
         }
     ]
-    latex, _ = math_block_latex(lines)
+    latex, _ = block_latex(lines)
     assert latex == "R_{it}=w^{2}"
 
 
@@ -39,7 +39,7 @@ def test_equation_number_is_split_out() -> None:
         {"spans": [_span("x=1", 10.0, 100.0, 40.0, "txmiaX")]},
         {"spans": [_span("(1.20)", 10.0, 130.0, 40.0, "TeXGyreTermesX-Regular")]},
     ]
-    latex, number = math_block_latex(lines)
+    latex, number = block_latex(lines)
     assert latex == "x=1"
     assert number == "1.20"
 

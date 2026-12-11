@@ -145,7 +145,7 @@ On this fixed benchmark, with the same PDFs/pages and no per-parser modification
 - **Real 20-report subset:** FinReportParser has higher text completeness (**0.9970 vs 0.9916/0.9705**) and lower wall time (**13.8 s vs 41.7/165.6 s**).
 - **Speed:** 3.0–12.0× faster on the real subset, 3.0–8.2× on annual reports, and 34.1–45.3× on the broker fixtures. These are end-to-end wall-clock measurements: FinReportParser runs in-process, while each MinerU file pays CLI startup plus server IPC (about 2.4 s per invocation on a 1-page PDF). The broker ratio is therefore dominated by per-invocation overhead, not by table-parsing throughput.
 
-**Bottom line:** FinReportParser beats MinerU on real-report text completeness and wall-clock speed, ties it on annual metrics and broker per-page table structure, and merges cross-page tables that MinerU fragments. The cross-page table win is demonstrated on synthetic regression fixtures plus one scored held-out real table (600519 pages 11–12: 16/16 rows in one table vs MinerU 11/16 split); a larger held-out real-report table corpus would be needed before claiming a general real-table accuracy win.
+**Bottom line:** FinReportParser beats MinerU on real-report text completeness and wall-clock speed, ties it on annual metrics and broker per-page table structure, and merges cross-page tables that MinerU fragments. On held-out real tables it now scores 16/16 and 8/8 rows vs MinerU 11/16 and 8/8 (cross-page continuity: ours 2/2, MinerU 1/2). A larger held-out real-table corpus would still be needed before claiming a general real-table accuracy win.
 
 ### Sensitivity check
 
@@ -161,14 +161,14 @@ If a merged table must equal each per-page truth row count exactly (the strict b
 
 ### Held-out real table audit
 
-`scripts/audit_real_table_continuity.py` scores one manually annotated **held-out** real table: 贵州茅台 2023 annual report pages 11–12, the 16-row R&D personnel table (`data/annual/real_table_ground_truth.json`). Both engines read pages 1–12.
+`scripts/audit_real_table_continuity.py` scores manually annotated **held-out** real tables from `data/annual/real_table_ground_truth.json`: 贵州茅台 p11–12 (16-row cross-page R&D table, pages 1–12) and 万科 p11 (8-row, five-column two-level financial table, pages 1–11).
 
-| Engine | Rows found in one table | Row recall | Continuity |
+| Case | FinReportParser rows | MinerU standard rows | Continuity (ours / MinerU) |
 | :--- | ---: | ---: | :--- |
-| **FinReportParser lite** | **16/16** | **1.0000** | **yes** |
-| MinerU standard | 11/16 | 0.6875 | no (split across page 11 HTML + page 12 markdown) |
+| 研发人员情况表 | 16/16 | 11/16 | True / False |
+| 主要会计数据（万科 2023） | 8/8 | 8/8 | True / True |
 
-This is a single held-out real table, not a broad table-accuracy benchmark, but it is machine-checkable and was not used to tune the merge.
+Two held-out real tables, machine-checkable and not used to tune the merge: the 600519 cross-page R&D table and the 000002 two-level financial table.
 
 ### Real cross-page example (qualitative, outside the scored range)
 
