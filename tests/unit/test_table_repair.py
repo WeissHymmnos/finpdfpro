@@ -435,3 +435,11 @@ def test_join_split_date_cells() -> None:
     repaired = repair_table_gfm(gfm)
     assert "2008-04" in repaired.gfm
     assert "2009-04" in repaired.gfm
+
+
+def test_join_split_date_cells_does_not_merge_year_with_negative_value() -> None:
+    from finreportparser.fusion.table_repair import _join_split_date_cells
+
+    rows, changed = _join_split_date_cells([["2023", "-5"]])
+    assert rows == [["2023", "-5"]]
+    assert changed is False

@@ -793,18 +793,28 @@ def _join_split_date_cells(rows: list[list[str]]) -> tuple[list[list[str]], bool
     changed = False
     out: list[list[str]] = []
     for row in rows:
+        cells = [(cell or "").strip() for cell in row]
+        pairs = sum(
+            1
+            for i in range(len(cells) - 1)
+            if _YEAR_CELL_RE.fullmatch(cells[i]) and _MONTH_CELL_RE.fullmatch(cells[i + 1])
+        )
         merged: list[str] = []
         i = 0
-        while i < len(row):
-            cell = (row[i] or "").strip()
-            if i + 1 < len(row):
-                nxt = (row[i + 1] or "").strip()
-                if _YEAR_CELL_RE.fullmatch(cell) and _MONTH_CELL_RE.fullmatch(nxt):
+        while i < len(cells):
+            cell = cells[i]
+            if i + 1 < len(cells):
+                nxt = cells[i + 1]
+                # A lone year|negative-value pair is ambiguous (e.g. 2023|-5).
+                # Join when the row is clearly a date series, or the month has a
+                # leading zero; otherwise leave financial negatives untouched.
+                date_like = pairs >= 2 or bool(re.fullmatch(r"-0[1-9]", nxt))
+                if date_like and _YEAR_CELL_RE.fullmatch(cell) and _MONTH_CELL_RE.fullmatch(nxt):
                     merged.append(cell + nxt)
                     changed = True
                     i += 2
                     continue
-            merged.append(row[i])
+            merged.append(cell)
             i += 1
         out.append(merged)
     return out, changed
