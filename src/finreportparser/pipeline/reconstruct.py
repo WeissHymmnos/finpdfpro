@@ -953,6 +953,20 @@ def scan_ocr_should_replace_text(*, text_chars: int, ocr_chars: int) -> bool:
     return True
 
 
+def _looks_like_numeric_table_text(text: str) -> bool:
+    """Table rows of labels/numbers must not be promoted to one formula.
+
+    A formula block is normally 1–3 lines. A 4+ line block with several short
+    numeric rows is a table fragment (e.g. CAPM 数值示例 A/B/C rows).
+    """
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    if len(lines) < 4:
+        return False
+    numeric = sum(1 for line in lines if len(line) <= 24 and re.search(r"\d", line))
+    labels = sum(1 for line in lines if len(line) <= 6 and re.fullmatch(r"[A-Za-z一二三四五六七八九十]+", line))
+    return numeric >= 3 and (labels >= 1 or numeric >= len(lines) * 0.6)
+
+
 def promote_formulas(
     blocks: list[PageBlock],
     recognizer: FormulaRecognizer | None = None,
@@ -1008,6 +1022,10 @@ def promote_formulas(
             continue
 
         if block.type != BlockType.TEXT or not block.text:
+            new_blocks.append(block)
+            continue
+
+        if _looks_like_numeric_table_text(block.text):
             new_blocks.append(block)
             continue
 

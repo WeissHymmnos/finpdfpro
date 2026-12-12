@@ -150,14 +150,10 @@ def fraction_candidates(
     results = []
     for x0, x1, rule_y in rules:
         above = [
-            s
-            for s in spans
-            if 1.5 < rule_y - float(s["origin"][1]) <= 12 and x0 - 4 <= float(s["origin"][0]) <= x1 + 40
+            s for s in spans if 1.5 < rule_y - float(s["origin"][1]) <= 12 and x0 - 4 <= float(s["origin"][0]) <= x1 + 4
         ]
         below = [
-            s
-            for s in spans
-            if 1.5 < float(s["origin"][1]) - rule_y <= 12 and x0 - 4 <= float(s["origin"][0]) <= x1 + 40
+            s for s in spans if 1.5 < float(s["origin"][1]) - rule_y <= 12 and x0 - 4 <= float(s["origin"][0]) <= x1 + 4
         ]
         if not above or not below:
             continue
@@ -239,6 +235,15 @@ def block_latex(lines: list[dict], bars: list[tuple[float, float, float]] | None
     Returns ``("", None)`` when the block is not pure math, so ordinary text
     blocks are left untouched.
     """
+    if len(lines) >= 4:
+        numeric_lines = 0
+        for line in lines:
+            text = "".join(s.get("text", "") for s in line.get("spans") or []).strip()
+            if text and re.fullmatch(r"[\d\s.,%()+\-−=]+", text):
+                numeric_lines += 1
+        if numeric_lines >= 2:
+            return "", None
+
     collected: list[tuple[str, tuple[float, float, float, float]]] = []
     for line in lines:
         latex, is_math = _line_latex(line.get("spans") or [])
