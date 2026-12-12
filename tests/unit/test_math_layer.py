@@ -67,3 +67,21 @@ def test_sum_limits_tighten():
     from finreportparser.fusion.math_layer import _sum_limits
 
     assert _sum_limits("\\sum _{t=1} ^{T} x") == "\\sum_{t=1}^{T} x"
+
+
+def test_table_rule_does_not_eat_prose() -> None:
+    """A table row separator left of a paragraph must not form a fraction."""
+    from finreportparser.fusion.math_layer import fraction_candidates
+
+    # 'Business Unit ...' sits at x>=211 while the rule ends at x=210.
+    spans = [
+        {"text": "BU", "size": 9.0, "origin": (180.0, 320.0), "bbox": (180.0, 318.0, 195.0, 326.0), "font": "Times"},
+        {
+            "text": "Business Unit",
+            "size": 9.0,
+            "origin": (211.6, 340.6),
+            "bbox": (211.6, 338.0, 263.2, 344.0),
+            "font": "Times",
+        },
+    ]
+    assert fraction_candidates(spans, [(182.0, 210.0, 331.0)]) == []

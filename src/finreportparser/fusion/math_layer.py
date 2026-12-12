@@ -128,6 +128,15 @@ def _sum_limits(latex: str) -> str:
     return _SUM_LIMIT_RE.sub(lambda m: f"\\sum_{{{m.group(1) or ''}}}^{{{m.group(2)}}}", latex)
 
 
+def _rule_covers(x0: float, x1: float, spans: list[dict]) -> bool:
+    """The rule's x-range must overlap the spans' x-extent."""
+    if not spans:
+        return False
+    span_x0 = min(float(s["origin"][0]) for s in spans)
+    span_x1 = max(float(s.get("bbox", (0, 0, 0, 0))[2]) if s.get("bbox") else float(s["origin"][0]) + 1 for s in spans)
+    return max(x0, span_x0) < min(x1, span_x1)
+
+
 def fraction_candidates(
     spans: list[dict],
     rules: list[tuple[float, float, float]],
@@ -153,6 +162,12 @@ def fraction_candidates(
         if not above or not below:
             continue
         if any(_CJK_RE.search(s.get("text", "")) for s in above + below):
+            continue
+        # A real fraction bar sits directly under/over its glyphs: the rule's
+        # x-range must overlap the x-extent of both the numerator and the
+        # denominator. Table row separators to the left of a paragraph fail
+        # this and must not eat prose.
+        if not _rule_covers(x0, x1, above) or not _rule_covers(x0, x1, below):
             continue
         top = line_latex_from_spans(sorted(above, key=lambda s: float(s["origin"][0])))
         bottom = line_latex_from_spans(sorted(below, key=lambda s: float(s["origin"][0])))

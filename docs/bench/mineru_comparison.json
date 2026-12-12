@@ -1,8 +1,8 @@
 {
   "meta": {
-    "started_at": "2026-12-12T13:28:42.723866+00:00",
-    "git_sha": "ced0ce3820f9ef8d7815c18bb1842476c352b9e8",
-    "git_status": "M docs/bench/comparison_formula.png\n M docs/bench/comparison_inline_formula.png\n M docs/bench/comparison_numbers.png\n M src/finreportparser/extract/pdf_text.py\n M src/finreportparser/fusion/math_layer.py\n M src/finreportparser/pipeline/reconstruct.py\n M tests/unit/test_math_layer.py",
+    "started_at": "2026-12-12T14:00:47.659711+00:00",
+    "git_sha": "ed85eaaf210531fb9430658d55f3b6c6bb60bd89",
+    "git_status": "M src/finreportparser/fusion/math_layer.py\n M tests/unit/test_math_layer.py",
     "script_sha256": "58ffd14180962a7f64176161cb4851c5ddcb2d378c8d47085af468068097cb26",
     "ours_profile": "lite",
     "ours_header_footers": "kept (strip_headers_footers=False, benchmark mode)",
@@ -28,7 +28,7 @@
       "--real-pages",
       "1-10",
       "--out",
-      "/tmp/bench_frac.json"
+      "/tmp/bench_final3.json"
     ],
     "python": "3.12.15",
     "platform": "Linux-7.3.5-1-default-x86_64-with-glibc2.44",
@@ -53,7 +53,7 @@
           "cross_page_merge": "2/2",
           "table_composite": 1.0,
           "table_composite_weighted": 1.0,
-          "seconds_total": 0.164
+          "seconds_total": 0.169
         },
         "files": [
           {
@@ -77,7 +77,7 @@
           },
           {
             "name": "broker_02.pdf",
-            "seconds": 0.026,
+            "seconds": 0.032,
             "pages": 3,
             "cjk_chars": 72,
             "cjk_recall": 1.0,
@@ -96,7 +96,7 @@
           },
           {
             "name": "broker_03.pdf",
-            "seconds": 0.026,
+            "seconds": 0.024,
             "pages": 1,
             "cjk_chars": 42,
             "cjk_recall": 1.0,
@@ -134,7 +134,7 @@
           },
           {
             "name": "broker_05.pdf",
-            "seconds": 0.052,
+            "seconds": 0.053,
             "pages": 4,
             "cjk_chars": 150,
             "cjk_recall": 1.0,
@@ -165,12 +165,12 @@
           "cross_page_merge": "0/2",
           "table_composite": 0.5,
           "table_composite_weighted": 0.8182,
-          "seconds_total": 6.885
+          "seconds_total": 6.451
         },
         "files": [
           {
             "name": "broker_01.pdf",
-            "seconds": 1.715,
+            "seconds": 1.025,
             "pages": 1,
             "cjk_chars": 53,
             "cjk_recall": 1.0,
@@ -189,7 +189,7 @@
           },
           {
             "name": "broker_02.pdf",
-            "seconds": 0.953,
+            "seconds": 1.727,
             "pages": 3,
             "cjk_chars": 72,
             "cjk_recall": 1.0,
@@ -208,7 +208,7 @@
           },
           {
             "name": "broker_03.pdf",
-            "seconds": 1.634,
+            "seconds": 1.744,
             "pages": 1,
             "cjk_chars": 42,
             "cjk_recall": 1.0,
@@ -227,7 +227,7 @@
           },
           {
             "name": "broker_04.pdf",
-            "seconds": 1.635,
+            "seconds": 0.974,
             "pages": 2,
             "cjk_chars": 90,
             "cjk_recall": 1.0,
@@ -246,7 +246,7 @@
           },
           {
             "name": "broker_05.pdf",
-            "seconds": 0.948,
+            "seconds": 0.981,
             "pages": 4,
             "cjk_chars": 150,
             "cjk_recall": 1.0,
@@ -277,12 +277,12 @@
           "cross_page_merge": "0/2",
           "table_composite": 0.5,
           "table_composite_weighted": 0.8182,
-          "seconds_total": 8.193
+          "seconds_total": 10.07
         },
         "files": [
           {
             "name": "broker_01.pdf",
-            "seconds": 1.682,
+            "seconds": 1.681,
             "pages": 1,
             "cjk_chars": 53,
             "cjk_recall": 1.0,
@@ -301,7 +301,7 @@
           },
           {
             "name": "broker_02.pdf",
-            "seconds": 1.623,
+            "seconds": 2.545,
             "pages": 3,
             "cjk_chars": 72,
             "cjk_recall": 1.0,
@@ -320,7 +320,7 @@
           },
           {
             "name": "broker_03.pdf",
-            "seconds": 1.616,
+            "seconds": 1.709,
             "pages": 1,
             "cjk_chars": 42,
             "cjk_recall": 1.0,
@@ -339,7 +339,7 @@
           },
           {
             "name": "broker_04.pdf",
-            "seconds": 1.6,
+            "seconds": 1.671,
             "pages": 2,
             "cjk_chars": 90,
             "cjk_recall": 1.0,
@@ -358,7 +358,7 @@
           },
           {
             "name": "broker_05.pdf",
-            "seconds": 1.672,
+            "seconds": 2.464,
             "pages": 4,
             "cjk_chars": 150,
             "cjk_recall": 1.0,
@@ -383,7 +383,7 @@
         "aggregate": {
           "files": 5,
           "errors": 0,
-          "text_recall_mean": 0.9998,
+          "text_recall_mean": 1.0,
           "metric_recall": 1.0,
           "metrics": "26/26",
           "tables_detected_mean": 15.6,
@@ -391,12 +391,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 5.401
+          "seconds_total": 5.881
         },
         "files": [
           {
             "name": "000001_2023年年度报告.pdf",
-            "seconds": 0.782,
+            "seconds": 0.83,
             "pages": 15,
             "cjk_chars": 833,
             "cjk_recall": 1.0,
@@ -413,7 +413,7 @@
           },
           {
             "name": "600519_贵州茅台2023年年度报告.pdf",
-            "seconds": 1.557,
+            "seconds": 1.737,
             "pages": 15,
             "cjk_chars": 742,
             "cjk_recall": 1.0,
@@ -430,7 +430,7 @@
           },
           {
             "name": "002594_2023年年度报告.pdf",
-            "seconds": 1.002,
+            "seconds": 1.059,
             "pages": 15,
             "cjk_chars": 926,
             "cjk_recall": 1.0,
@@ -447,7 +447,7 @@
           },
           {
             "name": "601318_中国平安2023年年度报告.pdf",
-            "seconds": 1.306,
+            "seconds": 1.439,
             "pages": 15,
             "cjk_chars": 935,
             "cjk_recall": 1.0,
@@ -464,13 +464,13 @@
           },
           {
             "name": "000002_2023年年度报告.pdf",
-            "seconds": 0.754,
+            "seconds": 0.816,
             "pages": 15,
             "cjk_chars": 871,
             "cjk_recall": 1.0,
             "alnum_tokens": 380,
-            "token_recall": 0.9974,
-            "text_recall": 0.9992,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
             "metrics_hit": 5,
             "metrics_total": 5,
             "metric_missing": [],
@@ -493,12 +493,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 15.529
+          "seconds_total": 17.153
         },
         "files": [
           {
             "name": "000001_2023年年度报告.pdf",
-            "seconds": 2.45,
+            "seconds": 2.595,
             "pages": 15,
             "cjk_chars": 833,
             "cjk_recall": 1.0,
@@ -515,7 +515,7 @@
           },
           {
             "name": "600519_贵州茅台2023年年度报告.pdf",
-            "seconds": 3.774,
+            "seconds": 3.673,
             "pages": 15,
             "cjk_chars": 742,
             "cjk_recall": 1.0,
@@ -532,7 +532,7 @@
           },
           {
             "name": "002594_2023年年度报告.pdf",
-            "seconds": 2.837,
+            "seconds": 2.989,
             "pages": 15,
             "cjk_chars": 926,
             "cjk_recall": 1.0,
@@ -549,7 +549,7 @@
           },
           {
             "name": "601318_中国平安2023年年度报告.pdf",
-            "seconds": 3.692,
+            "seconds": 4.984,
             "pages": 15,
             "cjk_chars": 935,
             "cjk_recall": 1.0,
@@ -566,7 +566,7 @@
           },
           {
             "name": "000002_2023年年度报告.pdf",
-            "seconds": 2.776,
+            "seconds": 2.912,
             "pages": 15,
             "cjk_chars": 871,
             "cjk_recall": 1.0,
@@ -595,12 +595,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 41.62
+          "seconds_total": 40.397
         },
         "files": [
           {
             "name": "000001_2023年年度报告.pdf",
-            "seconds": 7.539,
+            "seconds": 7.611,
             "pages": 15,
             "cjk_chars": 833,
             "cjk_recall": 1.0,
@@ -617,7 +617,7 @@
           },
           {
             "name": "600519_贵州茅台2023年年度报告.pdf",
-            "seconds": 9.448,
+            "seconds": 9.549,
             "pages": 15,
             "cjk_chars": 742,
             "cjk_recall": 1.0,
@@ -634,7 +634,7 @@
           },
           {
             "name": "002594_2023年年度报告.pdf",
-            "seconds": 7.605,
+            "seconds": 6.023,
             "pages": 15,
             "cjk_chars": 926,
             "cjk_recall": 1.0,
@@ -651,7 +651,7 @@
           },
           {
             "name": "601318_中国平安2023年年度报告.pdf",
-            "seconds": 9.516,
+            "seconds": 9.486,
             "pages": 15,
             "cjk_chars": 935,
             "cjk_recall": 1.0,
@@ -668,7 +668,7 @@
           },
           {
             "name": "000002_2023年年度报告.pdf",
-            "seconds": 7.512,
+            "seconds": 7.728,
             "pages": 15,
             "cjk_chars": 871,
             "cjk_recall": 1.0,
@@ -699,12 +699,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 19.975
+          "seconds_total": 21.635
         },
         "files": [
           {
             "name": "国盛因子择时：的三个标尺，因子动量、因子离散度与因子拥挤度.pdf",
-            "seconds": 1.126,
+            "seconds": 1.198,
             "pages": 10,
             "cjk_chars": 517,
             "cjk_recall": 1.0,
@@ -738,7 +738,7 @@
           },
           {
             "name": "利率债中的价值回复和套利交易.pdf",
-            "seconds": 0.678,
+            "seconds": 0.74,
             "pages": 10,
             "cjk_chars": 479,
             "cjk_recall": 0.9979,
@@ -755,7 +755,7 @@
           },
           {
             "name": "2024-03-13_国盛证券_金融工程_基本面量化系列研究之二十九：保持“红利底仓+ai进攻”的均衡配置.pdf",
-            "seconds": 1.096,
+            "seconds": 1.125,
             "pages": 10,
             "cjk_chars": 474,
             "cjk_recall": 1.0,
@@ -772,7 +772,7 @@
           },
           {
             "name": "2019-04-26_海通证券_金融工程_因子投资与smartbeta研究：反向剔除的因子组合.pdf",
-            "seconds": 1.972,
+            "seconds": 2.111,
             "pages": 10,
             "cjk_chars": 421,
             "cjk_recall": 1.0,
@@ -789,7 +789,7 @@
           },
           {
             "name": "2018-02-22_东方证券_金融工程_基于风险监控的动态调仓策略.pdf",
-            "seconds": 0.9,
+            "seconds": 0.992,
             "pages": 10,
             "cjk_chars": 499,
             "cjk_recall": 1.0,
@@ -806,7 +806,7 @@
           },
           {
             "name": "2017-03-21_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
-            "seconds": 1.311,
+            "seconds": 1.388,
             "pages": 7,
             "cjk_chars": 513,
             "cjk_recall": 1.0,
@@ -823,7 +823,7 @@
           },
           {
             "name": "2022-04-22_德邦证券_金融工程_德邦金工文献精译第十期：chatgpt能够预测股票价格的走势吗？收益可预测性和大型语言模型.pdf",
-            "seconds": 0.544,
+            "seconds": 0.627,
             "pages": 10,
             "cjk_chars": 640,
             "cjk_recall": 1.0,
@@ -840,7 +840,7 @@
           },
           {
             "name": "2023-08-14_浙商证券_金融工程_金融工程专题：从博弈分母端beta到捕捉盈利修复alpha.pdf",
-            "seconds": 0.799,
+            "seconds": 0.869,
             "pages": 10,
             "cjk_chars": 707,
             "cjk_recall": 1.0,
@@ -857,7 +857,7 @@
           },
           {
             "name": "2021-10-13_国信证券_金融工程_cta系列专题之二：基于bollinger通道的商品期货交易策略.pdf",
-            "seconds": 1.551,
+            "seconds": 1.738,
             "pages": 10,
             "cjk_chars": 655,
             "cjk_recall": 1.0,
@@ -874,7 +874,7 @@
           },
           {
             "name": "海通选股因子系列研究92：组合约束对其收益表现的影响分析.pdf",
-            "seconds": 0.863,
+            "seconds": 0.995,
             "pages": 10,
             "cjk_chars": 490,
             "cjk_recall": 1.0,
@@ -891,7 +891,7 @@
           },
           {
             "name": "2024-01-26_海通证券_金融工程_选股因子系列研究（九十三）：深度学习因子的“模型动物园”.pdf",
-            "seconds": 1.474,
+            "seconds": 1.629,
             "pages": 10,
             "cjk_chars": 510,
             "cjk_recall": 1.0,
@@ -908,7 +908,7 @@
           },
           {
             "name": "3. 投机、交易行为与股票收益（上）.pdf",
-            "seconds": 0.804,
+            "seconds": 0.834,
             "pages": 10,
             "cjk_chars": 564,
             "cjk_recall": 1.0,
@@ -925,7 +925,7 @@
           },
           {
             "name": "20250321-华泰证券-金工深度研究：多角度改进高频量价选股模型.pdf",
-            "seconds": 2.342,
+            "seconds": 2.582,
             "pages": 10,
             "cjk_chars": 492,
             "cjk_recall": 1.0,
@@ -942,7 +942,7 @@
           },
           {
             "name": "7-高级CTA：从经典到现代的核心方法介绍.pdf",
-            "seconds": 0.43,
+            "seconds": 0.471,
             "pages": 10,
             "cjk_chars": 369,
             "cjk_recall": 1.0,
@@ -976,7 +976,7 @@
           },
           {
             "name": "20220915-东吴证券-金工专题报告：重拾自信选股因子2.0——从过度自信到重拾自信.pdf",
-            "seconds": 1.112,
+            "seconds": 1.194,
             "pages": 10,
             "cjk_chars": 478,
             "cjk_recall": 1.0,
@@ -993,7 +993,7 @@
           },
           {
             "name": "华泰期货_20170919_华泰期货量化期权专题报告：期权隐含波动率运用方法及交易策略介绍.pdf",
-            "seconds": 0.346,
+            "seconds": 0.363,
             "pages": 8,
             "cjk_chars": 532,
             "cjk_recall": 1.0,
@@ -1010,7 +1010,7 @@
           },
           {
             "name": "华泰期货_20171124_华泰期货量化策略专题报告：CTA量化策略因子系列（四）策略因子组合与择时.pdf",
-            "seconds": 0.665,
+            "seconds": 0.697,
             "pages": 9,
             "cjk_chars": 484,
             "cjk_recall": 1.0,
@@ -1027,7 +1027,7 @@
           },
           {
             "name": "005-006_FICC系列研究之一——海内外CTA基金的发展与现状.pdf",
-            "seconds": 1.144,
+            "seconds": 1.264,
             "pages": 10,
             "cjk_chars": 581,
             "cjk_recall": 1.0,
@@ -1056,12 +1056,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 53.939
+          "seconds_total": 57.533
         },
         "files": [
           {
             "name": "国盛因子择时：的三个标尺，因子动量、因子离散度与因子拥挤度.pdf",
-            "seconds": 2.604,
+            "seconds": 2.714,
             "pages": 10,
             "cjk_chars": 517,
             "cjk_recall": 0.9981,
@@ -1078,7 +1078,7 @@
           },
           {
             "name": "A complete guide to the futures market_ technical analysis and trading systems, fundamental analysis, options, spreads, and trading principles-J.pdf",
-            "seconds": 1.692,
+            "seconds": 1.9,
             "pages": 10,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1095,7 +1095,7 @@
           },
           {
             "name": "利率债中的价值回复和套利交易.pdf",
-            "seconds": 3.648,
+            "seconds": 5.059,
             "pages": 10,
             "cjk_chars": 479,
             "cjk_recall": 1.0,
@@ -1112,7 +1112,7 @@
           },
           {
             "name": "2024-03-13_国盛证券_金融工程_基本面量化系列研究之二十九：保持“红利底仓+ai进攻”的均衡配置.pdf",
-            "seconds": 2.662,
+            "seconds": 2.738,
             "pages": 10,
             "cjk_chars": 474,
             "cjk_recall": 1.0,
@@ -1129,7 +1129,7 @@
           },
           {
             "name": "2019-04-26_海通证券_金融工程_因子投资与smartbeta研究：反向剔除的因子组合.pdf",
-            "seconds": 2.781,
+            "seconds": 2.995,
             "pages": 10,
             "cjk_chars": 421,
             "cjk_recall": 0.9976,
@@ -1146,7 +1146,7 @@
           },
           {
             "name": "2018-02-22_东方证券_金融工程_基于风险监控的动态调仓策略.pdf",
-            "seconds": 2.624,
+            "seconds": 2.773,
             "pages": 10,
             "cjk_chars": 499,
             "cjk_recall": 0.998,
@@ -1163,7 +1163,7 @@
           },
           {
             "name": "2017-03-21_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
-            "seconds": 4.184,
+            "seconds": 3.336,
             "pages": 7,
             "cjk_chars": 513,
             "cjk_recall": 1.0,
@@ -1180,7 +1180,7 @@
           },
           {
             "name": "2022-04-22_德邦证券_金融工程_德邦金工文献精译第十期：chatgpt能够预测股票价格的走势吗？收益可预测性和大型语言模型.pdf",
-            "seconds": 1.727,
+            "seconds": 1.757,
             "pages": 10,
             "cjk_chars": 640,
             "cjk_recall": 1.0,
@@ -1197,7 +1197,7 @@
           },
           {
             "name": "2023-08-14_浙商证券_金融工程_金融工程专题：从博弈分母端beta到捕捉盈利修复alpha.pdf",
-            "seconds": 2.736,
+            "seconds": 2.682,
             "pages": 10,
             "cjk_chars": 707,
             "cjk_recall": 1.0,
@@ -1214,7 +1214,7 @@
           },
           {
             "name": "2021-10-13_国信证券_金融工程_cta系列专题之二：基于bollinger通道的商品期货交易策略.pdf",
-            "seconds": 3.773,
+            "seconds": 4.025,
             "pages": 10,
             "cjk_chars": 655,
             "cjk_recall": 1.0,
@@ -1231,7 +1231,7 @@
           },
           {
             "name": "海通选股因子系列研究92：组合约束对其收益表现的影响分析.pdf",
-            "seconds": 2.065,
+            "seconds": 1.958,
             "pages": 10,
             "cjk_chars": 490,
             "cjk_recall": 1.0,
@@ -1248,7 +1248,7 @@
           },
           {
             "name": "2024-01-26_海通证券_金融工程_选股因子系列研究（九十三）：深度学习因子的“模型动物园”.pdf",
-            "seconds": 2.891,
+            "seconds": 2.829,
             "pages": 10,
             "cjk_chars": 510,
             "cjk_recall": 1.0,
@@ -1265,7 +1265,7 @@
           },
           {
             "name": "3. 投机、交易行为与股票收益（上）.pdf",
-            "seconds": 2.663,
+            "seconds": 2.691,
             "pages": 10,
             "cjk_chars": 564,
             "cjk_recall": 0.9965,
@@ -1282,7 +1282,7 @@
           },
           {
             "name": "20250321-华泰证券-金工深度研究：多角度改进高频量价选股模型.pdf",
-            "seconds": 3.874,
+            "seconds": 4.155,
             "pages": 10,
             "cjk_chars": 492,
             "cjk_recall": 1.0,
@@ -1299,7 +1299,7 @@
           },
           {
             "name": "7-高级CTA：从经典到现代的核心方法介绍.pdf",
-            "seconds": 1.783,
+            "seconds": 1.87,
             "pages": 10,
             "cjk_chars": 369,
             "cjk_recall": 1.0,
@@ -1316,7 +1316,7 @@
           },
           {
             "name": "85数量化专题之八十五：基金收益率分解及其在FOF选基中的应用.pdf",
-            "seconds": 1.832,
+            "seconds": 1.801,
             "pages": 10,
             "cjk_chars": 539,
             "cjk_recall": 1.0,
@@ -1333,7 +1333,7 @@
           },
           {
             "name": "20220915-东吴证券-金工专题报告：重拾自信选股因子2.0——从过度自信到重拾自信.pdf",
-            "seconds": 2.739,
+            "seconds": 2.797,
             "pages": 10,
             "cjk_chars": 478,
             "cjk_recall": 1.0,
@@ -1350,7 +1350,7 @@
           },
           {
             "name": "华泰期货_20170919_华泰期货量化期权专题报告：期权隐含波动率运用方法及交易策略介绍.pdf",
-            "seconds": 1.839,
+            "seconds": 2.634,
             "pages": 8,
             "cjk_chars": 532,
             "cjk_recall": 1.0,
@@ -1367,7 +1367,7 @@
           },
           {
             "name": "华泰期货_20171124_华泰期货量化策略专题报告：CTA量化策略因子系列（四）策略因子组合与择时.pdf",
-            "seconds": 3.789,
+            "seconds": 3.809,
             "pages": 9,
             "cjk_chars": 484,
             "cjk_recall": 0.9855,
@@ -1384,7 +1384,7 @@
           },
           {
             "name": "005-006_FICC系列研究之一——海内外CTA基金的发展与现状.pdf",
-            "seconds": 2.033,
+            "seconds": 3.01,
             "pages": 10,
             "cjk_chars": 581,
             "cjk_recall": 0.9983,
@@ -1413,12 +1413,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 209.142
+          "seconds_total": 213.257
         },
         "files": [
           {
             "name": "国盛因子择时：的三个标尺，因子动量、因子离散度与因子拥挤度.pdf",
-            "seconds": 17.479,
+            "seconds": 17.726,
             "pages": 10,
             "cjk_chars": 517,
             "cjk_recall": 0.9845,
@@ -1435,7 +1435,7 @@
           },
           {
             "name": "A complete guide to the futures market_ technical analysis and trading systems, fundamental analysis, options, spreads, and trading principles-J.pdf",
-            "seconds": 4.628,
+            "seconds": 4.711,
             "pages": 10,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1452,7 +1452,7 @@
           },
           {
             "name": "利率债中的价值回复和套利交易.pdf",
-            "seconds": 6.047,
+            "seconds": 6.128,
             "pages": 10,
             "cjk_chars": 479,
             "cjk_recall": 0.9979,
@@ -1469,7 +1469,7 @@
           },
           {
             "name": "2024-03-13_国盛证券_金融工程_基本面量化系列研究之二十九：保持“红利底仓+ai进攻”的均衡配置.pdf",
-            "seconds": 17.573,
+            "seconds": 17.621,
             "pages": 10,
             "cjk_chars": 474,
             "cjk_recall": 0.9916,
@@ -1486,7 +1486,7 @@
           },
           {
             "name": "2019-04-26_海通证券_金融工程_因子投资与smartbeta研究：反向剔除的因子组合.pdf",
-            "seconds": 9.521,
+            "seconds": 9.541,
             "pages": 10,
             "cjk_chars": 421,
             "cjk_recall": 0.9976,
@@ -1503,7 +1503,7 @@
           },
           {
             "name": "2018-02-22_东方证券_金融工程_基于风险监控的动态调仓策略.pdf",
-            "seconds": 9.542,
+            "seconds": 9.532,
             "pages": 10,
             "cjk_chars": 499,
             "cjk_recall": 0.998,
@@ -1520,7 +1520,7 @@
           },
           {
             "name": "2017-03-21_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
-            "seconds": 4.665,
+            "seconds": 4.692,
             "pages": 7,
             "cjk_chars": 513,
             "cjk_recall": 1.0,
@@ -1537,7 +1537,7 @@
           },
           {
             "name": "2022-04-22_德邦证券_金融工程_德邦金工文献精译第十期：chatgpt能够预测股票价格的走势吗？收益可预测性和大型语言模型.pdf",
-            "seconds": 14.554,
+            "seconds": 14.501,
             "pages": 10,
             "cjk_chars": 640,
             "cjk_recall": 0.9984,
@@ -1554,7 +1554,7 @@
           },
           {
             "name": "2023-08-14_浙商证券_金融工程_金融工程专题：从博弈分母端beta到捕捉盈利修复alpha.pdf",
-            "seconds": 9.537,
+            "seconds": 9.627,
             "pages": 10,
             "cjk_chars": 707,
             "cjk_recall": 1.0,
@@ -1571,7 +1571,7 @@
           },
           {
             "name": "2021-10-13_国信证券_金融工程_cta系列专题之二：基于bollinger通道的商品期货交易策略.pdf",
-            "seconds": 11.885,
+            "seconds": 11.927,
             "pages": 10,
             "cjk_chars": 655,
             "cjk_recall": 0.9985,
@@ -1588,7 +1588,7 @@
           },
           {
             "name": "海通选股因子系列研究92：组合约束对其收益表现的影响分析.pdf",
-            "seconds": 14.644,
+            "seconds": 14.614,
             "pages": 10,
             "cjk_chars": 490,
             "cjk_recall": 1.0,
@@ -1605,7 +1605,7 @@
           },
           {
             "name": "2024-01-26_海通证券_金融工程_选股因子系列研究（九十三）：深度学习因子的“模型动物园”.pdf",
-            "seconds": 14.552,
+            "seconds": 14.611,
             "pages": 10,
             "cjk_chars": 510,
             "cjk_recall": 1.0,
@@ -1622,7 +1622,7 @@
           },
           {
             "name": "3. 投机、交易行为与股票收益（上）.pdf",
-            "seconds": 11.852,
+            "seconds": 11.928,
             "pages": 10,
             "cjk_chars": 564,
             "cjk_recall": 0.984,
@@ -1639,7 +1639,7 @@
           },
           {
             "name": "20250321-华泰证券-金工深度研究：多角度改进高频量价选股模型.pdf",
-            "seconds": 17.682,
+            "seconds": 17.661,
             "pages": 10,
             "cjk_chars": 492,
             "cjk_recall": 0.998,
@@ -1656,7 +1656,7 @@
           },
           {
             "name": "7-高级CTA：从经典到现代的核心方法介绍.pdf",
-            "seconds": 6.069,
+            "seconds": 7.688,
             "pages": 10,
             "cjk_chars": 369,
             "cjk_recall": 0.9973,
@@ -1673,7 +1673,7 @@
           },
           {
             "name": "85数量化专题之八十五：基金收益率分解及其在FOF选基中的应用.pdf",
-            "seconds": 6.155,
+            "seconds": 7.84,
             "pages": 10,
             "cjk_chars": 539,
             "cjk_recall": 1.0,
@@ -1690,7 +1690,7 @@
           },
           {
             "name": "20220915-东吴证券-金工专题报告：重拾自信选股因子2.0——从过度自信到重拾自信.pdf",
-            "seconds": 11.975,
+            "seconds": 11.977,
             "pages": 10,
             "cjk_chars": 478,
             "cjk_recall": 1.0,
@@ -1707,7 +1707,7 @@
           },
           {
             "name": "华泰期货_20170919_华泰期货量化期权专题报告：期权隐含波动率运用方法及交易策略介绍.pdf",
-            "seconds": 4.79,
+            "seconds": 4.878,
             "pages": 8,
             "cjk_chars": 532,
             "cjk_recall": 1.0,
@@ -1724,7 +1724,7 @@
           },
           {
             "name": "华泰期货_20171124_华泰期货量化策略专题报告：CTA量化策略因子系列（四）策略因子组合与择时.pdf",
-            "seconds": 6.27,
+            "seconds": 6.226,
             "pages": 9,
             "cjk_chars": 484,
             "cjk_recall": 0.9959,
@@ -1741,7 +1741,7 @@
           },
           {
             "name": "005-006_FICC系列研究之一——海内外CTA基金的发展与现状.pdf",
-            "seconds": 9.722,
+            "seconds": 9.828,
             "pages": 10,
             "cjk_chars": 581,
             "cjk_recall": 0.9948,
