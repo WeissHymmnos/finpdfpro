@@ -66,8 +66,42 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
     """Extract text blocks from a single PDF page."""
     page_dict = page.get_text("dict")
     fraction_rules: list[tuple[float, float, float]] | None = None
+    fraction_blocks: list[PageBlock] = []
+    consumed: set[tuple[float, float, str]] = set()
     blocks = []
     rotated_lines = 0
+
+    # Fractions first: numerator/denominator spans are then skipped when the
+    # enclosing text block is rebuilt, so no glyph is emitted twice.
+    from finreportparser.fusion.math_layer import fraction_candidates, span_key
+
+    fraction_rules = _fraction_rules(page)
+    if fraction_rules:
+        page_spans = [
+            span
+            for block in page_dict.get("blocks", [])
+            if block.get("type") == 0
+            for line in block.get("lines", [])
+            for span in (line.get("spans") or [])
+            if (span.get("text") or "").strip()
+        ]
+        for latex, bbox, keys in fraction_candidates(page_spans, fraction_rules):
+            consumed |= keys
+            fraction_blocks.append(
+                PageBlock(
+                    type=BlockType.FORMULA,
+                    bbox=BBox(x0=bbox[0], y0=bbox[1], x1=bbox[2], y1=bbox[3]),
+                    text=latex,
+                    metadata={
+                        "formula_meta": {
+                            "latex": latex,
+                            "source": "text_layer",
+                            "display": True,
+                            "eq_number": None,
+                        }
+                    },
+                )
+            )
 
     for block in page_dict.get("blocks", []):
         if block.get("type") == 0:
@@ -77,10 +111,15 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
 
             text_lines: list[str] = []
             font_sizes: list[float] = []
+            kept_lines = []
             for line in block.get("lines", []):
                 spans = line.get("spans") or []
-                if not spans:
-                    continue
+                if consumed:
+                    spans = [span for span in spans if span_key(span) not in consumed]
+                    if not spans:
+                        continue
+                    line = {**line, "spans": spans}
+                kept_lines.append(line)
                 direction = line.get("dir", (1.0, 0.0))
                 if direction[0] != 1.0 or direction[1] != 0.0:
                     rotated_lines += 1
@@ -102,9 +141,7 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
             if not rotated_lines:
                 from finreportparser.fusion.math_layer import block_latex
 
-                if fraction_rules is None:
-                    fraction_rules = _fraction_rules(page)
-                latex, eq_number = block_latex(block.get("lines") or [], fraction_rules)
+                latex, eq_number = block_latex(kept_lines, None)
                 if latex:
                     blocks.append(
                         PageBlock(
@@ -158,6 +195,8 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
                 digit_ratio = sum(1 for c in full_text if c.isdigit()) / max(1, non_ws_len)
                 if digit_ratio < 0.02:
                     needs_ocr = True
+
+    blocks.extend(fraction_blocks)
 
     return PageResult(
         page_num=page_num_1based, blocks=blocks, needs_ocr=needs_ocr, width=page.rect.width, height=page.rect.height

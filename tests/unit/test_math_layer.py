@@ -47,3 +47,23 @@ def test_equation_number_is_split_out() -> None:
 def test_latex_equation_number_inline() -> None:
     assert latex_equation_number("x = 1 （2.3）") == ("x = 1", "2.3")
     assert latex_equation_number("x = 1") == ("x = 1", None)
+
+
+def test_fraction_and_sqrt_rebuilt_from_rules():
+    from finreportparser.fusion.math_layer import fraction_candidates
+
+    spans = [
+        {"text": "Rank(X)", "size": 7.3, "origin": (300, 638), "font": "NewTXMI7"},
+        {"text": "N", "size": 7.3, "origin": (314, 652), "font": "NewTXMI7"},
+        {"text": "t", "size": 5.5, "origin": (321, 653), "font": "NewTXMI5"},
+    ]
+    out = fraction_candidates(spans, [(287.0, 352.0, 642.0)])
+    assert len(out) == 1
+    latex, _bbox, _keys = out[0]
+    assert latex == "\\frac{Rank(X)}{N_{t}}"
+
+
+def test_sum_limits_tighten():
+    from finreportparser.fusion.math_layer import _sum_limits
+
+    assert _sum_limits("\\sum _{t=1} ^{T} x") == "\\sum_{t=1}^{T} x"

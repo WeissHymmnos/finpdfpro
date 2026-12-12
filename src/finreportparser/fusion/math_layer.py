@@ -34,6 +34,8 @@ def _convert_glyphs(text: str) -> str:
 def _tidy(latex: str) -> str:
     latex = _CTRL_RE.sub("", latex)
     latex = re.sub(r"(?:\s*\\cdot ){2,}", _cdots, latex)
+    latex = _sum_limits(latex)
+    latex = re.sub(r"\\sqrt(?![{\[(])", lambda m: "\\sqrt", latex)
     for glyph, cmd in _ACCENTS.items():
         latex = re.sub(
             re.escape(glyph) + r"\s*(\\[A-Za-z]+|[A-Za-z0-9])",
@@ -64,6 +66,106 @@ def _accent_after(cmd: str):
         return f"\\{cmd}{{{match.group(1)}}}"
 
     return _replace
+
+
+def line_latex_from_spans(spans: list[dict]) -> str:
+    """LaTeX for an already-ordered span run (no math-font gate)."""
+    spans = [s for s in spans if (s.get("text") or "").strip()]
+    if not spans:
+        return ""
+    base_size = max(float(s["size"]) for s in spans)
+    base_y = float(spans[0]["origin"][1])
+    pieces: list[tuple[int, str]] = []
+    for span in spans:
+        size = float(span["size"])
+        y = float(span["origin"][1])
+        if size >= base_size * 0.92:
+            base_y = y
+            level = 0
+        else:
+            dy = y - base_y
+            level = -1 if dy > 0.6 else 1 if dy < -0.6 else 0
+        pieces.append((level, _convert_glyphs(span["text"])))
+    out: list[str] = []
+    current = 0
+    buffer: list[str] = []
+
+    def flush() -> None:
+        nonlocal buffer
+        if not buffer:
+            return
+        chunk = "".join(buffer)
+        out.append(f"_{{{chunk}}}" if current < 0 else f"^{{{chunk}}}" if current > 0 else chunk)
+        buffer = []
+
+    for level, text in pieces:
+        if level != current:
+            flush()
+            current = level
+        buffer.append(text)
+    flush()
+    return _tidy("".join(out))
+
+
+def span_key(span: dict) -> tuple[float, float, str]:
+    return (
+        round(float(span["origin"][0]), 1),
+        round(float(span["origin"][1]), 1),
+        span.get("text", ""),
+    )
+
+
+def _wrap_sqrt(latex: str) -> str:
+    """Turn ``\\sqrtT`` into ``\\sqrt{T}`` (PDF stores the radicand bare)."""
+    return re.sub(r"\\sqrt\s*([A-Za-z0-9])", r"\\sqrt{\1}", latex)
+
+
+_SUM_LIMIT_RE = re.compile(r"\\sum\s*(?:_\{([^}]*)\})?\s*\^\{([^}]*)\}")
+
+
+def _sum_limits(latex: str) -> str:
+    """``\\sum _{t=1} ^{T}`` → ``\\sum_{t=1}^{T}`` (tight, standard order)."""
+    return _SUM_LIMIT_RE.sub(lambda m: f"\\sum_{{{m.group(1) or ''}}}^{{{m.group(2)}}}", latex)
+
+
+def fraction_candidates(
+    spans: list[dict],
+    rules: list[tuple[float, float, float]],
+) -> list[tuple[str, tuple[float, float, float, float], set[tuple[float, float, str]]]]:
+    """Rebuild ``\\frac`` from spans above/below a horizontal rule.
+
+    Span origins (not block boxes) decide the numerator/denominator split, so
+    this works even when PyMuPDF puts both halves in one block. Returns
+    ``(latex, bbox, consumed_span_keys)`` per detected fraction.
+    """
+    results = []
+    for x0, x1, rule_y in rules:
+        above = [
+            s
+            for s in spans
+            if 1.5 < rule_y - float(s["origin"][1]) <= 12 and x0 - 4 <= float(s["origin"][0]) <= x1 + 40
+        ]
+        below = [
+            s
+            for s in spans
+            if 1.5 < float(s["origin"][1]) - rule_y <= 12 and x0 - 4 <= float(s["origin"][0]) <= x1 + 40
+        ]
+        if not above or not below:
+            continue
+        if any(_CJK_RE.search(s.get("text", "")) for s in above + below):
+            continue
+        top = line_latex_from_spans(sorted(above, key=lambda s: float(s["origin"][0])))
+        bottom = line_latex_from_spans(sorted(below, key=lambda s: float(s["origin"][0])))
+        if not top or not bottom:
+            continue
+        top = top.replace("\\sqrt", "")
+        bottom = _wrap_sqrt(bottom)
+        latex = f"\\frac{{{top}}}{{{bottom}}}"
+        xs = [float(s["origin"][0]) for s in above + below]
+        ys = [float(s["origin"][1]) for s in above + below]
+        bbox = (min(xs) - 2, min(ys) - 6, max(xs) + 40, max(ys) + 6)
+        results.append((latex, bbox, {span_key(s) for s in above + below}))
+    return results
 
 
 def _line_latex(spans: list[dict]) -> tuple[str, bool]:

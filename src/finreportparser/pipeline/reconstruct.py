@@ -1214,6 +1214,42 @@ def promote_formulas(
     return cleaned
 
 
+_TRAILING_OP_RE = re.compile(r"(?:[=+\-*/<>≤≥·×÷,;]|\\[a-z]+\s*|\()\s*$")
+_LEADING_OP_RE = re.compile(r"^\s*(?:[=+\-*/<>≤≥·×÷,;)]|\\[a-z]+)")
+
+
+def _formula_join(left: PageBlock, right: PageBlock) -> str | None:
+    """How to join two formula blocks sharing one equation.
+
+    ``"\\n"`` for the next line of the same equation, ``" "`` for an inline
+    continuation (a fraction on the right of ``SE(...) =``), ``None`` when the
+    two blocks are unrelated and must stay separate.
+    """
+    if left.bbox is None or right.bbox is None:
+        return None
+    left_text = (left.text or "").rstrip()
+    right_text = (right.text or "").lstrip()
+    if not left_text or not right_text:
+        return None
+    continues = bool(
+        _TRAILING_OP_RE.search(left_text)
+        or _LEADING_OP_RE.match(right_text)
+        # A fraction is the argument of the preceding function/symbol.
+        or right_text.startswith("\\frac")
+    )
+    if not continues:
+        return None
+    gap = right.bbox.y0 - left.bbox.y1
+    if -4.0 <= gap <= 6.0:
+        return "\n"
+    # Same line: the right block starts where the left one ends.
+    centre_left = (left.bbox.y0 + left.bbox.y1) / 2
+    centre_right = (right.bbox.y0 + right.bbox.y1) / 2
+    if abs(centre_left - centre_right) <= 12:
+        return " "
+    return None
+
+
 def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
     if not blocks:
         return blocks
@@ -1232,11 +1268,19 @@ def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
                 if meta1.get("display") and meta2.get("display"):
                     eq1 = meta1.get("eq_number")
                     eq2 = meta2.get("eq_number")
+                    # Only join when the second block continues the same
+                    # equation: adjacent vertically and connected by an
+                    # operator. Otherwise two unrelated formulas would be glued.
+                    join = _formula_join(current_formula, block)
+                    if join is None:
+                        merged.append(current_formula)
+                        current_formula = block
+                        continue
 
                     if not eq2 or eq1 == eq2:
                         left = current_formula.text or ""
                         right = block.text or ""
-                        current_formula.text = left + " \\\\ " + right
+                        current_formula.text = left + join + right
 
                         if current_formula.bbox and block.bbox:
                             current_formula.bbox.x0 = min(current_formula.bbox.x0, block.bbox.x0)
