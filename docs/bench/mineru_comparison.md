@@ -63,6 +63,10 @@ This is the only sizable real-report text-completeness difference. Neither engin
 
 ### Four targeted comparisons (same pages, actual output)
 
+Contact sheet (individual full-size figures below):
+
+![Comparison gallery](comparison_gallery.png)
+
 Each figure shows the original PDF page(s) next to the actual page-level output of FinReportParser lite, MinerU flash, and MinerU standard. All engines read the same page range; nothing is rewritten by hand. Raw markdown is in `docs/bench/raw/`.
 
 **1. Formula parsing** — `quant_knowledge_panorama.pdf` p16 (weighted returns, long-short return, Fama-MacBeth, Z-score), pages 1–16:
