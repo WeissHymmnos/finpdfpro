@@ -284,7 +284,12 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
         """
         filled, total, rows, _cols = _grid_stats(block)
         density = (filled / total) if total else 0.0
-        numbers = len(re.findall(r"[+-]?\d[\d,]*\.?\d*%?", block.text or ""))
+        # Footnote rows merged into the body can inflate the raw numeric count;
+        # they are not data values, so ignore them when measuring completeness.
+        data_text = "\n".join(
+            line for line in (block.text or "").splitlines() if not re.match(r"^\|\s*注\s*\d*\s*[：:]", line)
+        )
+        numbers = len(re.findall(r"[+-]?\d[\d,]*\.?\d*%?", data_text))
         return (numbers, round(filled * density, 2), filled, rows, _area(block))
 
     def _contained(inner: PageBlock, outer: PageBlock) -> bool:

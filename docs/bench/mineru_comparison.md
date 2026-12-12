@@ -85,7 +85,7 @@ FinReportParser keeps **one table with all 16 rows**; both MinerU tiers split it
 
 ![Complex numeric table](comparison_numbers.png)
 
-Values are identical in all three outputs (`1,504,850,172,117.83` etc. stay intact). After the dedupe/header fixes FinReportParser emits the same five columns as MinerU, with the two-level header flattened to one row (`2022年12月31日 调整前` / `调整后`), no empty padding columns, and the `注1：…` notes moved out of the table body. MinerU still keeps the header as two visual rows.
+Values are identical in all three outputs (`1,504,850,172,117.83` etc. stay intact). After the dedupe/header fixes FinReportParser emits the same five columns as MinerU, with the two-level header flattened but the parent repeated per child (`2022年12月31日 调整前` / `2022年12月31日 调整后`), no empty padding columns, and the `注1：…` notes moved out of the table body. MinerU still keeps the header as two visual rows.
 
 **4. Inline formulas in prose** — `quant_knowledge_panorama.pdf` p8, CAPM derivation, pages 1–8:
 

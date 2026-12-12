@@ -159,6 +159,13 @@ def fraction_candidates(
             continue
         if any(_CJK_RE.search(s.get("text", "")) for s in above + below):
             continue
+        # Table cell numbers are not fractions: require the numerator and
+        # denominator to be typeset mostly in math fonts.
+        group = above + below
+        total_chars = sum(len(s.get("text", "")) for s in group)
+        math_chars = sum(len(s.get("text", "")) for s in group if _is_math_font(s.get("font", "")))
+        if total_chars == 0 or math_chars / total_chars < 0.6:
+            continue
         # A real fraction bar sits directly under/over its glyphs: the rule's
         # x-range must overlap the x-extent of both the numerator and the
         # denominator. Table row separators to the left of a paragraph fail

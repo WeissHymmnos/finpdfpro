@@ -891,11 +891,24 @@ def repair_table_gfm(gfm: str) -> TableRepairResult:
     )
     if 2 <= first_data < len(body) and first_data <= 4:
         width = max(len(r) for r in body[:first_data])
+        header_rows = [
+            [(row[col] if col < len(row) else "").strip() for col in range(width)] for row in body[:first_data]
+        ]
+        # Fill only a genuinely blank parent cell above a child header, e.g.
+        #   2022年12月31日 | (blank)      -> 2022年12月31日 | 2022年12月31日
+        #                  | 调整前 | 调整后          调整前 | 调整后
+        for row_idx in range(len(header_rows) - 1):
+            row = header_rows[row_idx]
+            child = header_rows[row_idx + 1]
+            for col in range(1, width):
+                if row[col] or not row[col - 1] or not child[col]:
+                    continue
+                row[col] = row[col - 1]
         flat_header: list[str] = []
         for col in range(width):
             parts: list[str] = []
-            for row in body[:first_data]:
-                cell = (row[col] if col < len(row) else "").strip()
+            for row in header_rows:
+                cell = row[col]
                 if cell and cell not in parts:
                     parts.append(cell)
             flat_header.append(" ".join(parts))

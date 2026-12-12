@@ -443,3 +443,18 @@ def test_join_split_date_cells_does_not_merge_year_with_negative_value() -> None
     rows, changed = _join_split_date_cells([["2023", "-5"]])
     assert rows == [["2023", "-5"]]
     assert changed is False
+
+
+def test_two_level_header_parent_repeated() -> None:
+    from finreportparser.fusion.table_repair import repair_table_gfm
+
+    gfm = (
+        "| 项目 | 2023年12月31日 | 2022年12月31日 |  | 比年初数增减 |\n"
+        "| --- | --- | --- | --- | --- |\n"
+        "|  |  | 调整前 | 调整后 | 调整后 |\n"
+        "| 资产总额 | 1,504,850,172,117.83 | 1,757,124,444,202.95 | 1,757,804,935,896.04 | -14.39% |\n"
+    )
+    out = repair_table_gfm(gfm).gfm
+    header = out.splitlines()[0]
+    assert "2022年12月31日 调整前" in header
+    assert "2022年12月31日 调整后" in header
