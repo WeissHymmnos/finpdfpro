@@ -72,6 +72,19 @@ The same 40 files were also run on pages 1–20:
 
 Result: **37 wins, 3 ties, 0 losses**. Raw results: [mineru_comparison_expanded_20p.json](mineru_comparison_expanded_20p.json). This run exposed two residual issues (bibliography entries and short axis labels), both fixed before the final result.
 
+## Balanced profile, 1–20 pages
+
+The default `balanced` profile was also rerun after fixing its text-rich-page
+OCR false positives:
+
+| Engine | Mean text recall | Wall time |
+| :--- | ---: | ---: |
+| **FinReportParser balanced** | **0.9971** | **79.3 s** |
+| MinerU flash | 0.9894 | 181.9 s |
+
+Result: **37 wins, 3 ties, 0 losses**. Raw results:
+[balanced_20p.json](mineru_comparison_balanced_20p.json).
+
 ## What this changes
 
 This is the first broader held-out text/speed corpus from the local finance tree. It
