@@ -477,4 +477,7 @@ def test_latexify_formula_table_cells() -> None:
     out = latexify_formula_table(gfm)
     assert "| --- | --- |" in out
     assert "\\sum" in out
+    assert "\\sum_{day=0}^{T}" in latexify_formula_table(
+        "| 类别 | 公式 |\n| --- | --- |\n| 因子 | ∑𝑇 𝑑𝑎𝑦=0（∑𝑁 𝑖=1∆Long𝑖） |"
+    )
     assert out.count("|") >= 4

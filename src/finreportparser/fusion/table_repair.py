@@ -853,6 +853,10 @@ def latexify_formula_table(gfm: str) -> str:
         for cell in cells:
             if re.search(r"[∑√∆∈≤≥∏∫]|\\[A-Za-z]+", cell):
                 cell = to_latex_approx(cell)
+                cell = re.sub(r"\\sum\s+([A-Za-z])\s+([A-Za-z]+)=(\d+)", r"\\sum_{\2=\3}^{\1}", cell)
+                cell = re.sub(r"\\sum\s+([A-Za-z]+)\s+([A-Za-z]+)=(\d+)", r"\\sum_{\2=\3}^{\1}", cell)
+                cell = re.sub(r"\\Delta\s+(Long|Short)([a-z]+)", r"\\Delta \1_{\2}", cell)
+                cell = cell.replace("（", "(").replace("）", ")")
                 if cell and "$" not in cell:
                     cell = f"${cell}$"
             out.append(cell)
