@@ -85,6 +85,16 @@ OCR false positives:
 Result: **37 wins, 3 ties, 0 losses**. Raw results:
 [balanced_20p.json](mineru_comparison_balanced_20p.json).
 
+## Per-file MinerU data
+
+The 40-file, 1–20 page rerun now includes every per-file result for FinReportParser, MinerU flash, and MinerU standard:
+
+- [mineru_per_file_40x20p.md](mineru_per_file_40x20p.md)
+- [mineru_per_file_40x20p.csv](mineru_per_file_40x20p.csv)
+- [mineru_comparison_per_file_20p.json](mineru_comparison_per_file_20p.json)
+
+Summary: ours **0.9971 / 61.8 s**, flash **0.9894 / 196.1 s**, standard **0.9605 / 836.6 s**; per-file verdict vs flash: **37 wins, 3 ties, 0 losses**.
+
 ## What this changes
 
 This is the first broader held-out text/speed corpus from the local finance tree. It
