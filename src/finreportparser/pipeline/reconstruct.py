@@ -1338,10 +1338,21 @@ def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
                 merged.append(current_formula)
                 current_formula = block
         else:
-            eq_match = re.fullmatch(r"[（(]\s*(\d+(?:\.\d+)*)\s*[)）]", (block.text or "").strip())
+            raw_text = (block.text or "").strip()
+            eq_match = re.fullmatch(r"[（(]\s*(\d+(?:\.\d+)*)\s*[)）]", raw_text)
+            if current_formula is not None and eq_match is None and len(raw_text) <= 20:
+                # Footer parses like "(1.25) 11" glue the number to a page footer.
+                embedded = re.search(r"[（(]\s*(\d+(?:\.\d+)*)\s*[)）]", raw_text)
+                if embedded:
+                    eq_match = embedded
             if current_formula is not None and eq_match:
                 meta = (current_formula.metadata or {}).get("formula_meta", {}) or {}
                 meta["eq_number"] = eq_match.group(1)
+                remainder = re.sub(r"[（(]\s*\d+(?:\.\d+)*\s*[)）]", "", raw_text).strip()
+                if remainder:
+                    block.text = remainder
+                else:
+                    continue
                 if current_formula.metadata is None:
                     current_formula.metadata = {}
                 current_formula.metadata["formula_meta"] = meta
