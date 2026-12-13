@@ -1,7 +1,7 @@
 # Expanded 40-PDF real corpus audit
 
 **Date:** 2026-12-12  
-**FinReportParser:** `11b1648`, `lite` profile  
+**FinReportParser:** `a55f39e`, `lite` profile  
 **MinerU:** 4.4.5, `flash` and `standard` tiers  
 **Pages:** 1–6 for every file  
 **Corpus:** 40 unique PDFs sampled from `~/Documents/finance/KnowledgeBase/Quant/WH/Articles`  
@@ -22,8 +22,8 @@ were given to both engines.
 
 | Engine | Mean text recall | Mean token recall | Wall time (40 files) |
 | :--- | ---: | ---: | ---: |
-| **FinReportParser lite** | **0.9962** | **0.9866** | **18.1 s** |
-| MinerU flash | 0.9892 | 0.9681 | 79.9 s |
+| **FinReportParser lite** | **0.9962** | **0.9866** | **18.2 s** |
+| MinerU flash | 0.9892 | 0.9681 | 84.2 s |
 | MinerU standard | 0.9657 | 0.8796 | 331.6 s |
 
 Text recall is the same unique CJK-character + alphanumeric-token coverage used by the
@@ -46,6 +46,9 @@ main benchmark. All 40 files parsed successfully in every engine (zero error row
   `IF1207-IF1212` contract headers on the 股指期货 report.
 - CJK headers covered by a wide formula bbox are preserved, recovering
   `因子基础算法` on the CTA factor table.
+- Sparse formula-heavy tables are accepted as tables with collapsed empty
+  columns; the 001 CTA factor table now renders as a GFM table instead of a
+  giant formula blob.
 
 ## What this changes
 
