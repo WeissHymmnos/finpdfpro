@@ -568,9 +568,9 @@ def parse_pdf(
                                         page_num,
                                     )
                     except ImportError as e:
-                        if "not installed" not in str(e):
-                            raise
-                        logger.warning("%s not available, skipping structure extraction", config.table_backend)
+                        # Optional structure backends (Paddle/MinerU) may not be
+                        # installed; a table page must not abort the document.
+                        logger.warning("%s not available, skipping structure extraction: %s", config.table_backend, e)
                     except Exception as e:
                         logger.warning("Structure extraction failed on page %d: %s", page_num, e)
 

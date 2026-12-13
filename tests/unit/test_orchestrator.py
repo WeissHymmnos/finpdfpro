@@ -207,3 +207,25 @@ def test_shared_cache_dir_does_not_leak_other_documents(tmp_path):
     assert "ALPHA" in text_a and "BETA" not in text_a
     assert "BETA" in text_b and "ALPHA" not in text_b
     assert len(doc_a.pages) == 1 and len(doc_b.pages) == 1
+
+
+def test_balanced_survives_missing_optional_structure_backend(tmp_path):
+    """A table page must not abort balanced when Paddle isn't installed."""
+    from pathlib import Path
+
+    from finreportparser.config import load_config
+    from finreportparser.pipeline.orchestrator import parse_pdf
+
+    pdf = Path(__file__).resolve().parents[1] / "fixtures" / "sample_digital.pdf"
+    cfg = load_config(
+        overrides={
+            "profile": "balanced",
+            "out_dir": str(tmp_path / "out"),
+            "cache_dir": str(tmp_path / "cache"),
+            "resume": False,
+            "max_pages": 2,
+        }
+    )
+    doc = parse_pdf(pdf, cfg, resume=False)
+    assert doc.pages
+    assert any((b.text or "").strip() for p in doc.pages for b in p.blocks)
