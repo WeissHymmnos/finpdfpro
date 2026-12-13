@@ -620,6 +620,9 @@ def _wrap_line_math(line: str) -> str:
     """Detect math spans in one text line and wrap them in ``$...$``."""
     if not line.strip():
         return line
+    # Numeric-only table cells (3% + 0.8 × 7% = 8.6%) are not display math.
+    if not re.search(r"[A-Za-z\u0370-\u03ff]", line) and len(re.findall(r"\d", line)) >= 3:
+        return line
     # CJK prose labels (市盈率=12.3x) are not LaTeX; converting them turns
     # Chinese characters into bogus subscripts. Leave such lines untouched.
     if re.search(r"[\u3400-\u9fff\uf900-\ufaff]", line):
