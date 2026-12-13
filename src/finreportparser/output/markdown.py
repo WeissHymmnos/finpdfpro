@@ -57,6 +57,11 @@ def render_markdown(
 
                     if is_fake_formula(latex):
                         continue
+                    # A block may already carry inline ``$...$`` wrappers from
+                    # text-layer reconstruction; strip them before display.
+                    latex = latex.strip()
+                    if latex.startswith("$") and latex.endswith("$") and not latex.startswith("$$"):
+                        latex = latex.strip("$").strip()
                     is_display = True
                     if block.metadata and block.metadata.get("formula_meta"):
                         is_display = block.metadata["formula_meta"].get("display", True)

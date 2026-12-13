@@ -7,9 +7,10 @@ mode: fast
 
 1.3因子构造方法
 
-等权加权：wit= 1/|Gg|
+等权加权：$w_{it}= 1/|G_{g}|$
 
-市值加权：wit= MVit/∑
+市值加权：$w_{it}= MV_{it}/\sum$
+
 j∈GgMVjt 定义1.13 (多空收益（Long-Short Return）) 因子的多空收益为最高组与最低组的收益差：
 
 ♣
@@ -37,7 +38,7 @@ $$
 R_{it}= \gamma _{0t}+ \gamma _{1t}X_{1,i,t-1} + \gamma _{2t}X_{2,i,t-1} + \cdots  + \gamma _{Kt}X_{K,i,t-1} + \varepsilon _{it}
 $$
 
-其中Xk,i,t−1为股票i在t−1期的第k个因子值，γkt为第k个因子在时期t的因子收益估计。
+其中$X_{k,i,t-1}$ 为股票i在$t-1$ 期的第k个因子值，$\gamma _{kt}$为第k个因子在时期t的因子收益估计。
 
 第二步：对T个时期的因子收益估计值取时间序列平均：
 
@@ -59,13 +60,13 @@ $$
 
 1.3.4.1百分位标准化（Percentile Normalization）
 
-百分位标准化将因子值映射到[0, 1] 区间：
+百分位标准化将因子值映射到$[0, 1]$ 区间：
 
 $$
 \tilde{X}_{it}= \Phi ^{-1} \frac{Rank(X_{it}) -0.5}{N_{t}}
 $$
 
-其中Φ−1为标准正态分布的逆CDF。这一步也称为” 正态得分变换”（normal score transform），可以将任何分布转化为标准正态分布。
+其中$\Phi ^{-1}$为标准正态分布的逆CDF。这一步也称为” 正态得分变换”（normal score transform），可以将任何分布转化为标准正态分布。
 
 1.3.4.2 Z-score 标准化
 

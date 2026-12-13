@@ -461,3 +461,78 @@ def sum_candidates(
         keys = {span_key(s) for s in [symbol, *upper, *lower]}
         results.append((cmd, (min(xs), min(ys), max(xe), max(ye)), keys))
     return results
+
+
+_INLINE_FUNCTION_RE = re.compile(r"^(?:Std|SE|Cov|Var|Rank|max|min|log|ln|exp|Pr|E|P)$")
+_INLINE_NUMBER_RE = re.compile(r"^[+-]?\d[\d,.]*(?:%|\\%|\\times)?$")
+
+
+def _inline_glue(span: dict) -> bool:
+    """Text-font span that belongs to an adjacent math run (number/function)."""
+    if _is_math_font(span.get("font", "")):
+        return False
+    text = (span.get("text") or "").strip()
+    if not text:
+        return False
+    if _INLINE_FUNCTION_RE.fullmatch(text) or _INLINE_NUMBER_RE.fullmatch(text):
+        return True
+    return bool(re.fullmatch(r"[=+\-*/<>≤≥≠≈±×÷·]+", text))
+
+
+def inline_latex_line(spans: list[dict]) -> str | None:
+    """Wrap math-font runs (plus adjacent numbers/functions) in ``$...$``.
+
+    Only applies to lines that also contain CJK prose. Prose Latin words such
+    as ``CAPM`` or ``SML`` are text-font and not adjacent to a math anchor, so
+    they are never wrapped.
+    """
+    spans = [s for s in spans if (s.get("text") or "").strip()]
+    if not spans:
+        return None
+    if not any(_CJK_RE.search(s.get("text", "")) for s in spans):
+        return None
+    if not any(_is_math_font(s.get("font", "")) for s in spans):
+        return None
+    ordered = sorted(spans, key=lambda s: float(s["origin"][0]))
+    groups: list[tuple[int, int]] = []
+    for idx, span in enumerate(ordered):
+        if not _is_math_font(span.get("font", "")):
+            continue
+        start = idx
+        while start > 0:
+            prev = ordered[start - 1]
+            gap = float(span["origin"][0]) - float(prev.get("bbox", (0, 0, 0, 0))[2])
+            if not _inline_glue(prev) or gap > 3:
+                break
+            start -= 1
+        end = idx
+        while end + 1 < len(ordered):
+            nxt = ordered[end + 1]
+            gap = float(nxt["origin"][0]) - float(ordered[end].get("bbox", (0, 0, 0, 0))[2])
+            if not (_is_math_font(nxt.get("font", "")) or _inline_glue(nxt)) or gap > 4:
+                break
+            end += 1
+        if end > start:
+            groups.append((start, end))
+    if not groups:
+        return None
+    # Merge overlapping groups.
+    merged: list[list[int]] = []
+    for start, end in groups:
+        if merged and start <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+
+    parts: list[str] = []
+    cursor = 0
+    for start, end in merged:
+        parts.append("".join(s.get("text", "") for s in ordered[cursor:start]))
+        latex = line_latex_from_spans(ordered[start : end + 1])
+        if latex:
+            parts.append(f"${latex}$")
+        else:
+            parts.append("".join(s.get("text", "") for s in ordered[start : end + 1]))
+        cursor = end + 1
+    parts.append("".join(s.get("text", "") for s in ordered[cursor:]))
+    return "".join(parts)

@@ -1031,6 +1031,7 @@ def promote_formulas(
             new_blocks.append(block)
             continue
 
+        has_cjk = bool(re.search(r"[\u4e00-\u9fff]", block.text))
         if _looks_like_numeric_table_text(block.text):
             new_blocks.append(block)
             continue
@@ -1039,7 +1040,7 @@ def promote_formulas(
             new_blocks.append(block)
             continue
 
-        if is_likely_formula(block.text):
+        if not has_cjk and is_likely_formula(block.text):
             # Promote whole block to formula if not caught by layout
             block.type = BlockType.FORMULA
             # Re-process it in the next loop or just handle it here
@@ -1103,6 +1104,17 @@ def promote_formulas(
 
             # Add formula block — slice bbox so fragments keep original order
             formula_text = "\n".join(span.lines)
+            if re.search(r"[\u4e00-\u9fff]", formula_text):
+                new_blocks.append(
+                    PageBlock(
+                        type=BlockType.TEXT,
+                        bbox=block.bbox,
+                        text=normalize_formula_text(formula_text),
+                        confidence=block.confidence,
+                    )
+                )
+                last_idx = span.end_idx + 1
+                continue
             latex = to_latex_approx(formula_text)
             split_bbox = block.bbox
             if block.bbox is not None and n_lines > 1:

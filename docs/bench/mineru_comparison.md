@@ -91,7 +91,7 @@ Values are identical in all three outputs (`1,504,850,172,117.83` etc. stay inta
 
 ![Inline formulas](comparison_inline_formula.png)
 
-FinReportParser folds Unicode math alphanumerics and wraps detected spans (`E[R_p]`, `\beta_i`), so the derivation stays readable; MinerU standard still produces the cleaner full LaTeX.
+FinReportParser folds Unicode math alphanumerics and wraps math-font runs inside prose (`$R_f$`, `$\beta_i$`, `$[0,1]$`) while leaving ordinary English/headings alone; numeric table cells are not wrapped. MinerU standard still produces the cleaner full LaTeX.
 
 ### Complex-page visual comparison
 

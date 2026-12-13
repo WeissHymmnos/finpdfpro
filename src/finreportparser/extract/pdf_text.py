@@ -125,8 +125,11 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
                 direction = line.get("dir", (1.0, 0.0))
                 if direction[0] != 1.0 or direction[1] != 0.0:
                     rotated_lines += 1
-                # Preserve line breaks between PDF text lines (was "".join → one blob)
-                line_text = "".join(span.get("text", "") for span in spans).rstrip()
+                # Inline math in prose: wrap math-font runs while keeping CJK.
+                from finreportparser.fusion.math_layer import inline_latex_line
+
+                inline = inline_latex_line(spans)
+                line_text = (inline if inline is not None else "".join(span.get("text", "") for span in spans)).rstrip()
                 if line_text.strip():
                     text_lines.append(line_text)
                 for span in spans:
