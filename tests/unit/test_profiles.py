@@ -31,6 +31,7 @@ def test_load_config_profile_balanced_defaults() -> None:
     assert cfg.structure_only_if_text_weak is True
     assert cfg.allow_structure is True
     assert cfg.ocr_backend == "rapidocr"
+    assert cfg.formula_backend == "l0"
     # Balanced keeps VLM off by default for low load
     assert cfg.allow_vlm is False or cfg.vlm_backend == "none"
 

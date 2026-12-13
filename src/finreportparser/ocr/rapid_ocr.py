@@ -7,7 +7,6 @@ pages the router marks as weak/scanned.
 
 from __future__ import annotations
 
-import gc
 import logging
 from pathlib import Path
 
@@ -93,5 +92,6 @@ class RapidOcrEngine(OcrEngine):
         return parse_rapidocr_result(result)
 
     def unload(self) -> None:
+        # Do not call gc.collect() here: onnxruntime can segfault while the
+        # interpreter is finalizing RapidOCR's C++ sessions in test runners.
         self._engine = None
-        gc.collect()

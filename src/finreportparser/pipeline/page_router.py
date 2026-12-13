@@ -118,7 +118,10 @@ def route_page(
             run_ocr = True
     elif mode == QualityMode.BALANCED:
         if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
-            run_ocr = True
+            # needs_ocr can be a false positive from garbled-glyph heuristics.
+            # A page with ~1k+ clean text chars does not need a full OCR pass.
+            text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
+            run_ocr = page_class == PageClass.SCANNED or text_len < 800
         # Structure on table pages only — skip VLM here (major speed win:
         # logos/headers on table pages used to trigger SmolVLM per image).
         if page_class == PageClass.TABLE_CANDIDATE or scan_table:

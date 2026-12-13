@@ -19,6 +19,7 @@ from finreportparser.fusion.formula_detect import find_formula_lines
 from finreportparser.fusion.formula_map import (
     is_trivial_formula_latex,
     is_usable_latex,
+    needs_model_refinement,
     normalize_formula_text,
     sanitize_model_latex,
     to_latex_approx,
@@ -1068,7 +1069,13 @@ def promote_formulas(
             block.type = BlockType.FORMULA
             block.text = to_latex_approx(block.text)
             # Re-process it in the next loop or just handle it here
-            if recognizer and crop_callback and block.bbox and ocr_budget_box[0] > 0:
+            if (
+                recognizer
+                and crop_callback
+                and block.bbox
+                and ocr_budget_box[0] > 0
+                and needs_model_refinement(block.text)
+            ):
                 try:
                     img_bytes = crop_callback(block.bbox)
                     ocr_budget_box[0] -= 1
@@ -1182,6 +1189,7 @@ def promote_formulas(
                 and block.bbox
                 and ocr_budget_box[0] > 0
                 and worth_l3_recognition(formula_text, eq_number)
+                and needs_model_refinement(latex, eq_number)
             ):
                 try:
                     crop_bbox = split_bbox or block.bbox
@@ -1449,9 +1457,10 @@ def _is_formula_fragment(block: PageBlock, *, max_text_len: int = 60) -> bool:
     text = (block.text or "").strip()
     if not text:
         return False
-    # Already a formula block — it's a fragment candidate
+    # Complete text-layer equations are not fragments; only short or
+    # incomplete/empty formula blocks should be re-OCR'd as a cluster.
     if block.type == BlockType.FORMULA:
-        return True
+        return not text or len(text) <= 40 or needs_model_refinement(text)
     # Short text block with math-like content
     if block.type != BlockType.TEXT:
         return False
@@ -1709,7 +1718,10 @@ def reconstruct_document_pages(
         # PyMuPDF often splits complex formulas (with super/subscripts) into many
         # independent micro-blocks. We detect clusters, merge bboxes, and re-OCR.
         # Only when formula image-OCR budget remains (cluster shares the doc budget).
-        if recognizer and crop_callback and formula_ocr_budget[0] > 0:
+        page_text_chars = sum(len(b.text or "") for b in page.blocks)
+        if recognizer and crop_callback and formula_ocr_budget[0] > 0 and page.needs_ocr and page_text_chars < 80:
+            # Digital text-layer pages already have formula LaTeX; model OCR
+            # clusters only add latency/noise there. Scans still get OCR.
             page_crop_cb = lambda bbox, p=page.page_num: crop_callback(p, bbox)
             before = formula_ocr_budget[0]
             sorted_blocks = _cluster_formula_fragments(

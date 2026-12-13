@@ -32,7 +32,8 @@ PROFILES: dict[str, dict[str, Any]] = {
         "ocr_backend": "rapidocr",
         "table_backend": "paddle",
         "vlm_backend": "none",  # charts get OCR-describe via paddle_vl if installed
-        "formula_backend": "l1",
+        # Balanced = small OCR, no heavy formula model; quality owns Pix2Text.
+        "formula_backend": "l0",
         "prefer_text_tables": True,
         "allow_structure": True,
         "structure_only_if_text_weak": True,

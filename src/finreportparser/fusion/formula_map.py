@@ -246,3 +246,34 @@ def sanitize_model_latex(latex: str) -> str:
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def needs_model_refinement(latex: str, eq_number: str | None = None) -> bool:
+    """Whether a text-layer formula is bad enough to spend model OCR on it.
+
+    Complete, usable text-layer LaTeX already beats a noisy small-model crop;
+    only incomplete fragments, raw math glyphs, PUA junk, or unusable shells
+    should trigger the Pix2Text path.
+    """
+    if not latex:
+        return True
+    core = latex.strip()
+    if not core:
+        return True
+    if eq_number is None and re.search(r"[（(]\s*\d+(?:\.\d+)*\s*[)）]\s*$", core):
+        # Keep a trailing number as a tag; it does not imply incomplete math.
+        core = re.sub(r"[（(]\s*\d+(?:\.\d+)*\s*[)）]\s*$", "", core).strip()
+    if is_trivial_formula_latex(core):
+        return True
+    if re.search(r"[０-９𝐀-𝐳𝜶-𝝎]", core):
+        return True
+    if re.search(r"(?:[=+\-*/]|\\sum|\\frac|\\prod)\s*$", core):
+        return True
+    if re.search(r"\\sum(?!_)|\\prod(?!_)|\\frac\{\s*\}", core):
+        return True
+    if not is_usable_latex(core):
+        return True
+    # A lone operator / bare number is not a complete display equation.
+    if not re.search(r"[=<>≈≠]", core) and not re.search(r"\\(?:frac|sqrt|sum|prod|int)\b", core):
+        return True
+    return False

@@ -173,7 +173,7 @@ FinReportParser 逐页评估页面复杂度，为每页选择最合适的提取�
 | 预设 | 说明 | 内存 | 每页耗时 |
 | :--- | :--- | :--- | :--- |
 | `lite` | 纯文本层提取，不加载 OCR/VLM/结构模型；公式为 `l0` 几何重建 | ~140 MB | ~50 ms |
-| `balanced` | 优先文本表格 + RapidOCR 小模型（约 15 MB ONNX）按需 OCR；复杂公式用 `l1` 模型校正；VLM 关闭 | ~0.4 GB（无结构模型时） | ~1.5 s/扫描页 |
+| `balanced` | 优先文本表格 + RapidOCR 小模型（约 15 MB ONNX）按需 OCR；公式走文本层几何；VLM 关闭 | ~0.4 GB（无结构模型时） | ~1.5 s/扫描页 |
 | `quality` | 文本表格 + 结构回退 + `auto` 公式模型 + 端侧 VLM 图表分析 | ~4 GB | ~8 s |
 | `cloud` | 整份 PDF 交给 Mistral 云端 OCR（`mistral-ocr-latest`），本机不跑 OCR 模型 | 网络 | 看接口 |
 

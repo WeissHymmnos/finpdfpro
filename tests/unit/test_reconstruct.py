@@ -473,7 +473,7 @@ def test_model_formula_output_is_sanitized() -> None:
     block = PageBlock(
         type=BlockType.TEXT,
         bbox=BBox(x0=10, y0=10, x1=200, y1=40),
-        text="R𝑡= 𝝁+ Bf𝑡+ 𝜺𝑡",
+        text="E[R𝑖] -R𝑓=",
     )
     out = promote_formulas(
         [block],

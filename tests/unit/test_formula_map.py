@@ -5,6 +5,7 @@ from finreportparser.fusion.formula_map import (
     is_trivial_formula_latex,
     is_usable_latex,
     map_line,
+    needs_model_refinement,
     normalize_formula_text,
     sanitize_model_latex,
     to_latex_approx,
@@ -81,3 +82,9 @@ def test_sanitize_model_latex_strips_fences_and_folds_glyphs():
     assert "𝐸" not in out and "𝑅" not in out
     assert "E[R_{i}]" in out or "E[R_i]" in out
     assert "\\lambda" in out and "\\cdot" in out
+
+
+def test_complete_text_formula_skips_model_refinement():
+    assert needs_model_refinement(r"Z_{it}= \frac{X_{it}-\bar{X}_{t}}{\sigma _{Xt}}") is False
+    assert needs_model_refinement(r"E[R_{i}] -R_{f}=") is True
+    assert needs_model_refinement("") is True
