@@ -248,6 +248,39 @@ def stitch_adjacent_table_fragments(tables: list[PageBlock]) -> list[PageBlock]:
     return merged
 
 
+def salvage_dropped_table_headers(dropped: list[PageBlock], kept: list[PageBlock]) -> list[PageBlock]:
+    """Keep header cells from a discarded duplicate table.
+
+    When a header-bearing candidate loses dedupe to a headerless body, the
+    body's numeric values are kept but the header tokens (IF1212-IF1209,
+    因子基础算法) disappear. Preserve just that first row as text.
+    """
+    kept_blob = re.sub(r"\s+", "", "\n".join(b.text or "" for b in kept))
+    out: list[PageBlock] = []
+    for block in dropped:
+        if any(block is other for other in kept):
+            continue
+        lines = [line.strip() for line in (block.text or "").splitlines() if line.strip().startswith("|")]
+        if len(lines) < 2:
+            continue
+        cells = [c.strip() for c in lines[0].strip("|").split("|")]
+        cells = [c for c in cells if c and not re.fullmatch(r":?-+:?", c)]
+        if not cells:
+            continue
+        unique = [c for c in cells if re.sub(r"\s+", "", c) not in kept_blob]
+        if not unique:
+            continue
+        out.append(
+            PageBlock(
+                type=BlockType.TEXT,
+                bbox=block.bbox,
+                text=" | ".join(cells),
+                metadata={"salvaged_table_header": True},
+            )
+        )
+    return out
+
+
 def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
     """Drop duplicate table extractions of the same page region.
 

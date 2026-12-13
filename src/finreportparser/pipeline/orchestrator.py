@@ -773,7 +773,11 @@ def parse_pdf(
                 kept.append(block)
         # When a page has many weak tables, keep top-scoring ones (noise control)
         table_candidates = stitch_adjacent_table_fragments(table_candidates)
+        all_table_candidates = list(table_candidates)
         table_candidates = dedupe_contained_tables(table_candidates)
+        from finreportparser.pipeline.reconstruct import salvage_dropped_table_headers
+
+        kept.extend(salvage_dropped_table_headers(all_table_candidates, table_candidates))
         if len(table_candidates) > MAX_TABLES_PER_PAGE:
             table_candidates.sort(
                 key=lambda b: float((b.metadata or {}).get("table_score") or 0.0),

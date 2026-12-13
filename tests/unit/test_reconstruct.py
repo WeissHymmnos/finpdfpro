@@ -486,3 +486,22 @@ def test_model_formula_output_is_sanitized() -> None:
     assert "```" not in formulas[0].text and "$" not in formulas[0].text
     assert "𝐸" not in formulas[0].text
     assert "\\lambda" in formulas[0].text
+
+
+def test_dropped_table_header_is_salvaged_as_text() -> None:
+    from finreportparser.pipeline.reconstruct import salvage_dropped_table_headers
+
+    header = PageBlock(
+        type=BlockType.TABLE,
+        bbox=BBox(x0=0, y0=0, x1=100, y1=20),
+        text="| 价差 | IF1212-IF1209 |\n| --- | --- |\n| 均值 | 4.0 |",
+    )
+    body = PageBlock(
+        type=BlockType.TABLE,
+        bbox=BBox(x0=0, y0=20, x1=100, y1=80),
+        text="| 均值 | 4.0 |\n| --- | --- |\n| 收盘 | 5.0 |",
+    )
+    extra = salvage_dropped_table_headers([header, body], [body])
+    assert len(extra) == 1
+    assert "IF1212-IF1209" in extra[0].text
+    assert extra[0].type == BlockType.TEXT
