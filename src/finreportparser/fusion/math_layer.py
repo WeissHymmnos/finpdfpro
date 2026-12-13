@@ -326,7 +326,14 @@ def block_latex(lines: list[dict], bars: list[tuple[float, float, float]] | None
             return "", None
         collected.append((latex, tuple(bbox)))
 
-    if sum(len(text) for text, _ in collected) < 8:
+    joined_text = "".join(text for text, _ in collected)
+    if not re.search(r"[A-Za-z\u0370-\u03ff]", joined_text) and len(re.findall(r"\d", joined_text)) >= 3:
+        # A numeric-only "equation" in a table cell (3% + 0.8 × 7% = 8.6%).
+        return "", None
+    total_len = sum(len(text) for text, _ in collected)
+    if total_len < 4:
+        return "", None
+    if total_len < 8 and not re.search(r"[A-Za-z0-9\u0370-\u03ff]", "".join(t for t, _ in collected)):
         return "", None
 
     number = None

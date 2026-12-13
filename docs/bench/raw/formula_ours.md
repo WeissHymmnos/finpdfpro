@@ -68,7 +68,7 @@ $$
 Z-score 标准化将因子值转化为均值为0、标准差为1的变量：
 
 $$
-\frac{X_{it}-\bar{X}_{t}}{\sigma _{Xt}}
+Z_{it}= \frac{X_{it}-\bar{X}_{t}}{\sigma _{Xt}}
 $$
 
 (1.25) 11

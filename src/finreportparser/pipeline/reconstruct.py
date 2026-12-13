@@ -1033,6 +1033,10 @@ def promote_formulas(
         if _looks_like_numeric_table_text(block.text):
             new_blocks.append(block)
             continue
+        if not re.search(r"[A-Za-z\u0370-\u03ff]", block.text) and len(re.findall(r"\d", block.text)) >= 3:
+            # Numeric-only table cell (3% + 0.8 × 7% = 8.6%), not a formula.
+            new_blocks.append(block)
+            continue
 
         if is_likely_formula(block.text):
             # Promote whole block to formula if not caught by layout
