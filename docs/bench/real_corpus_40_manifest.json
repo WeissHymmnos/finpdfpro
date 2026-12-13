@@ -1,0 +1,205 @@
+{
+  "description": "40 unique PDFs sampled from ~/Documents/finance/KnowledgeBase/Quant/WH/Articles; pages 1-6",
+  "files": [
+    {
+      "name": "000_A simple approximate long-memory model of realized volatilit.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/A simple approximate long-memory model of realized volatility.pdf",
+      "sha256": "118a708b445c938f7c4ce0eb73435ef200f4ed0aade695caf9fc126ae8ef43a3"
+    },
+    {
+      "name": "001_华泰期货-CTA量化策略因子系列（六）：商品成交持仓排名因子（上）-180330.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/CTA/华泰期货CTA量化策略因子系列/华泰期货-CTA量化策略因子系列（六）：商品成交持仓排名因子（上）-180330.pdf",
+      "sha256": "153e1d2be63c174bcda099ceeed8819bd9d2a93faaa1c19a190f07964732cb5b"
+    },
+    {
+      "name": "002_An Econometric Model for Intraday Electricity Trading.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/An Econometric Model for Intraday Electricity Trading.pdf",
+      "sha256": "2ca0484ae4653ca7ce2188a8ec8c65bef7e55d36a4fbbefb57515a19595fdf00"
+    },
+    {
+      "name": "003_20160103-广发证券-另类交易策略系列之三十：探寻股指期货跨品种的最优组合.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/CTA/广发证券另类交易策略系列/20160103-广发证券-另类交易策略系列之三十：探寻股指期货跨品种的最优组合.pdf",
+      "sha256": "b3930f419d73207d8186b40ce96f2d0a701c792c6617fe4ff5849f2e9c8ce2dd"
+    },
+    {
+      "name": "004_141_债基量化研究系列1——如何评估债基的股债配置能力？.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/“海量”专题/FOF与基金研究/141_债基量化研究系列1——如何评估债基的股债配置能力？.pdf",
+      "sha256": "c1a418cf404bd492588f6148d1d75d11f1a83619abf0e9cb7ccc1cdae38fab10"
+    },
+    {
+      "name": "005_Clustering Time Series Data — A Survey.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/Clustering Time Series Data — A Survey.pdf",
+      "sha256": "d81df6201869d72e9c295e0d79170cf3b3181cd18a1189641bddef275ebdfd5c"
+    },
+    {
+      "name": "006_An Empirical Comparison of Machine.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/An Empirical Comparison of Machine.pdf",
+      "sha256": "92da18a81fb60fec8f21363b5a532a285b3a38143f23f6531b6d24c4e67d48e0"
+    },
+    {
+      "name": "007_083_FICC系列研究之十——2年期国债期货指南.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/“海量”专题/衍生品与CTA策略/083_FICC系列研究之十——2年期国债期货指南.pdf",
+      "sha256": "5b8ab5503c79c728816fbecc532c0bb654e1a6b26886e04acfc719ca35da3f1f"
+    },
+    {
+      "name": "008_20250508-兴业证券-图谱系列十九——高频动量溢出因子构建.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/金工研报/2025/20250508-兴业证券-图谱系列十九——高频动量溢出因子构建.pdf",
+      "sha256": "ba9dbbe75951d856ebd956c37b46c82a060b4edf91148e211392379ab64d40e8"
+    },
+    {
+      "name": "009_20220705-国盛证券-基本面量化系列研究之九-判断沪深 300 估值高低的三种方法.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/金工研报/国盛证券/20220705-国盛证券-基本面量化系列研究之九-判断沪深 300 估值高低的三种方法.pdf",
+      "sha256": "1034193ff5f8485320dbdee9ed854c28b01d38e191046b272c2974257f739234"
+    },
+    {
+      "name": "010_星火多因子专题报告14：将事件驱动融入因子选股.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/券商研报/更新1/金工研报/财通证券/星火多因子专题/星火多因子专题报告14：将事件驱动融入因子选股.pdf",
+      "sha256": "6b83da3668a02a73c4498b03b81c5d6f94717e863ce298d2b72b7d314c4b418f"
+    },
+    {
+      "name": "011_Forecasting Hourly Electricity Demand__Using Ti me-Va rying .pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/Forecasting Hourly Electricity Demand__Using Ti me-Va rying Sp I ines.pdf",
+      "sha256": "e484cabaea075200842d2fc06531d475b3cc1485eea4585cf0aa8e77da73064a"
+    },
+    {
+      "name": "012_165_选股因子系列研究（六十二）——被动产品的规模扩张对alpha策略的影响分析.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/“海量”专题/量化多因子选股/165_选股因子系列研究（六十二）——被动产品的规模扩张对alpha策略的影响分析.pdf",
+      "sha256": "176c1d2d0bbd932e4b23bc66ec8959d7b5b0f1ed46245aa93b203e6c0acb7bf6"
+    },
+    {
+      "name": "013_Flow Toxicity and Liquidity in a High Frequency World.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/Flow Toxicity and Liquidity in a High Frequency World.pdf",
+      "sha256": "fe720905233c75c1b726400cce0f1034aa10461f6622cd941cf359faafbaa9ee"
+    },
+    {
+      "name": "014_CHRISTENSEN_WITH_AUTHORS.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/CHRISTENSEN_WITH_AUTHORS.pdf",
+      "sha256": "698efe790028ec97b6a4b502634ffdf6158ce8f5f240317a4fd4711f3af91faf"
+    },
+    {
+      "name": "015_光大证券-多因子系列报告之二十三：沪深300指数增强模型构建与测试-190804.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/券商研报/更新1/金工研报/光大证券/光大证券-多因子系列报告之二十三：沪深300指数增强模型构建与测试-190804.pdf",
+      "sha256": "455b1070fdd2cab209acbbea1c7e15fc401e5879805ab9675cfd542295380e26"
+    },
+    {
+      "name": "016_74. 神经网络日频alpha模型初步实践.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/券商研报/更新1/金工研报/东方证券/74. 神经网络日频alpha模型初步实践.pdf",
+      "sha256": "47ac959c133c2ea1ee9911cf18eda678a46c27bd452dc1f8f736b4f2467f0180"
+    },
+    {
+      "name": "017_Empirical_Study_of_the_1-2-3_Trend_Indicator.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/Empirical_Study_of_the_1-2-3_Trend_Indicator.pdf",
+      "sha256": "1ddc999f9ccfef0699227d6696631ee59c3d33747d3b7d73785afc0bb1fd48f2"
+    },
+    {
+      "name": "018_股指期货套利及策略分析报告.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/CTA/股指期货套利及策略分析报告.pdf",
+      "sha256": "d686dafe228c67d4b2636e4e21cc714d569a8aada4f1e6706e72f32b7dce6234"
+    },
+    {
+      "name": "019_193_主动权益风头正劲，量化仍是一条值得布局和深耕的赛道吗？.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/“海量”专题/量化市场观察/193_主动权益风头正劲，量化仍是一条值得布局和深耕的赛道吗？.pdf",
+      "sha256": "400523a7110ac6de184ee58113e9dc6571f1bb3faa9acf1da1a05fc8c8a076f8"
+    },
+    {
+      "name": "020_20250312-开源证券-开源量化评论105-券商金股优选组合连续 8 年跑赢 885001.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/券商研报/更新1/金工研报/开源证券/20250312-开源证券-开源量化评论105-券商金股优选组合连续 8 年跑赢 885001.pdf",
+      "sha256": "43f3d40a3d5e4a15b181e5b9d65c8c7a76e31d45e675ad6fed9a30a0c7496098"
+    },
+    {
+      "name": "021_20210904-国盛证券-大类资产定价系列之四：可转债收益预测框架.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/categorized/option_volatility/20210904-国盛证券-大类资产定价系列之四：可转债收益预测框架.pdf",
+      "sha256": "65d832ba6f97b7480def7dc19e3998b0dfd83d577645b4c59fbf8152caf84d52"
+    },
+    {
+      "name": "022_Intra-daily_Volume_Modeling_and_Prediction_for.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/Intra-daily_Volume_Modeling_and_Prediction_for.pdf",
+      "sha256": "cdc8b2eee75b7061e887d5fd3c2b181a0dbafbc0d836c58852dee418d0e0484e"
+    },
+    {
+      "name": "023_2017-09-05_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/categorized/factor_investing/2017-09-05_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
+      "sha256": "ed52e382538f54db411500b88abac7a99b78030d6de5e50974fc41ae276d5def"
+    },
+    {
+      "name": "024_2019-12-08_东方证券_金融工程_宏观固收量化系列研究之（一）：利率曲线：可预测与不可预测的成分.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/金融工程/99_未分类_需人工整理/2019-12-08_东方证券_金融工程_宏观固收量化系列研究之（一）：利率曲线：可预测与不可预测的成分.pdf",
+      "sha256": "544be15ca443ca34aa65e4ff6eea69faf92a6eab8196bb8016963b87c5b7a585"
+    },
+    {
+      "name": "025_2026-03-09_西南证券_金融工程_因子情绪观察与基金仓位高频探测.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/categorized/factor_investing/2026-03-09_西南证券_金融工程_因子情绪观察与基金仓位高频探测.pdf",
+      "sha256": "85ae22e7ff10adfbf6bfbb81fc64b4046c8fcbd174a03321ed112f4f7a724b5b"
+    },
+    {
+      "name": "026_082_原油价格对行业和股票影响的量化分析.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/“海量”专题/量化多因子选股/082_原油价格对行业和股票影响的量化分析.pdf",
+      "sha256": "fc25747b4e818f688df247191abcf7061c5933a659a1bb0b80cc81f14bb0090b"
+    },
+    {
+      "name": "027_20190311-国盛证券-量化专题报告：因子择时的三个标尺：因子动量、因子离散度与因子拥挤度.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/金工研报/国盛证券/20190311-国盛证券-量化专题报告：因子择时的三个标尺：因子动量、因子离散度与因子拥挤度.pdf",
+      "sha256": "22dcb26a886ac1a4fc4fc7af8bdccebfe35fc93dcdc82ffd664bfe4d8dfd10d0"
+    },
+    {
+      "name": "028_20200610-华安证券-高频视角下成交额蕴藏的Alpha：市场微观结构剖析之七.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/categorized/factor_investing/20200610-华安证券-高频视角下成交额蕴藏的Alpha：市场微观结构剖析之七.pdf",
+      "sha256": "471e7c11f27bc1764d101439e83c16d888e441500f8fad3877d8e4855288b3c9"
+    },
+    {
+      "name": "029_20230725-海通证券-7月中央政治局会议解读及对股债的影响：政策有为，未来可期.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/categorized/machine_learning/20230725-海通证券-7月中央政治局会议解读及对股债的影响：政策有为，未来可期.pdf",
+      "sha256": "4898633ecc78bccd5d641f53f6806fd520d2e866e308a3e99cb1e77bd2a2ee9c"
+    },
+    {
+      "name": "030_039_分析师荐股报告是否具有超额收益.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/“海量”专题/量化多因子选股/039_分析师荐股报告是否具有超额收益.pdf",
+      "sha256": "0659efea01c66f6e3387887a2f1e077ba96c4000315f3497d89841d5dc3fdb70"
+    },
+    {
+      "name": "031_2016-05-16_数量化专题之七十一_基于微观市场结构的择时策略_国泰君安.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/金融工程/07_择时与事件驱动/02_大盘与技术择时/2016-05-16_数量化专题之七十一_基于微观市场结构的择时策略_国泰君安.pdf",
+      "sha256": "9717188da0535b31be10c2fd48c3516267d749939f02e839939985c5af63d711"
+    },
+    {
+      "name": "032_20250307-细颗粒度量价系列之一：量价背离+交易稳定性.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/categorized/factor_investing/20250307-细颗粒度量价系列之一：量价背离+交易稳定性.pdf",
+      "sha256": "8a54cd8f33d7629ff94b8fad0fe14eb09ae11dfa190fd3617a5ce7fbc004e9d4"
+    },
+    {
+      "name": "033_Components_of_multifractality_in_high-frequency_st.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/Components_of_multifractality_in_high-frequency_st.pdf",
+      "sha256": "8c121f9f7b3d708ac864cb77320461fc722680749d0c056eefe26b8b04b8dca4"
+    },
+    {
+      "name": "034_20240625-开源证券-开源量化评论109-深度学习赋能技术分析.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/金工研报/开源证券/20240625-开源证券-开源量化评论109-深度学习赋能技术分析.pdf",
+      "sha256": "90b61a6456112427a3e78d7bdba7a1ad47f0512d8c35b915e37a010d6b87be81"
+    },
+    {
+      "name": "035_华泰期货-CTA量化策略因子系列（五）：偏度与峰度因子--171225.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/CTA/华泰期货CTA量化策略因子系列/华泰期货-CTA量化策略因子系列（五）：偏度与峰度因子--171225.pdf",
+      "sha256": "f415e3e9609212a98982847c85533a3e90faa63c96c5050a81320800ac7d40e0"
+    },
+    {
+      "name": "036_LikelyGainsfromFuturesTradingReasonedbySimilarity_20180601_w.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/国外/LikelyGainsfromFuturesTradingReasonedbySimilarity_20180601_withtable.pdf",
+      "sha256": "1a2667c8b875b7e9effc83113faa9ab5b9fbee2b7cd7ec45edc4467ca58770f0"
+    },
+    {
+      "name": "037_银河证券_20160706_金融工程-衍生品投机：β趋势控制策略(四)_提取震荡行情的回报.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/CTA/银河证券β趋势控制策略系列/银河证券_20160706_金融工程-衍生品投机：β趋势控制策略(四)_提取震荡行情的回报.pdf",
+      "sha256": "6aeb0f65c15572d345ce49f8231efa31182d94670c9aa539c0b9d0137021c73b"
+    },
+    {
+      "name": "038_2023-06-20_国信证券_金融工程_cta系列专题之五：基于连续信号的商品期货交易策略.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/categorized/cta_trend/2023-06-20_国信证券_金融工程_cta系列专题之五：基于连续信号的商品期货交易策略.pdf",
+      "sha256": "93c7142db0f58741a26e87f35e36568e8a0d7e05755c918b237947df04d32713"
+    },
+    {
+      "name": "039_华泰证券-金工深度研究：GPT因子工厂，多智能体与因子挖掘-240220.pdf",
+      "source": "KnowledgeBase/Quant/WH/Articles/金工研报/华泰证券/华泰证券-金工深度研究：GPT因子工厂，多智能体与因子挖掘-240220.pdf",
+      "sha256": "963470872eb2fc4259e9271b47eccf8d85e9aa35393f330a50b1ef7439d906b1"
+    }
+  ]
+}

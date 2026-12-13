@@ -6,6 +6,10 @@
 **Hardware:** same Linux machine for both. MinerU's ONNX runtime reported a WebGPU provider plus CPU; FinReportParser ran CPU-only. No quality metric depends on which accelerator MinerU selected.  
 **Ground truth:** `tests/fixtures/broker/*.json` and `data/annual/ground_truth.json`, both pre-existing and unchanged by this benchmark. The broker fixtures are **synthetic** and are also the repo's regression fixtures, so that corpus is an **in-sample** engineering test, not a held-out one.
 
+## Expanded 40-PDF real corpus
+
+A separate broader sample of 40 unique PDFs from `~/Documents/finance/KnowledgeBase/Quant/WH/Articles` (pages 1–6) is documented in [mineru_expanded_40.md](mineru_expanded_40.md). Result: FinReportParser lite text recall **0.9909** in **18.5 s**, MinerU flash **0.9854** in **83.2 s**, MinerU standard **0.9620** in **341.4 s**. This corpus measures text/speed only, not tables or formulas.
+
 ## Fairness rules
 
 1. Both parsers receive exactly the same PDF files and page ranges. The real subset is sampled once (`random.seed(42)`) and both engines read that same sample.
