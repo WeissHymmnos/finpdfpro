@@ -118,6 +118,7 @@ Heavy models (PP-StructureV3, VLM, MinerU) are never loaded simultaneously. A me
 All options are available via CLI flags or a YAML config file:
 
 ```bash
+uv sync --extra rapidocr   # balanced 的小型 OCR 模型
 uv run finreportparser parse report.pdf \
   --table-backend paddle \
   --vlm-backend edge \
@@ -129,6 +130,7 @@ Key backends:
 
 | Flag | Options | Notes |
 | :--- | :--- | :--- |
+| `--ocr-backend` | `paddle`, `rapidocr`, `pix2text`, `mistral` | `rapidocr` = small CPU ONNX OCR used by `balanced` |
 | `--table-backend` | `paddle`, `mineru` | PP-StructureV3 is the default |
 | `--vlm-backend` | `none`, `edge`, `paddle_vl`, `smolvlm`, `llamacpp_http` | `edge` = SmolVLM classify + OCR fusion |
 | `--formula-backend` | `none`, `l0`, `l1`, `pix2text`, `auto` | `l0` = text-layer geometry only; `l1`/`pix2text`/`auto` use the Pix2Text model for hard display formulas |
@@ -171,7 +173,7 @@ FinReportParser 逐页评估页面复杂度，为每页选择最合适的提取�
 | 预设 | 说明 | 内存 | 每页耗时 |
 | :--- | :--- | :--- | :--- |
 | `lite` | 纯文本层提取，不加载 OCR/VLM/结构模型；公式为 `l0` 几何重建 | ~140 MB | ~50 ms |
-| `balanced` | 优先文本表格，复杂公式用 `l1` 模型校正；VLM 关闭 | ~2 GB | ~3 s |
+| `balanced` | 优先文本表格 + RapidOCR 小模型（约 15 MB ONNX）按需 OCR；复杂公式用 `l1` 模型校正；VLM 关闭 | ~0.4 GB（无结构模型时） | ~1.5 s/扫描页 |
 | `quality` | 文本表格 + 结构回退 + `auto` 公式模型 + 端侧 VLM 图表分析 | ~4 GB | ~8 s |
 | `cloud` | 整份 PDF 交给 Mistral 云端 OCR（`mistral-ocr-latest`），本机不跑 OCR 模型 | 网络 | 看接口 |
 
@@ -264,6 +266,7 @@ Rust 二进制文件（`finreportparser-rs`）是 lite 预设的独立 CLI 实�
 所有选项均可通过 CLI 参数或 YAML 配置文件指定：
 
 ```bash
+uv sync --extra rapidocr   # balanced 的小型 OCR 模型
 uv run finreportparser parse report.pdf \
   --table-backend paddle \
   --vlm-backend edge \

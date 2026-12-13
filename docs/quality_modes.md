@@ -18,10 +18,10 @@ Fast mode is designed for speed and minimal resource usage. Best for digital PDF
 Default mode. Good balance of speed and quality for most financial reports.
 
 *   **Text Extraction**: PyMuPDF with automatic garbled-text detection.
-*   **OCR**: PaddleOCR on scanned or garbled pages (if Paddle is installed).
+*   **OCR**: RapidOCR (small PP-OCR ONNX model, ~15 MB) on scanned/garbled pages, thin chart/mixed pages, or pages flagged by the router. Install with `uv sync --extra rapidocr`.
 *   **Table Extraction**: PP-StructureV3 → GFM markdown when Paddle is available; otherwise text heuristics.
 *   **VLM Processing**: Off by default (`--vlm-backend none`).
-*   **Memory Footprint**: Moderate (peaks ~8–10GB during table structure).
+*   **Memory Footprint**: Low for the OCR path (~0.3–0.5 GB); table structure can temporarily raise it.
 *   **Concurrency**: 2 workers for text-only pages; 1 worker for table structure.
 
 Set `FLAGS_enable_pir_api=0` when using PaddlePaddle 3.2.0 with legacy structure model files.

@@ -29,6 +29,7 @@ PROFILES: dict[str, dict[str, Any]] = {
     # OCR only when garbled/scanned; VLM OCR-first for chart pages only.
     "balanced": {
         "mode": "balanced",
+        "ocr_backend": "rapidocr",
         "table_backend": "paddle",
         "vlm_backend": "none",  # charts get OCR-describe via paddle_vl if installed
         "formula_backend": "l1",

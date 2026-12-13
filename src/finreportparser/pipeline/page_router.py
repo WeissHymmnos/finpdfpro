@@ -125,10 +125,18 @@ def route_page(
             run_structure = True
         if page_class == PageClass.CHART_CANDIDATE:
             run_vlm = True
+            # Small RapidOCR is cheap enough to read chart axis labels when
+            # the text layer is thin; never OCR text-rich digital pages.
+            text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
+            if images and text_len < 120:
+                run_ocr = True
         # MIXED: structure for digit-heavy tables; VLM only when images present
         if page_class == PageClass.MIXED:
             if images and len(images) >= 1:
                 run_vlm = True
+                text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
+                if text_len < 120:
+                    run_ocr = True
             # Heuristic: also run structure on mixed pages with many digits
             text_blocks = [b for b in page.blocks if b.type == BlockType.TEXT and b.text]
             full = "\n".join(b.text or "" for b in text_blocks)

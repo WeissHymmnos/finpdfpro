@@ -33,6 +33,9 @@ mineru = [
 openvino = [
     "openvino>=2023.0.0",
 ]
+rapidocr = [
+    "rapidocr-onnxruntime>=1.3",
+]
 paddle = [
     "paddleocr>=2.7",
     "paddlex[ocr]>=3.0",

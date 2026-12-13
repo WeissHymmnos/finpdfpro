@@ -168,6 +168,10 @@ def parse_pdf(
                 from finreportparser.ocr.unlimited_ocr import UnlimitedOcrEngine
 
                 shared_ocr_engine = UnlimitedOcrEngine()
+            elif getattr(config, "ocr_backend", "paddle") == "rapidocr":
+                from finreportparser.ocr.rapid_ocr import RapidOcrEngine
+
+                shared_ocr_engine = RapidOcrEngine()
             elif getattr(config, "ocr_backend", "paddle") == "pix2text":
                 from finreportparser.ocr.pix2text_ocr import Pix2TextOcrEngine
 
