@@ -1271,10 +1271,13 @@ def _formula_join(left: PageBlock, right: PageBlock) -> str | None:
     gap = right.bbox.y0 - left.bbox.y1
     if -4.0 <= gap <= 6.0:
         return "\n"
-    # Same line: the right block starts where the left one ends.
+    # Same line: the right block starts where the left one ends. Tall blocks
+    # (fractions) can have offset centres, so vertical overlap also counts.
     centre_left = (left.bbox.y0 + left.bbox.y1) / 2
     centre_right = (right.bbox.y0 + right.bbox.y1) / 2
-    if abs(centre_left - centre_right) <= 12:
+    overlap = min(left.bbox.y1, right.bbox.y1) - max(left.bbox.y0, right.bbox.y0)
+    min_height = max(1.0, min(left.bbox.y1 - left.bbox.y0, right.bbox.y1 - right.bbox.y0))
+    if abs(centre_left - centre_right) <= 12 or overlap / min_height >= 0.3:
         return " "
     return None
 
@@ -1330,6 +1333,14 @@ def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
                 merged.append(current_formula)
                 current_formula = block
         else:
+            eq_match = re.fullmatch(r"[（(]\s*(\d+(?:\.\d+)*)\s*[)）]", (block.text or "").strip())
+            if current_formula is not None and eq_match:
+                meta = (current_formula.metadata or {}).get("formula_meta", {}) or {}
+                meta["eq_number"] = eq_match.group(1)
+                if current_formula.metadata is None:
+                    current_formula.metadata = {}
+                current_formula.metadata["formula_meta"] = meta
+                continue
             if current_formula is not None:
                 merged.append(current_formula)
                 current_formula = None

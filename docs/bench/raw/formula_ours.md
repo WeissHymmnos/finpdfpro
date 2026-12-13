@@ -47,8 +47,6 @@ $$
 SE( \hat{\gamma} _{k}) = \frac{Std( \hat{\gamma} _{kt})}{\sqrt{T}}
 $$
 
-(1.23)
-
 ♣
 
 1.3.4百分位标准化与Z-score 标准化
@@ -60,13 +58,7 @@ $$
 百分位标准化将因子值映射到[0, 1] 区间：
 
 $$
-\tilde{X}_{it}= \Phi ^{-1}
-$$
-
-(1.24)
-
-$$
-\frac{Rank(X_{it}) -0.5}{N_{t}}
+\tilde{X}_{it}= \Phi ^{-1} \frac{Rank(X_{it}) -0.5}{N_{t}}
 $$
 
 其中Φ−1为标准正态分布的逆CDF。这一步也称为” 正态得分变换”（normal score transform），可以将任何分布转化为标准正态分布。
