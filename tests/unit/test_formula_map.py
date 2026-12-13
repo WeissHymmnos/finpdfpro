@@ -41,6 +41,13 @@ def test_to_latex_normalizes_math_alphanumerics_and_symbols():
     assert "\\lambda" in latex and "\\cdot" in latex
 
 
+def test_to_latex_infers_vector_subscripts():
+    latex = to_latex_approx("R𝑡= 𝝁+ Bf𝑡+ 𝜺𝑡")
+    assert "R_{t}" in latex and "B f_{t}" in latex and "\\varepsilon_{t}" in latex
+    # Latin words must not be split into subscripts.
+    assert to_latex_approx("Rank(X)") == "Rank(X)"
+
+
 def test_map_line_returns_pair():
     u, l = map_line("ESi = 1")
     assert isinstance(u, str)

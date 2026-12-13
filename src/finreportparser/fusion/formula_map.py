@@ -130,8 +130,12 @@ def to_latex_approx(s: str) -> str:
     latex_str = "".join(res)
     # E[Ri] / E[RM] -> E[R_{i}] / E[R_{M}]
     latex_str = re.sub(r"E\[([A-Za-z])([A-Za-z])\]", r"E[\1_{\2}]", latex_str)
-    # Rf / Ri, / RM) -> R_{f} / R_{i}, / R_{M}) (not Rank/Ratio).
-    latex_str = re.sub(r"R([A-Za-z])(?=[\s,)\]\-=+*/])", r"R_{\1}", latex_str)
+    # Rf / Ri, / RM) / Rit / Rt -> R_{f} / R_{i}, / R_{M}) / R_{it}.
+    latex_str = re.sub(r"R([a-z]{1,2})(?=[\s,)\]\-=+*/])", r"R_{\1}", latex_str)
+    # \varepsilon t -> \varepsilon_{t} (Greek symbol followed by its index).
+    latex_str = re.sub(r"(\\[A-Za-z]+)\s+([a-z])(?=[\s,)\]\-=+*/]|$)", r"\1_{\2}", latex_str)
+    # Bft -> B f_{t} (factor-loading matrix times the t-th factor).
+    latex_str = re.sub(r"([A-Z])f([a-z])(?=[\s,)\]\-=+*/])", r"\1 f_{\2}", latex_str)
 
     latex_str = re.sub(r"\bESi\b", "ES_i", latex_str)
     latex_str = re.sub(r"\bXi\b", "X_i", latex_str)

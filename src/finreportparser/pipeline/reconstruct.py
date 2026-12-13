@@ -529,7 +529,9 @@ def is_likely_formula(text: str) -> bool:
     """
     if not text:
         return False
-    t = text.strip()
+    from finreportparser.fusion.math_unicode import normalize_math_alphanumerics
+
+    t = normalize_math_alphanumerics(text).strip()
     if len(t) > 160 or len(t) < 4:
         return False
     # Skip pure percentage / axis-tick lines
@@ -1043,6 +1045,7 @@ def promote_formulas(
         if not has_cjk and is_likely_formula(block.text):
             # Promote whole block to formula if not caught by layout
             block.type = BlockType.FORMULA
+            block.text = to_latex_approx(block.text)
             # Re-process it in the next loop or just handle it here
             if recognizer and crop_callback and block.bbox and ocr_budget_box[0] > 0:
                 try:

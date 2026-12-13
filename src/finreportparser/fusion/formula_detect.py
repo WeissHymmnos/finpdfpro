@@ -1,6 +1,8 @@
 import re
 from dataclasses import dataclass
 
+from finreportparser.fusion.math_unicode import normalize_math_alphanumerics
+
 
 @dataclass
 class FormulaSpan:
@@ -27,6 +29,7 @@ def l0_regex_formulas(text: str) -> list[FormulaSpan]:
 
 
 def is_formula_line(line: str) -> bool:
+    line = normalize_math_alphanumerics(line)
     if not line.strip():
         return False
 
@@ -65,6 +68,12 @@ def is_formula_line(line: str) -> bool:
     latin_count = len(re.findall(r"[a-zA-Zα-ωΑ-Ω]", clean_line))
     if len(clean_line) < 100 and (operators_count > 0 or pua_count > 0) and latin_count > 0:
         score += min(5, operators_count + pua_count)
+
+    # 4.5. A pure Latin/Greek equation such as ``Rt= μ+ Bft+ εt`` has few
+    # operators but is unambiguously math. CJK lines are handled elsewhere.
+    greek_count = len(re.findall(r"[α-ωΑ-Ω\u0370-\u03ff]", clean_line))
+    if cjk_count == 0 and greek_count > 0 and re.search(r"[=+\-]", clean_line):
+        score += 4
 
     # 5. Reject long pure Chinese prose paragraphs without operators/PUA
     if len(line) > 30 and cjk_count > len(line) * 0.5 and operators_count == 0 and pua_count == 0:
