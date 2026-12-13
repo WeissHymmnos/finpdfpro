@@ -316,7 +316,7 @@ def block_latex(lines: list[dict], bars: list[tuple[float, float, float]] | None
 
     plain_all = "".join(s.get("text", "") for line in lines for s in line.get("spans") or [])
     prose_words = re.findall(r"[A-Za-z]{3,}", plain_all)
-    if len(lines) >= 3 and len(prose_words) >= 10:
+    if len(prose_words) >= 8:
         # A multi-line English abstract/footnote is text, even when it happens
         # to use a Times-like font that looks math-ish to _line_latex.
         return "", None

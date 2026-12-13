@@ -132,3 +132,15 @@ def test_multiline_english_abstract_is_text_not_formula() -> None:
         {"spans": [_span("which is able to reproduce the memory persistence observed in data", 10.0, 124.0, 40.0)]},
     ]
     assert block_latex(lines) == ("", None)
+
+
+def test_two_line_english_prose_is_not_formula() -> None:
+    lines = [
+        {"spans": [_span("The radial basis function network is similar in architecture", 10.0, 100.0, 40.0)]},
+        {
+            "spans": [
+                _span("to the multilayer network except that the nodes have a localized activation", 10.0, 112.0, 40.0)
+            ]
+        },
+    ]
+    assert block_latex(lines) == ("", None)

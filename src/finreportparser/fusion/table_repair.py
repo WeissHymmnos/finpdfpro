@@ -659,7 +659,7 @@ def _split_bond_names(cell: str) -> list[str] | None:
 
 def _expand_cell_tokens(cell: str) -> list[str] | None:
     """Best multi-token expansion for a single cell (codes, names, numbers)."""
-    if re.fullmatch(r"\d{4}-\d{1,2}", (cell or "").strip()):
+    if re.fullmatch(r"\d{4}-\d{1,2}(?:-\d{1,2})?", (cell or "").strip()):
         return None
     return (
         _split_bond_codes(cell) or _split_bond_names(cell) or _split_all_numbers(cell) or _split_name_then_numbers(cell)
@@ -792,6 +792,7 @@ def _drop_empty_columns(
 
 
 _YEAR_CELL_RE = re.compile(r"^\d{4}$")
+_YEAR_MONTH_CELL_RE = re.compile(r"^\d{4}-\d{1,2}$")
 _MONTH_CELL_RE = re.compile(r"^-\d{1,2}$")
 
 
@@ -808,7 +809,8 @@ def _join_split_date_cells(rows: list[list[str]]) -> tuple[list[list[str]], bool
         pairs = sum(
             1
             for i in range(len(cells) - 1)
-            if _YEAR_CELL_RE.fullmatch(cells[i]) and _MONTH_CELL_RE.fullmatch(cells[i + 1])
+            if (_YEAR_CELL_RE.fullmatch(cells[i]) or _YEAR_MONTH_CELL_RE.fullmatch(cells[i]))
+            and _MONTH_CELL_RE.fullmatch(cells[i + 1])
         )
         merged: list[str] = []
         i = 0
@@ -820,7 +822,11 @@ def _join_split_date_cells(rows: list[list[str]]) -> tuple[list[list[str]], bool
                 # Join when the row is clearly a date series, or the month has a
                 # leading zero; otherwise leave financial negatives untouched.
                 date_like = pairs >= 2 or bool(re.fullmatch(r"-0[1-9]", nxt))
-                if date_like and _YEAR_CELL_RE.fullmatch(cell) and _MONTH_CELL_RE.fullmatch(nxt):
+                if (
+                    date_like
+                    and (_YEAR_CELL_RE.fullmatch(cell) or _YEAR_MONTH_CELL_RE.fullmatch(cell))
+                    and _MONTH_CELL_RE.fullmatch(nxt)
+                ):
                     merged.append(cell + nxt)
                     changed = True
                     i += 2

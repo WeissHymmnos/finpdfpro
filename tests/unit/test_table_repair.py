@@ -458,3 +458,13 @@ def test_two_level_header_parent_repeated() -> None:
     header = out.splitlines()[0]
     assert "2022年12月31日 调整前" in header
     assert "2022年12月31日 调整后" in header
+
+
+def test_join_split_iso_year_month_day_cells() -> None:
+    from finreportparser.fusion.table_repair import repair_table_gfm
+
+    gfm = "| 日期 | 沪深300 | 中证500 |\n| --- | --- | --- |\n| 2026-03 | -02 | -0.37 |\n| 2026-03 | -03 | -0.10 |"
+    out = repair_table_gfm(gfm).gfm
+    assert "2026-03-02" in out
+    assert "2026-03-03" in out
+    assert "| 2026-03 | -02" not in out

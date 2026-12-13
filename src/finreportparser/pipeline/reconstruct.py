@@ -69,6 +69,13 @@ def _content_overlap_ratio(text: str, table_text: str) -> float:
     return matched / len(text_chars)
 
 
+def _has_unique_alnum(text: str, table_text: str) -> bool:
+    """A table missed a header token (IF1212-IF1209) that only this text has."""
+    src = _norm_chars(table_text)
+    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9._%\-]{1,}", text or "")
+    return any(_norm_chars(tok) not in src for tok in tokens)
+
+
 def reconcile_text_with_tables(
     text_blocks: list[PageBlock],
     table_blocks: list[PageBlock],
@@ -103,7 +110,9 @@ def reconcile_text_with_tables(
             if ratio > max_overlap:
                 max_overlap = ratio
                 best_table = tt
-        if max_overlap > overlap_threshold and not _has_unique_numeric(block.text, best_table):
+        if max_overlap > overlap_threshold and not (
+            _has_unique_numeric(block.text, best_table) or _has_unique_alnum(block.text, best_table)
+        ):
             continue
         result.append(block)
     return result
@@ -196,6 +205,13 @@ def stitch_adjacent_table_fragments(tables: list[PageBlock]) -> list[PageBlock]:
             continue
         width = max(len(r) for r in base_rows)
         next_width = max(len(r) for r in next_rows)
+        base_nums = len(re.findall(r"\d", "".join("".join(r) for r in base_rows)))
+        next_nums = len(re.findall(r"\d", "".join("".join(r) for r in next_rows)))
+        if base_nums == 0 and next_nums > 0:
+            # Header-only fragment: keep it as its own table rather than
+            # merging it into the numeric body with a width-mismatched header.
+            merged.append(block)
+            continue
         if abs(width - next_width) > 1:
             merged.append(block)
             continue
@@ -276,7 +292,7 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
         cols = max(len(row) for row in grid)
         return (filled, total, len(grid), cols)
 
-    def _quality(block: PageBlock) -> tuple[int, float, int, int, float]:
+    def _quality(block: PageBlock) -> tuple[int, int, int, float, int, int, float]:
         """Rank overlapping candidates: no data loss first, then tidiness.
 
         Two extractors often describe the same region. Keep the candidate that
@@ -292,7 +308,13 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
             line for line in (block.text or "").splitlines() if not re.match(r"^\|\s*注\s*\d*\s*[：:]", line)
         )
         numbers = len(re.findall(r"[+-]?\d[\d,]*\.?\d*%?", data_text))
-        return (numbers, round(filled * density, 2), filled, rows, _area(block))
+        # Header/caption tokens (IF1212-IF1209, 调整前) are content too: when
+        # two extractions have the same numeric values, keep the one that
+        # also preserves the header instead of the denser headerless body.
+        tokens = len(set(re.findall(r"[A-Za-z0-9]{2,}", data_text)))
+        first_row = next((line for line in (block.text or "").splitlines() if line.strip().startswith("|")), "")
+        header_tokens = len(set(re.findall(r"[A-Za-z0-9]{2,}", first_row)))
+        return (numbers, header_tokens, tokens, round(filled * density, 2), filled, rows, _area(block))
 
     def _contained(inner: PageBlock, outer: PageBlock) -> bool:
         ib, ob = inner.bbox, outer.bbox
@@ -322,11 +344,18 @@ def dedupe_contained_tables(tables: list[PageBlock]) -> list[PageBlock]:
             return True
         return _content_overlap_ratio(inner.text or "", outer.text or "") >= 0.75
 
+    def _numbers(block: PageBlock) -> set[str]:
+        return set(re.findall(r"[+-]?\d[\d,]*(?:\.\d+)?%?", block.text or ""))
+
+    def _numeric_subset(inner: PageBlock, outer: PageBlock) -> bool:
+        a, b = _numbers(inner), _numbers(outer)
+        return bool(a) and a <= b
+
     def _duplicate(a: PageBlock, b: PageBlock) -> bool:
         if a.bbox is not None and b.bbox is not None:
             if _iou(a, b) >= 0.5:
                 return True
-            return _contained(a, b) and _text_subset(a, b)
+            return _contained(a, b) and (_text_subset(a, b) or _numeric_subset(a, b))
         return _text_subset(a, b)
 
     # Keep the richest extraction first; it wins its overlap group.
@@ -595,7 +624,7 @@ def salvage_rejected_table_text(gfm: str, existing_text: str, *, max_rows: int =
             continue
         unique: list[str] = []
         for cell in cells:
-            if not cell or not re.search(r"[A-Za-z0-9]", cell):
+            if not cell or not re.search(r"[A-Za-z0-9\u4e00-\u9fff]", cell):
                 continue
             low = cell.lower()
             if any(junk in low for junk in _SALVAGE_JUNK):

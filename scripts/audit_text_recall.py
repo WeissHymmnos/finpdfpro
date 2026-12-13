@@ -38,8 +38,14 @@ def _norm(text: str) -> str:
 
 
 def text_tokens(text: str) -> set[str]:
-    """Return content tokens used by the recall audit."""
-    return {token for token in _TOKEN_RE.findall(text or "") if len(token) >= 2}
+    """Return content tokens used by the recall audit.
+
+    Join words broken by a hard hyphen + newline first. A parser that correctly
+    reflows ``Boller-\nslev`` to ``Bollerslev`` must not be penalized against
+    the raw text layer's two fragments.
+    """
+    text = re.sub(r"([A-Za-z])-\s*\n\s*([A-Za-z])", r"\1\2", text or "")
+    return {token for token in _TOKEN_RE.findall(text) if len(token) >= 2}
 
 
 def audit_pdf(
