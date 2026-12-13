@@ -1130,6 +1130,11 @@ def promote_formulas(
             continue
 
         has_cjk = bool(re.search(r"[\u4e00-\u9fff]", block.text))
+        if re.match(r"^\s*\[\d+\]\s+", block.text) and len(re.findall(r"[A-Za-z]{3,}", block.text)) >= 3:
+            # Bibliography entries start with [27]; never promote them to a
+            # display equation just because of the bracketed number.
+            new_blocks.append(block)
+            continue
         if _looks_like_numeric_table_text(block.text):
             new_blocks.append(block)
             continue

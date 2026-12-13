@@ -522,3 +522,16 @@ def test_cjk_header_survives_wide_formula_bbox() -> None:
     )
     out = reconcile_text_with_bboxes([header], [formula])
     assert any("基础算法" in b.text for b in out)
+
+
+def test_bibliography_entry_is_not_a_formula() -> None:
+    from finreportparser.pipeline.reconstruct import promote_formulas
+
+    block = PageBlock(
+        type=BlockType.TEXT,
+        bbox=BBox(x0=0, y0=0, x1=400, y1=20),
+        text="[28] J.W. Kantelhardt, S.A. Zschiegner, E. Koscielny-Bunde, A. Bunde",
+    )
+    out = promote_formulas([block])
+    assert out[0].type == BlockType.TEXT
+    assert out[0].text == block.text
