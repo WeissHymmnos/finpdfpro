@@ -144,3 +144,18 @@ def test_two_line_english_prose_is_not_formula() -> None:
         },
     ]
     assert block_latex(lines) == ("", None)
+
+
+def test_collapse_sparse_formula_grid() -> None:
+    from finreportparser.extract.text_tables import _collapse_sparse_formula_grid
+
+    grid = [
+        ["因子类别", "因子基础算法", "", ""],
+        ["", "∑ x", "", ""],
+        ["商品成交", "∑ y", "", ""],
+    ]
+    out = _collapse_sparse_formula_grid(grid)
+    assert out is not None
+    assert len(out[0]) == 2
+    assert out[0][0] == "因子类别"
+    assert out[0][1] == "因子基础算法"

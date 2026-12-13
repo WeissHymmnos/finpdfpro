@@ -90,6 +90,9 @@ class TableExtract(BaseModel):
     bbox: BBox | None = None
     type: str = "text"
     html: str | None = None
+    # A sparse, formula-heavy table may score poorly but still carries real
+    # structured content; the acceptance path may keep it explicitly.
+    formula_table: bool = False
 
 
 class PageBlock(BaseModel):

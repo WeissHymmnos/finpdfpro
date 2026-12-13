@@ -367,7 +367,8 @@ def parse_pdf(
                             bbox = extract.bbox
                         repair = repair_table_gfm(str(gfm_raw))
                         gfm = repair.gfm
-                        if is_acceptable_table(gfm):
+                        force_formula = bool(getattr(extract, "formula_table", False))
+                        if force_formula or is_acceptable_table(gfm):
                             accepted.append(
                                 PageBlock(
                                     type=BlockType.TABLE,
@@ -377,6 +378,7 @@ def parse_pdf(
                                         "table_source": source,
                                         "table_repaired": repair.repaired,
                                         "table_score": score_table(gfm),
+                                        "formula_table": force_formula,
                                     },
                                 )
                             )
@@ -734,6 +736,11 @@ def parse_pdf(
         seen_table_sigs: set[str] = set()
         for block in page.blocks:
             if block.type == BlockType.TABLE and block.text:
+                if (block.metadata or {}).get("formula_table"):
+                    # Accepted sparse formula table: keep its structure even
+                    # though its numeric score is low.
+                    kept.append(block)
+                    continue
                 repaired = repair_table_gfm(block.text)
                 block.text = repaired.gfm
                 meta = dict(block.metadata or {})

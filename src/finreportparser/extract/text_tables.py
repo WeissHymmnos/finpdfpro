@@ -561,6 +561,26 @@ def extract_tables_from_page(
     return extracts
 
 
+def _collapse_sparse_formula_grid(grid: list[list[str]]) -> list[list[str]] | None:
+    """Collapse mostly-empty columns of a formula-heavy table.
+
+    PyMuPDF's cell finder often splits one visual formula cell into several
+    narrow columns; keeping only columns with >=2 non-empty cells recovers the
+    human layout (category | algorithm) without inventing content.
+    """
+    if not grid:
+        return None
+    width = max(len(r) for r in grid)
+    rows = [list(r) + [""] * (width - len(r)) for r in grid]
+    counts = [sum(1 for r in rows if r[c].strip()) for c in range(width)]
+    keep = [c for c, n in enumerate(counts) if n >= 2]
+    if len(keep) < 2:
+        return None
+    out = [[r[c] for c in keep] for r in rows]
+    out = [r for r in out if any(c.strip() for c in r)]
+    return out if len(out) >= 2 else None
+
+
 def _extract_pymupdf_find_tables(page: fitz.Page) -> list[TableExtract]:
     """Use PyMuPDF's table finder when word-gap clustering misses wired tables."""
     extracts: list[TableExtract] = []
@@ -594,6 +614,12 @@ def _extract_pymupdf_find_tables(page: fitz.Page) -> list[TableExtract]:
                 grid.append(cells)
         if len(grid) < 2:
             continue
+        blob = "".join(" ".join(r) for r in grid)
+        formula_table = any(sig in blob for sig in ("∑", "\\sum", "sign(", "\\frac"))
+        if formula_table and max(len(r) for r in grid) >= 4:
+            collapsed = _collapse_sparse_formula_grid(grid)
+            if collapsed:
+                grid = collapsed
         if not _is_tableish(grid):
             # still accept dense numeric grids with 2+ cols
             cols = max(len(r) for r in grid)
@@ -613,5 +639,5 @@ def _extract_pymupdf_find_tables(page: fitz.Page) -> list[TableExtract]:
                 bbox = BBox(x0=float(b[0]), y0=float(b[1]), x1=float(b[2]), y1=float(b[3]))
         except Exception:
             bbox = None
-        extracts.append(TableExtract(gfm=gfm, bbox=bbox, html=None))
+        extracts.append(TableExtract(gfm=gfm, bbox=bbox, html=None, formula_table=formula_table))
     return extracts

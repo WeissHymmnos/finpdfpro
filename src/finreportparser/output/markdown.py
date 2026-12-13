@@ -89,7 +89,8 @@ def render_markdown(
                 from finreportparser.fusion.table_repair import repair_table_gfm
 
                 repaired = repair_table_gfm(block.text)
-                if not is_acceptable_table(repaired.gfm):
+                force_formula = bool((block.metadata or {}).get("formula_table"))
+                if not force_formula and not is_acceptable_table(repaired.gfm):
                     continue
                 # Sanitize first (HF strip, OCR phrase fixes including comma→period),
                 # then dualize LAST. Ordering matters: apply_ocr_phrase_fixes would
