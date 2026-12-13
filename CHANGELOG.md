@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `--table-backend rapidtable` — optional 7 MB RapidTable/SLANet ONNX table-structure backend (`uv sync --extra rapidtable`); default text-layer path is unchanged.
-- Balanced/lite/quality now skip OCR on `needs_ocr` pages that already contain 80+ characters of text, preventing small-model OCR from replacing clean text (40-file balanced 1–10: 0.9927/301 s → 0.9970/45 s, zero file losses vs MinerU flash).
+- Balanced now skips OCR on `needs_ocr` pages that already contain 80+ characters of text, preventing small-model OCR from replacing clean text (40-file balanced 1–10: 0.9927/301 s → 0.9970/45 s, zero file losses vs MinerU flash). lite/quality keep their existing OCR routing.
 - Scan OCR recovery: higher-resolution render for scanned/thin-text pages, autocontrast + unsharp preprocessing (`prepare_scan_bytes`), and one 300-DPI retry when the first OCR pass yields <40 chars.
 - `formula_ocr_limit` plumbed through `reconstruct_document_pages`; `max-quality` gets 16 image formula OCRs per document while balanced keeps the existing cap of 4.
 - Text-table fallback for thin `TABLE_CANDIDATE` pages (captioned image / wireless tables) on balanced/quality.

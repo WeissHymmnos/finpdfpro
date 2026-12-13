@@ -173,5 +173,4 @@ def test_route_text_rich_needs_ocr_skips_small_model_ocr() -> None:
         blocks=[PageBlock(type=BlockType.TEXT, text="财务报表正文" * 30)],
         needs_ocr=True,
     )
-    for mode in (QualityMode.FAST, QualityMode.BALANCED, QualityMode.MAX_QUALITY):
-        assert route_page(page, mode).run_ocr is False
+    assert route_page(page, QualityMode.BALANCED).run_ocr is False

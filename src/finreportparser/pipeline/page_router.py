@@ -115,11 +115,7 @@ def route_page(
 
     if mode == QualityMode.FAST:
         if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
-            # Text-rich needs_ocr pages are usually false positives from the
-            # garble heuristic; replacing their text with small-model OCR loses
-            # content. Real scans have little/no text and still run OCR.
-            text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
-            run_ocr = text_len < 80
+            run_ocr = True
     elif mode == QualityMode.BALANCED:
         if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
             # Text-rich needs_ocr pages are usually false positives from the
@@ -156,11 +152,7 @@ def route_page(
         # OCR only when scanned/garbled, or image-heavy pages with thin text
         # (avoid burning OCR on digital text-rich / table pages — quality loss).
         if page_class != PageClass.BLANK and (page.needs_ocr or page_class == PageClass.SCANNED):
-            # Text-rich needs_ocr pages are usually false positives from the
-            # garble heuristic; replacing their text with small-model OCR loses
-            # content. Real scans have little/no text and still run OCR.
-            text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
-            run_ocr = text_len < 80
+            run_ocr = True
         elif page_class in (PageClass.CHART_CANDIDATE, PageClass.MIXED):
             text_len = sum(len(b.text or "") for b in page.blocks if b.type == BlockType.TEXT)
             if text_len < 80:
