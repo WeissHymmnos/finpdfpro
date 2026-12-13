@@ -159,3 +159,8 @@ def test_collapse_sparse_formula_grid() -> None:
     assert len(out[0]) == 2
     assert out[0][0] == "因子类别"
     assert out[0][1] == "因子基础算法"
+
+
+def test_english_caption_is_not_formula() -> None:
+    lines = [{"spans": [_span("Figure 1: Snippet of the chart from DAX Future.", 10.9, 100.0, 40.0, "CMR10")]}]
+    assert block_latex(lines) == ("", None)

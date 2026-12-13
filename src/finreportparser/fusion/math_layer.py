@@ -320,6 +320,10 @@ def block_latex(lines: list[dict], bars: list[tuple[float, float, float]] | None
         # A multi-line English abstract/footnote is text, even when it happens
         # to use a Times-like font that looks math-ish to _line_latex.
         return "", None
+    if len(prose_words) >= 3 and not re.search(r"[=+−*/<>^_]|\\[A-Za-z]+|∑|∫", plain_all):
+        # A one-line English caption/heading (Figure 1: Snippet of ...) is
+        # plain text, not a math line merely because it uses CMR.
+        return "", None
 
     collected: list[tuple[str, tuple[float, float, float, float]]] = []
     for line in lines:
