@@ -165,3 +165,13 @@ def test_route_thin_chart_candidate_runs_small_ocr_balanced():
     decision = route_page(page, QualityMode.BALANCED, images)
     assert decision.page_class == PageClass.CHART_CANDIDATE
     assert decision.run_ocr is True
+
+
+def test_route_text_rich_needs_ocr_skips_small_model_ocr() -> None:
+    page = PageResult(
+        page_num=1,
+        blocks=[PageBlock(type=BlockType.TEXT, text="财务报表正文" * 30)],
+        needs_ocr=True,
+    )
+    for mode in (QualityMode.FAST, QualityMode.BALANCED, QualityMode.MAX_QUALITY):
+        assert route_page(page, mode).run_ocr is False

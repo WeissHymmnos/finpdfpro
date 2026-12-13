@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `--table-backend rapidtable` — optional 7 MB RapidTable/SLANet ONNX table-structure backend (`uv sync --extra rapidtable`); default text-layer path is unchanged.
+- Balanced/lite/quality now skip OCR on `needs_ocr` pages that already contain 80+ characters of text, preventing small-model OCR from replacing clean text (40-file balanced 1–10: 0.9927/301 s → 0.9970/45 s, zero file losses vs MinerU flash).
 - Scan OCR recovery: higher-resolution render for scanned/thin-text pages, autocontrast + unsharp preprocessing (`prepare_scan_bytes`), and one 300-DPI retry when the first OCR pass yields <40 chars.
 - `formula_ocr_limit` plumbed through `reconstruct_document_pages`; `max-quality` gets 16 image formula OCRs per document while balanced keeps the existing cap of 4.
 - Text-table fallback for thin `TABLE_CANDIDATE` pages (captioned image / wireless tables) on balanced/quality.
@@ -36,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Optional structure backends (Paddle/MinerU/RapidTable) degrade gracefully when missing; a real `ImportError` in the table pipeline is no longer misreported as an install problem. RapidTable backend selection is covered by a factory test.
 - Table output no longer duplicates every percentage with a locale variant (`73.22% 73,22%`); `dualize_decimal_cells` is now opt-in, since duplicated numbers are noise in Chinese reports.
 - Table body drops merged footnote rows (`注1：…`) and wrapped prose rows instead of swallowing them as data; the note text stays in the document flow.
 - Recognition rules are no longer keyed to fixture/broker identity: removed company/brand allowlists (`HAITONG`/`海通证券`/`华泰研究`/…), academic journal/author names, exact OCR-garbage markers, and broker email domains from header/footer, table-quality, sanitize, and chart-noise paths. `tests/unit/test_no_fixture_hardcodes.py` guards against reintroduction; remaining lists are general financial vocabulary/OCR-confusion lexicon, not per-document answers.

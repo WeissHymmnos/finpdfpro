@@ -229,3 +229,18 @@ def test_balanced_survives_missing_optional_structure_backend(tmp_path):
     doc = parse_pdf(pdf, cfg, resume=False)
     assert doc.pages
     assert any((b.text or "").strip() for p in doc.pages for b in p.blocks)
+
+
+def test_optional_structure_error_classification() -> None:
+    from finreportparser.pipeline.orchestrator import _is_optional_structure_error
+
+    assert _is_optional_structure_error(ModuleNotFoundError("x", name="rapid_table")) is True
+    assert _is_optional_structure_error(ImportError("PaddleOCR structure is unavailable")) is True
+    assert _is_optional_structure_error(ImportError("cannot import name prefer_challenger_table_set")) is False
+
+
+def test_structure_backend_factory_rapidtable() -> None:
+    from finreportparser.ocr.rapid_table import RapidTableExtractor
+    from finreportparser.pipeline.orchestrator import create_structure_extractor
+
+    assert isinstance(create_structure_extractor("rapidtable"), RapidTableExtractor)

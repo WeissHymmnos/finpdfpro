@@ -58,7 +58,9 @@ class RapidTableExtractor(BaseTableExtractor):
             out.extend("| " + " | ".join(r) + " |" for r in rows[1:])
             return "\n".join(out)
         except ImportError as e:
-            raise ImportError("RapidTable is not installed. Install with: uv sync --extra rapidtable") from e
+            if getattr(e, "name", "") == "rapid_table":
+                raise ImportError("RapidTable is not installed. Install with: uv sync --extra rapidtable") from e
+            raise
         except Exception as e:  # bad crop or model failure: keep caller's table
             logger.warning("RapidTable extraction failed: %s", e)
             return ""

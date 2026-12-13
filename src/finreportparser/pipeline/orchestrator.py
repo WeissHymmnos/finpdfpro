@@ -97,6 +97,38 @@ def _is_noise_chart(chart_meta) -> bool:
     return False
 
 
+def _is_optional_structure_error(exc: ImportError) -> bool:
+    """True only for a missing optional structure backend/dependency.
+
+    A normal ``from our.module import renamed_symbol`` ImportError must not be
+    downgraded to "backend not installed".
+    """
+    name = (getattr(exc, "name", "") or "").split(".")[0]
+    if name in {"paddleocr", "paddlex", "paddle", "mineru", "magic_pdf", "rapid_table"}:
+        return True
+    message = str(exc).lower()
+    return any(marker in message for marker in ("not installed", "unavailable", "requires additional dependencies"))
+
+
+def create_structure_extractor(table_backend: str, *, enable_hpi: bool = False):
+    """Construct the configured table-structure backend lazily."""
+    if table_backend == "rapidtable":
+        from finreportparser.ocr.rapid_table import RapidTableExtractor
+
+        return RapidTableExtractor()
+    if table_backend == "unlimited-ocr":
+        from finreportparser.ocr.unlimited_ocr import UnlimitedOcrTableExtractor
+
+        return UnlimitedOcrTableExtractor()
+    if table_backend == "mineru":
+        from finreportparser.ocr.mineru_backend import MinerUTableExtractor
+
+        return MinerUTableExtractor()
+    from finreportparser.ocr.structure import PaddleStructureExtractor
+
+    return PaddleStructureExtractor()
+
+
 def parse_pdf(
     pdf_path: Path | str,
     config: Config | None = None,
@@ -197,22 +229,10 @@ def parse_pdf(
     def _get_structure_extractor():
         nonlocal shared_structure_extractor
         if shared_structure_extractor is None:
-            if config.table_backend == "rapidtable":
-                from finreportparser.ocr.rapid_table import RapidTableExtractor
-
-                shared_structure_extractor = RapidTableExtractor()
-            elif config.table_backend == "unlimited-ocr":
-                from finreportparser.ocr.unlimited_ocr import UnlimitedOcrTableExtractor
-
-                shared_structure_extractor = UnlimitedOcrTableExtractor()
-            if getattr(config, "table_backend", "paddle") == "mineru":
-                from finreportparser.ocr.mineru_backend import MinerUTableExtractor
-
-                shared_structure_extractor = MinerUTableExtractor()
-            else:
-                from finreportparser.ocr.structure import PaddleStructureExtractor
-
-                shared_structure_extractor = PaddleStructureExtractor()
+            shared_structure_extractor = create_structure_extractor(
+                getattr(config, "table_backend", "paddle"),
+                enable_hpi=getattr(config, "enable_hpi", False),
+            )
         return shared_structure_extractor
 
     def _get_vlm():
@@ -568,8 +588,11 @@ def parse_pdf(
                                         page_num,
                                     )
                     except ImportError as e:
-                        # Optional structure backends (Paddle/MinerU) may not be
-                        # installed; a table page must not abort the document.
+                        # Only optional backend/dependency failures may degrade
+                        # gracefully. A broken import inside our own table path
+                        # must surface, not masquerade as an install problem.
+                        if not _is_optional_structure_error(e):
+                            raise
                         logger.warning("%s not available, skipping structure extraction: %s", config.table_backend, e)
                     except Exception as e:
                         logger.warning("Structure extraction failed on page %d: %s", page_num, e)
