@@ -157,3 +157,11 @@ def test_classify_chart_candidate_bare_tu_with_images():
     )
     images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=100, y1=100))]
     assert classify_page(page, images) == PageClass.MIXED
+
+
+def test_route_thin_chart_candidate_runs_small_ocr_balanced():
+    page = PageResult(page_num=1, blocks=[PageBlock(type=BlockType.TEXT, text="Figure 1: Revenue")])
+    images = [ImageRegion(bbox=BBox(x0=0, y0=0, x1=100, y1=100))]
+    decision = route_page(page, QualityMode.BALANCED, images)
+    assert decision.page_class == PageClass.CHART_CANDIDATE
+    assert decision.run_ocr is True

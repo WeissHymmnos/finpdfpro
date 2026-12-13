@@ -22,6 +22,7 @@ Default mode. Good balance of speed and quality for most financial reports.
 *   **Table Extraction**: PP-StructureV3 → GFM markdown when Paddle is available; otherwise text heuristics.
 *   **VLM Processing**: Off by default (`--vlm-backend none`).
 *   **Memory Footprint**: Low for the OCR path (~0.3–0.5 GB); table structure can temporarily raise it.
+*   **Measured cost**: 600519 年报第 1 页光栅化后，lite 无文本 / 0.14 s，balanced RapidOCR 1.24 s 取得 6 行封面文字；同页数字版 balanced 不跑 OCR，约 0.08 s。扫描版含表格页约 3.3 s，输出 1.8k 字符 OCR 文本。
 *   **Concurrency**: 2 workers for text-only pages; 1 worker for table structure.
 
 Set `FLAGS_enable_pir_api=0` when using PaddlePaddle 3.2.0 with legacy structure model files.

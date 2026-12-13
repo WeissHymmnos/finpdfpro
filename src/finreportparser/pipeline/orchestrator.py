@@ -169,9 +169,17 @@ def parse_pdf(
 
                 shared_ocr_engine = UnlimitedOcrEngine()
             elif getattr(config, "ocr_backend", "paddle") == "rapidocr":
-                from finreportparser.ocr.rapid_ocr import RapidOcrEngine
+                import importlib.util
 
-                shared_ocr_engine = RapidOcrEngine()
+                if importlib.util.find_spec("rapidocr_onnxruntime") is not None:
+                    from finreportparser.ocr.rapid_ocr import RapidOcrEngine
+
+                    shared_ocr_engine = RapidOcrEngine()
+                else:
+                    # Keep balanced usable on hosts that only have Paddle.
+                    from finreportparser.ocr.paddle_ocr import PaddleOcrEngine
+
+                    shared_ocr_engine = PaddleOcrEngine(enable_hpi=config.enable_hpi)
             elif getattr(config, "ocr_backend", "paddle") == "pix2text":
                 from finreportparser.ocr.pix2text_ocr import Pix2TextOcrEngine
 
