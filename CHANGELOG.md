@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Optional structure backends (Paddle/MinerU/RapidTable) degrade gracefully when missing; a real `ImportError` in the table pipeline is no longer misreported as an install problem. RapidTable backend selection is covered by a factory test.
+- The derived page-cache directory now uses the same sanitized stem as output files, so a PDF named `...pdf` cannot write cache/traces outside `out_dir`.
 - Table output no longer duplicates every percentage with a locale variant (`73.22% 73,22%`); `dualize_decimal_cells` is now opt-in, since duplicated numbers are noise in Chinese reports.
 - Table body drops merged footnote rows (`注1：…`) and wrapped prose rows instead of swallowing them as data; the note text stays in the document flow.
 - Recognition rules are no longer keyed to fixture/broker identity: removed company/brand allowlists (`HAITONG`/`海通证券`/`华泰研究`/…), academic journal/author names, exact OCR-garbage markers, and broker email domains from header/footer, table-quality, sanitize, and chart-noise paths. `tests/unit/test_no_fixture_hardcodes.py` guards against reintroduction; remaining lists are general financial vocabulary/OCR-confusion lexicon, not per-document answers.

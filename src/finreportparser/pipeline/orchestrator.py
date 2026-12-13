@@ -17,7 +17,7 @@ from finreportparser.extract.toc import extract_toc
 from finreportparser.fusion.metrics import extract_metrics, extract_metrics_from_table
 from finreportparser.fusion.quality import run_quality_checks
 from finreportparser.fusion.tables_cross_page import merge_continued_tables
-from finreportparser.output import write_document
+from finreportparser.output import _safe_stem, write_document
 from finreportparser.pipeline.page_router import route_page
 from finreportparser.pipeline.reconstruct import (
     dedupe_contained_tables,
@@ -110,7 +110,7 @@ def _is_optional_structure_error(exc: ImportError) -> bool:
     return any(marker in message for marker in ("not installed", "unavailable", "requires additional dependencies"))
 
 
-def create_structure_extractor(table_backend: str, *, enable_hpi: bool = False):
+def create_structure_extractor(table_backend: str):
     """Construct the configured table-structure backend lazily."""
     if table_backend == "rapidtable":
         from finreportparser.ocr.rapid_table import RapidTableExtractor
@@ -150,7 +150,8 @@ def parse_pdf(
     if resume is None:
         resume = config.resume
 
-    stem = pdf_path.stem
+    # The stem is used for the derived cache path too; keep it inside out_dir.
+    stem = _safe_stem(pdf_path.stem)
 
     if getattr(config, "document_backend", "native") == "mistral":
         from finreportparser.ocr.mistral_ocr import parse_pdf_with_mistral
@@ -229,10 +230,7 @@ def parse_pdf(
     def _get_structure_extractor():
         nonlocal shared_structure_extractor
         if shared_structure_extractor is None:
-            shared_structure_extractor = create_structure_extractor(
-                getattr(config, "table_backend", "paddle"),
-                enable_hpi=getattr(config, "enable_hpi", False),
-            )
+            shared_structure_extractor = create_structure_extractor(getattr(config, "table_backend", "paddle"))
         return shared_structure_extractor
 
     def _get_vlm():
