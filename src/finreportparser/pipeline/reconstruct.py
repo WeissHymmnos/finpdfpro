@@ -961,6 +961,15 @@ def scan_ocr_should_replace_text(*, text_chars: int, ocr_chars: int) -> bool:
     return True
 
 
+def _has_standalone_short_line(text: str) -> bool:
+    """A short equation line followed by a continuation line is split, not
+    folded into one display formula (``w=0`` / ``= 0 ⇒ ...``)."""
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    if len(lines) < 2 or len(lines[0]) > 6 or "=" not in lines[0]:
+        return False
+    return lines[1].startswith(("=", "+", "-", "⇒", "="))
+
+
 def _looks_like_numeric_table_text(text: str) -> bool:
     """Table rows of labels/numbers must not be promoted to one formula.
 
@@ -1042,7 +1051,7 @@ def promote_formulas(
             new_blocks.append(block)
             continue
 
-        if not has_cjk and is_likely_formula(block.text):
+        if not has_cjk and is_likely_formula(block.text) and not _has_standalone_short_line(block.text):
             # Promote whole block to formula if not caught by layout
             block.type = BlockType.FORMULA
             block.text = to_latex_approx(block.text)
@@ -1283,8 +1292,9 @@ def _formula_join(left: PageBlock, right: PageBlock) -> str | None:
     continues = bool(
         _TRAILING_OP_RE.search(left_text)
         or _LEADING_OP_RE.match(right_text)
-        # A fraction is the argument of the preceding function/symbol.
-        or right_text.startswith("\\frac")
+        # A fraction is the argument of the preceding function/symbol, but a
+        # completed numeric equation (w=0) is not an argument.
+        or (right_text.startswith("\\frac") and not re.search(r"[\d%]$", left_text))
     )
     if not continues:
         return None

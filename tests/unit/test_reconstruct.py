@@ -427,3 +427,10 @@ def test_long_gamma_regression_formula_is_not_fake():
 
     latex = "R_{it}= \\gamma _{0t}+ \\gamma _{1t}X_{1,i,t-1} + \\gamma _{2t}X_{2,i,t-1} + \\cdots + \\varepsilon _{it}"
     assert not is_fake_formula(latex)
+
+
+def test_short_standalone_equation_is_not_whole_block_formula() -> None:
+    from finreportparser.pipeline.reconstruct import _has_standalone_short_line
+
+    assert _has_standalone_short_line("w=0\n= 0 =⇒ E[R_i] = 0") is True
+    assert _has_standalone_short_line("R_t= μ+ B f_t+ ε_t\n(1.8)") is False

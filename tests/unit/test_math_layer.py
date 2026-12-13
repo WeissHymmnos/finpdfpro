@@ -1,6 +1,6 @@
 """Text-layer display-formula reconstruction (geometry only, no model)."""
 
-from finreportparser.fusion.math_layer import block_latex
+from finreportparser.fusion.math_layer import block_latex, inline_latex_line
 from finreportparser.fusion.math_unicode import latex_equation_number, normalize_math_alphanumerics
 
 
@@ -85,3 +85,41 @@ def test_table_rule_does_not_eat_prose() -> None:
         },
     ]
     assert fraction_candidates(spans, [(182.0, 210.0, 331.0)]) == []
+
+
+def test_inline_bold_math_run_is_not_fragmented() -> None:
+    """Bold math fonts (NewTXBMI/txbmiaX) join the surrounding math run."""
+    spans = [
+        {
+            "text": "Cov",
+            "size": 10.0,
+            "origin": (100.0, 100.0),
+            "bbox": (100.0, 98.0, 112.0, 106.0),
+            "font": "TeXGyreTermesX-Regular",
+        },
+        {"text": "(", "size": 10.0, "origin": (113.0, 100.0), "bbox": (113.0, 98.0, 116.0, 106.0), "font": "txsys"},
+        {
+            "text": "f",
+            "size": 10.0,
+            "origin": (117.0, 100.0),
+            "bbox": (117.0, 98.0, 120.0, 106.0),
+            "font": "TeXGyreTermesX-Bold",
+        },
+        {"text": "t", "size": 7.3, "origin": (120.0, 101.5), "bbox": (120.0, 100.0, 123.0, 105.0), "font": "NewTXMI7"},
+        {"text": ", ", "size": 10.0, "origin": (123.0, 100.0), "bbox": (123.0, 98.0, 126.0, 106.0), "font": "txsys"},
+        {"text": "𝜺", "size": 10.0, "origin": (127.0, 100.0), "bbox": (127.0, 98.0, 131.0, 106.0), "font": "NewTXBMI"},
+        {"text": "t", "size": 7.3, "origin": (131.0, 101.5), "bbox": (131.0, 100.0, 134.0, 105.0), "font": "NewTXMI7"},
+        {"text": ") = 0", "size": 10.0, "origin": (134.0, 100.0), "bbox": (134.0, 98.0, 146.0, 106.0), "font": "txsys"},
+        {
+            "text": "为因子",
+            "size": 10.0,
+            "origin": (147.0, 100.0),
+            "bbox": (147.0, 98.0, 167.0, 106.0),
+            "font": "FandolKai-Regular",
+        },
+    ]
+    out = inline_latex_line(spans)
+    assert out is not None
+    assert out.endswith("为因子")
+    assert out.count("$") == 2
+    assert "Cov(f_{t}, \\varepsilon _{t}) = 0" in out

@@ -13,7 +13,7 @@ import re
 from finreportparser.fusion.math_unicode import CHAR_MAP, normalize_math_alphanumerics
 
 _MATH_FONT_RE = re.compile(
-    r"(?i)(newtxmi|newtxsy|newtxex|txmi|txsy|txex|txmia|txsys|cmex|cmsy|cmr\d|cmmi|"
+    r"(?i)(newtxmi|newtxbmi|newtxbsy|newtxex|newtxsy|txmi|txbmi|txbsy|txbmia|txsy|txex|txmia|txsys|cmex|cmsy|cmr\d|cmmi|"
     r"lmmi|lmsy|lmtx|stix|mathjax|euclid|xits|msam|msbm|rsfs|eufm|esint)"
 )
 _GREEK_RE = re.compile("[\u0370-\u03ff]")
@@ -465,6 +465,7 @@ def sum_candidates(
 
 _INLINE_FUNCTION_RE = re.compile(r"^(?:Std|SE|Cov|Var|Rank|max|min|log|ln|exp|Pr|E|P)$")
 _INLINE_NUMBER_RE = re.compile(r"^[+-]?\d[\d,.]*(?:%|\\%|\\times)?$")
+_INLINE_VAR_RE = re.compile(r"^(?:[a-z]{1,2}|[A-Z])$")
 
 
 def _inline_glue(span: dict) -> bool:
@@ -475,6 +476,10 @@ def _inline_glue(span: dict) -> bool:
     if not text:
         return False
     if _INLINE_FUNCTION_RE.fullmatch(text) or _INLINE_NUMBER_RE.fullmatch(text):
+        return True
+    # A short Latin variable between math anchors (f, B, x_i) belongs to the
+    # run; long words (CAPM, SML) are prose and stay outside.
+    if _INLINE_VAR_RE.fullmatch(text):
         return True
     return bool(re.fullmatch(r"[=+\-*/<>≤≥≠≈±×÷·]+", text))
 
