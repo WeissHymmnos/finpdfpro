@@ -26,7 +26,7 @@ $$
 $w=0$
 
 $$
-\frac{\partial E[R_{p}]}{\partial w} = 0 =⇒E[Ri] −E[RM] = λ· Cov(Ri, RM)
+\frac{\partial E[R_{p}]}{\partial w} = 0 =\Rightarrow E[R_{i}] -E[R_{M}] = \lambda \cdot Cov(R_{i}, R_{M})
 $$
 
 其中λ为风险的市场价格。将$\beta _{i}$的定义代入，得到：

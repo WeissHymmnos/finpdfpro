@@ -1,5 +1,7 @@
 import re
 
+from finreportparser.fusion.math_unicode import CHAR_MAP, normalize_math_alphanumerics
+
 # Mapping from PUA characters to Unicode equivalents
 PUA_TO_UNICODE = {
     "\uf0e5": "∑",
@@ -74,6 +76,10 @@ def normalize_formula_text(s: str) -> str:
     if not s:
         return s
 
+    # Fold Unicode math alphanumerics (𝐸, 𝑅, 𝜆) and common math symbols before
+    # the PUA pass so the emitted LaTeX never contains raw math glyphs.
+    s = normalize_math_alphanumerics(s)
+
     # Handle lambda/bullet context
     if "\uf06c" in s:
         if is_bullet_context(s):
@@ -99,6 +105,10 @@ def to_latex_approx(s: str) -> str:
     if not s:
         return s
 
+    # Fold Unicode math alphanumerics (𝐸, 𝑅, 𝜆) and common math symbols before
+    # the PUA pass so the emitted LaTeX never contains raw math glyphs.
+    s = normalize_math_alphanumerics(s)
+
     # Handle lambda/bullet context
     if "\uf06c" in s:
         if is_bullet_context(s):
@@ -111,11 +121,17 @@ def to_latex_approx(s: str) -> str:
     for char in s:
         if char in PUA_TO_LATEX:
             res.append(PUA_TO_LATEX[char])
+        elif char in CHAR_MAP:
+            res.append(CHAR_MAP[char])
         else:
             res.append(char)
 
     # Basic cleanup for LaTeX
     latex_str = "".join(res)
+    # E[Ri] / E[RM] -> E[R_{i}] / E[R_{M}]
+    latex_str = re.sub(r"E\[([A-Za-z])([A-Za-z])\]", r"E[\1_{\2}]", latex_str)
+    # Rf / Ri, / RM) -> R_{f} / R_{i}, / R_{M}) (not Rank/Ratio).
+    latex_str = re.sub(r"R([A-Za-z])(?=[\s,)\]\-=+*/])", r"R_{\1}", latex_str)
 
     latex_str = re.sub(r"\bESi\b", "ES_i", latex_str)
     latex_str = re.sub(r"\bXi\b", "X_i", latex_str)

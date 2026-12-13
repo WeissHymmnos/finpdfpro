@@ -33,6 +33,14 @@ def test_to_latex_approx():
     assert "sum" in latex or latex == "\\sum" or "\\" in latex or latex != ""
 
 
+def test_to_latex_normalizes_math_alphanumerics_and_symbols():
+    latex = to_latex_approx("=⇒𝐸[𝑅𝑖] −𝐸[𝑅𝑀] = 𝜆· Cov(𝑅𝑖, 𝑅𝑀)")
+    assert "⇒" not in latex and "𝐸" not in latex and "𝑅" not in latex
+    assert "\\Rightarrow" in latex
+    assert "E[R_{i}]" in latex and "E[R_{M}]" in latex
+    assert "\\lambda" in latex and "\\cdot" in latex
+
+
 def test_map_line_returns_pair():
     u, l = map_line("ESi = 1")
     assert isinstance(u, str)
