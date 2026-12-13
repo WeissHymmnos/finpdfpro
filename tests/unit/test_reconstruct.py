@@ -434,3 +434,25 @@ def test_short_standalone_equation_is_not_whole_block_formula() -> None:
 
     assert _has_standalone_short_line("w=0\n= 0 =⇒ E[R_i] = 0") is True
     assert _has_standalone_short_line("R_t= μ+ B f_t+ ε_t\n(1.8)") is False
+
+
+def test_overlapping_formula_fragments_sort_left_to_right() -> None:
+    from finreportparser.pipeline.reconstruct import _sort_formula_runs
+
+    prefix = PageBlock(
+        type=BlockType.FORMULA,
+        bbox=BBox(x0=240, y0=280, x1=295, y1=298),
+        text="R_{i}= E[R_{i}] +",
+    )
+    summation = PageBlock(
+        type=BlockType.FORMULA,
+        bbox=BBox(x0=297, y0=270, x1=311, y1=309),
+        text="\\sum_{k=1}^{K}",
+    )
+    operand = PageBlock(
+        type=BlockType.FORMULA,
+        bbox=BBox(x0=299, y0=278, x1=523, y1=303),
+        text="\\beta_{ik}f_{k}+ \\varepsilon_{i}",
+    )
+    ordered = _sort_formula_runs([summation, prefix, operand])
+    assert [b.text for b in ordered] == [prefix.text, summation.text, operand.text]

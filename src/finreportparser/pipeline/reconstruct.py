@@ -506,6 +506,13 @@ def is_fake_formula(latex: str) -> bool:
     if not re.search(r"[\[\]\{\}\\]", latex) and not re.search(r"[=<>≈≠]", latex):
         return True
 
+    # Short Greek-only fragments (\beta_{ik}\lambda_{k}) are operands split
+    # by the PDF, not model hallucinations; keep them so the merge can run.
+    if len(latex) <= 40 and re.search(
+        r"\\(?:alpha|beta|gamma|delta|epsilon|varepsilon|lambda|mu|rho|sigma|theta|phi|Phi|partial)\b", latex
+    ):
+        return False
+
     # Remove all latex commands and braces
     clean = re.sub(r"\\[a-zA-Z]+", "", latex)
     clean = re.sub(r"[\{\}\~\\\^_]", "", clean)
@@ -749,7 +756,11 @@ def sort_blocks_reading_order(blocks: list[PageBlock]) -> list[PageBlock]:
                     result.extend(xycut_sort(col, x_gap, y_gap))
                 return result
 
-        # 3. No clean cuts, fallback to row-major
+        # 3. No clean cuts, fallback to row-major. A cluster made only of
+        # formula fragments is one equation split left-to-right by the PDF;
+        # sorting those by y would put the sum symbol before its prefix.
+        if all(b.type == BlockType.FORMULA for b in items):
+            return sorted(items, key=lambda b: _bbox(b).x0)
         return sorted(items, key=lambda b: (round(_bbox(b).y0 / 5) * 5, _bbox(b).x0))
 
     sorted_with = xycut_sort(with_bbox)
@@ -1312,6 +1323,38 @@ def _formula_join(left: PageBlock, right: PageBlock) -> str | None:
     return None
 
 
+def _sort_formula_runs(blocks: list[PageBlock]) -> list[PageBlock]:
+    """Order a run of overlapping formula fragments left-to-right.
+
+    PDF text extraction splits a display equation into prefix/sum/operand
+    blocks. Reading-order sorting is y-first, which puts the taller sum symbol
+    before the prefix; within one visual line these fragments belong by x.
+    """
+    out: list[PageBlock] = []
+    i = 0
+    while i < len(blocks):
+        if blocks[i].type != BlockType.FORMULA or blocks[i].bbox is None:
+            out.append(blocks[i])
+            i += 1
+            continue
+        j = i + 1
+        run = [blocks[i]]
+        while j < len(blocks) and blocks[j].type == BlockType.FORMULA and blocks[j].bbox is not None:
+            prev = run[-1].bbox
+            cur = blocks[j].bbox
+            assert prev is not None and cur is not None
+            if cur.y0 > prev.y1 + 5 or prev.y0 > cur.y1 + 5:
+                break
+            run.append(blocks[j])
+            j += 1
+        if len(run) > 1:
+            out.extend(sorted(run, key=lambda b: b.bbox.x0 if b.bbox else 0))
+        else:
+            out.append(blocks[i])
+        i = j
+    return out
+
+
 def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
     if not blocks:
         return blocks
@@ -1663,6 +1706,7 @@ def reconstruct_document_pages(
             )
             # _cluster may spend budget; no-op if unchanged
             _ = before
+        sorted_blocks = _sort_formula_runs(sorted_blocks)
         sorted_blocks = merge_consecutive_formulas(sorted_blocks)
         result.append(
             PageResult(

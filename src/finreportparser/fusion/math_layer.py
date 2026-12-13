@@ -158,7 +158,7 @@ def _stacked_fractions(
                 continue
             bottom_cx = (float(bottom_box[0]) + float(bottom_box[2])) / 2
             gap = float(bottom_box[1]) - float(top_box[3])
-            if not (1.5 <= gap <= 5.0) or abs(top_cx - bottom_cx) > 1.5:
+            if not (1.5 <= gap <= 4.5) or abs(top_cx - bottom_cx) > 1.5:
                 continue
             top_text = (top.get("text") or "").strip()
             bottom_text = (bottom.get("text") or "").strip()
