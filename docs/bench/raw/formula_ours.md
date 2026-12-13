@@ -33,6 +33,10 @@ $$
 
 定义1.14 (Fama-MacBeth 回归) 第一步：在每个时期t，进行横截面回归：
 
+$$
+R_{it}= \gamma _{0t}+ \gamma _{1t}X_{1,i,t-1} + \gamma _{2t}X_{2,i,t-1} + \cdots  + \gamma _{Kt}X_{K,i,t-1} + \varepsilon _{it}
+$$
+
 其中Xk,i,t−1为股票i在t−1期的第k个因子值，γkt为第k个因子在时期t的因子收益估计。
 
 第二步：对T个时期的因子收益估计值取时间序列平均：

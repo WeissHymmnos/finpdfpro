@@ -420,3 +420,10 @@ def test_dedupe_prefers_dense_grid_when_both_are_complete():
     kept = dedupe_contained_tables([padded, dense])
     assert len(kept) == 1
     assert kept[0].text.splitlines()[0] == "| 项目 | 2023 年 | 2022 年 |"
+
+
+def test_long_gamma_regression_formula_is_not_fake():
+    from finreportparser.pipeline.reconstruct import is_fake_formula
+
+    latex = "R_{it}= \\gamma _{0t}+ \\gamma _{1t}X_{1,i,t-1} + \\gamma _{2t}X_{2,i,t-1} + \\cdots + \\varepsilon _{it}"
+    assert not is_fake_formula(latex)

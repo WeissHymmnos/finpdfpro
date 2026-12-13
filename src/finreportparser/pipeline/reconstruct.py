@@ -401,7 +401,8 @@ def is_fake_formula(latex: str) -> bool:
     has_heavy_math = bool(
         re.search(
             r"\\sum\b|\\int\b|\\prod\b|\\sigma\b|\\alpha\b|\\beta\b|\\rho\b|"
-            r"\\mathbb\b|\\leq\b|\\geq\b|ES\b|VaR\b|w_\{|\\partial\b",
+            r"\\gamma\b|\\varepsilon\b|\\phi\b|\\Phi\b|\\partial\b|"
+            r"\\mathbb\b|\\leq\b|\\geq\b|ES\b|VaR\b|w_\{",
             latex,
         )
     )
