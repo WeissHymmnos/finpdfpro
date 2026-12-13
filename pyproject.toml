@@ -37,6 +37,9 @@ openvino = [
 rapidocr = [
     "rapidocr-onnxruntime>=1.3",
 ]
+rapidtable = [
+    "rapid-table>=3.0",
+]
 paddle = [
     "paddleocr>=2.7",
     "paddlex[ocr]>=3.0",

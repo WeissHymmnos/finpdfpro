@@ -131,7 +131,7 @@ Key backends:
 | Flag | Options | Notes |
 | :--- | :--- | :--- |
 | `--ocr-backend` | `paddle`, `rapidocr`, `pix2text`, `mistral` | `rapidocr` = small CPU ONNX OCR used by `balanced` |
-| `--table-backend` | `paddle`, `mineru` | PP-StructureV3 is the default |
+| `--table-backend` | `paddle`, `rapidtable`, `mineru` | `rapidtable` = small ONNX table-structure model |
 | `--vlm-backend` | `none`, `edge`, `paddle_vl`, `smolvlm`, `llamacpp_http` | `edge` = SmolVLM classify + OCR fusion |
 | `--formula-backend` | `none`, `l0`, `l1`, `pix2text`, `auto` | `l0` = text-layer geometry only; `l1`/`pix2text`/`auto` use the Pix2Text model for hard display formulas |
 | `--workers` | `1` – `4` | Per-page parallelism |

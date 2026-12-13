@@ -12,7 +12,7 @@ class Config(BaseModel):
     mode: Literal["fast", "balanced", "max-quality"]
     workers: int = Field(default=1, ge=1)
     ocr_backend: Literal["paddle", "rapidocr", "unlimited-ocr", "pix2text", "smolvlm", "mistral"] = "paddle"
-    table_backend: Literal["paddle", "mineru", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
+    table_backend: Literal["paddle", "rapidtable", "mineru", "unlimited-ocr", "pix2text", "smolvlm"] = "paddle"
     vlm_backend: Literal["none", "paddle_vl", "smolvlm", "llamacpp_http", "unlimited-ocr", "edge", "hybrid"] = "none"
     formula_backend: Literal["none", "l0", "l1", "pix2text", "smolvlm", "auto"] = "auto"
     image_max_edge: int = Field(default=640, ge=512, le=2048)

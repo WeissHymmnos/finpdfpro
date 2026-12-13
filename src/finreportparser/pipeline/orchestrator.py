@@ -197,7 +197,11 @@ def parse_pdf(
     def _get_structure_extractor():
         nonlocal shared_structure_extractor
         if shared_structure_extractor is None:
-            if config.table_backend == "unlimited-ocr":
+            if config.table_backend == "rapidtable":
+                from finreportparser.ocr.rapid_table import RapidTableExtractor
+
+                shared_structure_extractor = RapidTableExtractor()
+            elif config.table_backend == "unlimited-ocr":
                 from finreportparser.ocr.unlimited_ocr import UnlimitedOcrTableExtractor
 
                 shared_structure_extractor = UnlimitedOcrTableExtractor()
