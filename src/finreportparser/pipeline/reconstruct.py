@@ -723,6 +723,13 @@ def reconcile_text_with_bboxes(
                     continue
                 # Bbox overlap alone must not delete text that the table did not
                 # actually capture (e.g. a row the table extractor missed).
+                if (
+                    tgt.type == BlockType.FORMULA
+                    and re.search(r"[\u4e00-\u9fff]", block.text or "")
+                    and not re.search(r"[\u4e00-\u9fff]", tgt.text or "")
+                ):
+                    # A wide formula bbox must not delete CJK prose/header text.
+                    continue
                 if tgt.type == BlockType.TABLE:
                     # A row the table already contains verbatim is a duplicate,
                     # even when column splitting makes the overlap ratio low.

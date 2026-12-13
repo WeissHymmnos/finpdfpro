@@ -505,3 +505,20 @@ def test_dropped_table_header_is_salvaged_as_text() -> None:
     assert len(extra) == 1
     assert "IF1212-IF1209" in extra[0].text
     assert extra[0].type == BlockType.TEXT
+
+
+def test_cjk_header_survives_wide_formula_bbox() -> None:
+    from finreportparser.pipeline.reconstruct import reconcile_text_with_bboxes
+
+    header = PageBlock(
+        type=BlockType.TEXT,
+        bbox=BBox(x0=10, y0=10, x1=200, y1=30),
+        text="因子类别\n因子基础算法（N＝排名，T=回溯周期）",
+    )
+    formula = PageBlock(
+        type=BlockType.FORMULA,
+        bbox=BBox(x0=0, y0=0, x1=300, y1=300),
+        text="\\sum T day=0 \\Delta Long",
+    )
+    out = reconcile_text_with_bboxes([header], [formula])
+    assert any("基础算法" in b.text for b in out)
