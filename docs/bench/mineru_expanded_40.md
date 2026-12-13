@@ -1,7 +1,7 @@
 # Expanded 40-PDF real corpus audit
 
 **Date:** 2026-12-12  
-**FinReportParser:** `b1df19c`, `lite` profile  
+**FinReportParser:** current tree at `6c4dadb` (benchmark run included the fixes committed there), `lite` profile  
 **MinerU:** 4.4.5, `flash` and `standard` tiers  
 **Pages:** 1–6 for every file  
 **Corpus:** 40 unique PDFs sampled from `~/Documents/finance/KnowledgeBase/Quant/WH/Articles`  
@@ -22,24 +22,26 @@ were given to both engines.
 
 | Engine | Mean text recall | Mean token recall | Wall time (40 files) |
 | :--- | ---: | ---: | ---: |
-| **FinReportParser lite** | **0.9909** | **0.9812** | **18.5 s** |
-| MinerU flash | 0.9854 | 0.9642 | 83.2 s |
-| MinerU standard | 0.9620 | 0.8759 | 341.4 s |
+| **FinReportParser lite** | **0.9959** | **0.9864** | **18.3 s** |
+| MinerU flash | 0.9892 | 0.9681 | 84.1 s |
+| MinerU standard | 0.9657 | 0.8796 | 339.3 s |
 
 Text recall is the same unique CJK-character + alphanumeric-token coverage used by the
 main benchmark. All 40 files parsed successfully in every engine (zero error rows).
 
 ### Per-file wins/losses
 
-- FinReportParser beats MinerU flash on 30/40 files, ties on 5, loses on 5.
-- The largest FinReportParser loss is `006_An Empirical Comparison of Machine.pdf`
-  (0.9583 vs 0.9713); the largest wins are the Chinese CTA/factor reports where
-  MinerU drops 1–3% of text.
+- FinReportParser beats MinerU flash on 32/40 files, ties on 6, loses on 2.
+- The only remaining losses are `001_华泰期货-CTA量化策略因子系列（六）` (0.998 vs 1.000) and
+  `018_股指期货套利及策略分析报告` (0.991 vs 0.995); both are table-header/one-char residues.
+  The largest wins are the Chinese CTA/factor reports where MinerU drops 1–3% of text.
 - The three initially worst English papers (`A simple approximate long-memory model`,
   `Empirical Study of the 1-2-3 Trend Indicator`, `An Empirical Comparison of Machine`)
-  improved from 0.715 / 0.747 / 0.849 to 0.980 / 0.968 / 0.958 after a generic
-  multi-line English-prose guard: Times-like abstracts were previously misclassified
-  as one giant formula and dropped from markdown.
+  improved from 0.715 / 0.747 / 0.849 to 0.985 / 0.968 / 0.976 after a generic
+  English-prose guard: Times-like abstracts and two-line paragraphs were previously
+  misclassified as one giant formula and dropped from markdown.
+- ISO split dates (`2026-03 | -02`) now rejoin to `2026-03-02`; this recovered all
+  dates on the 西南证券 factor-weekly page.
 
 ## What this changes
 

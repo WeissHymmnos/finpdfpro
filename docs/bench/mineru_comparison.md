@@ -8,7 +8,7 @@
 
 ## Expanded 40-PDF real corpus
 
-A separate broader sample of 40 unique PDFs from `~/Documents/finance/KnowledgeBase/Quant/WH/Articles` (pages 1–6) is documented in [mineru_expanded_40.md](mineru_expanded_40.md). Result: FinReportParser lite text recall **0.9909** in **18.5 s**, MinerU flash **0.9854** in **83.2 s**, MinerU standard **0.9620** in **341.4 s**. This corpus measures text/speed only, not tables or formulas.
+A separate broader sample of 40 unique PDFs from `~/Documents/finance/KnowledgeBase/Quant/WH/Articles` (pages 1–6) is documented in [mineru_expanded_40.md](mineru_expanded_40.md). Result: FinReportParser lite text recall **0.9959** in **18.3 s**, MinerU flash **0.9892** in **84.1 s**, MinerU standard **0.9657** in **339.3 s**. This corpus measures text/speed only, not tables or formulas.
 
 ## Fairness rules
 
