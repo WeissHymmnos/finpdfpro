@@ -535,3 +535,15 @@ def test_bibliography_entry_is_not_a_formula() -> None:
     out = promote_formulas([block])
     assert out[0].type == BlockType.TEXT
     assert out[0].text == block.text
+
+
+def test_short_axis_label_survives_table_reconcile() -> None:
+    from finreportparser.pipeline.reconstruct import reconcile_text_with_tables
+
+    label = PageBlock(type=BlockType.TEXT, bbox=BBox(x0=0, y0=0, x1=80, y1=10), text="delta=0.02")
+    table = PageBlock(
+        type=BlockType.TABLE,
+        bbox=BBox(x0=0, y0=0, x1=300, y1=300),
+        text="| 指标 | 2013 |\n| --- | --- |\n| 收益 | 0.02 |",
+    )
+    assert reconcile_text_with_tables([label], [table]) == [label]

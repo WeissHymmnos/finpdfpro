@@ -103,6 +103,11 @@ def reconcile_text_with_tables(
         if block.type != BlockType.TEXT or not block.text:
             result.append(block)
             continue
+        # Chart/table axis labels such as delta=0.02 are short data labels,
+        # not duplicates of the numeric table body.
+        if re.fullmatch(r"\s*[A-Za-z_]+\s*=\s*[\d.%-]+\s*", block.text):
+            result.append(block)
+            continue
         max_overlap = 0.0
         best_table = ""
         for tt in table_texts:
