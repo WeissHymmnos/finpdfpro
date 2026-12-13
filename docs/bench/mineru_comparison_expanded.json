@@ -1,8 +1,8 @@
 {
   "meta": {
-    "started_at": "2026-12-13T11:48:36.755592+00:00",
-    "git_sha": "3a461ca60990bd50b7cfc34d2fb9ab7c28324402",
-    "git_status": "M scripts/audit_text_recall.py\n M src/finreportparser/fusion/math_layer.py\n M src/finreportparser/fusion/table_repair.py\n M src/finreportparser/pipeline/reconstruct.py\n M tests/unit/test_math_layer.py\n M tests/unit/test_table_repair.py",
+    "started_at": "2026-12-13T12:09:23.554278+00:00",
+    "git_sha": "cb35a1181167e8682aa653e08c55905fbc6a2f24",
+    "git_status": "",
     "script_sha256": "0560afcb763672222c333463904ca5d3b840737725afad2c0b308d8de23acc92",
     "ours_profile": "lite",
     "ours_header_footers": "kept (strip_headers_footers=False, benchmark mode)",
@@ -18,7 +18,7 @@
       "--mineru-bin",
       "/tmp/mineru-venv/bin/mineru",
       "--tiers",
-      "flash,standard",
+      "flash",
       "--profile",
       "lite",
       "--real-only",
@@ -29,16 +29,16 @@
       "--real-pages",
       "1-6",
       "--out",
-      "/tmp/bench_expanded6.json"
+      "/tmp/bench_lite_flash_final.json"
     ],
     "python": "3.12.15",
     "platform": "Linux-7.3.5-1-default-x86_64-with-glibc2.44",
-    "processor": "x86_64"
+    "processor": "x86_64",
+    "standard_tier_note": "standard tier merged from a separate same-corpus/same-pages run"
   },
   "ours_profile": "lite",
   "mineru_tiers": [
-    "flash",
-    "standard"
+    "flash"
   ],
   "corpora": {
     "real": {
@@ -46,7 +46,7 @@
         "aggregate": {
           "files": 40,
           "errors": 0,
-          "text_recall_mean": 0.9959,
+          "text_recall_mean": 0.9961,
           "metric_recall": null,
           "metrics": "n/a",
           "tables_detected_mean": 1.88,
@@ -54,12 +54,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 18.337
+          "seconds_total": 18.395
         },
         "files": [
           {
             "name": "007_083_FICC系列研究之十——2年期国债期货指南.pdf",
-            "seconds": 0.612,
+            "seconds": 0.663,
             "pages": 6,
             "cjk_chars": 455,
             "cjk_recall": 1.0,
@@ -76,7 +76,7 @@
           },
           {
             "name": "001_华泰期货-CTA量化策略因子系列（六）：商品成交持仓排名因子（上）-180330.pdf",
-            "seconds": 0.351,
+            "seconds": 0.355,
             "pages": 6,
             "cjk_chars": 414,
             "cjk_recall": 0.9976,
@@ -93,7 +93,7 @@
           },
           {
             "name": "017_Empirical_Study_of_the_1-2-3_Trend_Indicator.pdf",
-            "seconds": 0.248,
+            "seconds": 0.263,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -110,7 +110,7 @@
           },
           {
             "name": "015_光大证券-多因子系列报告之二十三：沪深300指数增强模型构建与测试-190804.pdf",
-            "seconds": 0.38,
+            "seconds": 0.407,
             "pages": 6,
             "cjk_chars": 381,
             "cjk_recall": 1.0,
@@ -127,7 +127,7 @@
           },
           {
             "name": "014_CHRISTENSEN_WITH_AUTHORS.pdf",
-            "seconds": 0.471,
+            "seconds": 0.474,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -144,7 +144,7 @@
           },
           {
             "name": "008_20250508-兴业证券-图谱系列十九——高频动量溢出因子构建.pdf",
-            "seconds": 0.751,
+            "seconds": 0.771,
             "pages": 6,
             "cjk_chars": 469,
             "cjk_recall": 1.0,
@@ -161,7 +161,7 @@
           },
           {
             "name": "006_An Empirical Comparison of Machine.pdf",
-            "seconds": 0.141,
+            "seconds": 0.153,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -178,7 +178,7 @@
           },
           {
             "name": "005_Clustering Time Series Data — A Survey.pdf",
-            "seconds": 0.893,
+            "seconds": 0.926,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -195,7 +195,7 @@
           },
           {
             "name": "027_20190311-国盛证券-量化专题报告：因子择时的三个标尺：因子动量、因子离散度与因子拥挤度.pdf",
-            "seconds": 0.473,
+            "seconds": 0.509,
             "pages": 6,
             "cjk_chars": 440,
             "cjk_recall": 1.0,
@@ -212,7 +212,7 @@
           },
           {
             "name": "038_2023-06-20_国信证券_金融工程_cta系列专题之五：基于连续信号的商品期货交易策略.pdf",
-            "seconds": 0.225,
+            "seconds": 0.241,
             "pages": 6,
             "cjk_chars": 572,
             "cjk_recall": 1.0,
@@ -229,7 +229,7 @@
           },
           {
             "name": "000_A simple approximate long-memory model of realized volatilit.pdf",
-            "seconds": 0.29,
+            "seconds": 0.292,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -246,7 +246,7 @@
           },
           {
             "name": "002_An Econometric Model for Intraday Electricity Trading.pdf",
-            "seconds": 0.269,
+            "seconds": 0.274,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -280,7 +280,7 @@
           },
           {
             "name": "039_华泰证券-金工深度研究：GPT因子工厂，多智能体与因子挖掘-240220.pdf",
-            "seconds": 0.747,
+            "seconds": 0.741,
             "pages": 6,
             "cjk_chars": 560,
             "cjk_recall": 1.0,
@@ -297,7 +297,7 @@
           },
           {
             "name": "016_74. 神经网络日频alpha模型初步实践.pdf",
-            "seconds": 0.223,
+            "seconds": 0.222,
             "pages": 6,
             "cjk_chars": 569,
             "cjk_recall": 1.0,
@@ -314,7 +314,7 @@
           },
           {
             "name": "019_193_主动权益风头正劲，量化仍是一条值得布局和深耕的赛道吗？.pdf",
-            "seconds": 0.289,
+            "seconds": 0.292,
             "pages": 6,
             "cjk_chars": 537,
             "cjk_recall": 1.0,
@@ -331,7 +331,7 @@
           },
           {
             "name": "029_20230725-海通证券-7月中央政治局会议解读及对股债的影响：政策有为，未来可期.pdf",
-            "seconds": 0.353,
+            "seconds": 0.349,
             "pages": 6,
             "cjk_chars": 541,
             "cjk_recall": 1.0,
@@ -348,7 +348,7 @@
           },
           {
             "name": "037_银河证券_20160706_金融工程-衍生品投机：β趋势控制策略(四)_提取震荡行情的回报.pdf",
-            "seconds": 0.439,
+            "seconds": 0.423,
             "pages": 6,
             "cjk_chars": 452,
             "cjk_recall": 1.0,
@@ -365,7 +365,7 @@
           },
           {
             "name": "031_2016-05-16_数量化专题之七十一_基于微观市场结构的择时策略_国泰君安.pdf",
-            "seconds": 0.521,
+            "seconds": 0.48,
             "pages": 6,
             "cjk_chars": 496,
             "cjk_recall": 1.0,
@@ -382,7 +382,7 @@
           },
           {
             "name": "020_20250312-开源证券-开源量化评论105-券商金股优选组合连续 8 年跑赢 885001.pdf",
-            "seconds": 0.305,
+            "seconds": 0.291,
             "pages": 6,
             "cjk_chars": 383,
             "cjk_recall": 1.0,
@@ -399,7 +399,7 @@
           },
           {
             "name": "022_Intra-daily_Volume_Modeling_and_Prediction_for.pdf",
-            "seconds": 0.29,
+            "seconds": 0.287,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -416,7 +416,7 @@
           },
           {
             "name": "013_Flow Toxicity and Liquidity in a High Frequency World.pdf",
-            "seconds": 0.556,
+            "seconds": 0.528,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -433,7 +433,7 @@
           },
           {
             "name": "026_082_原油价格对行业和股票影响的量化分析.pdf",
-            "seconds": 0.459,
+            "seconds": 0.453,
             "pages": 6,
             "cjk_chars": 393,
             "cjk_recall": 1.0,
@@ -450,7 +450,7 @@
           },
           {
             "name": "035_华泰期货-CTA量化策略因子系列（五）：偏度与峰度因子--171225.pdf",
-            "seconds": 0.268,
+            "seconds": 0.253,
             "pages": 6,
             "cjk_chars": 436,
             "cjk_recall": 1.0,
@@ -467,7 +467,7 @@
           },
           {
             "name": "034_20240625-开源证券-开源量化评论109-深度学习赋能技术分析.pdf",
-            "seconds": 0.281,
+            "seconds": 0.272,
             "pages": 6,
             "cjk_chars": 427,
             "cjk_recall": 1.0,
@@ -484,7 +484,7 @@
           },
           {
             "name": "012_165_选股因子系列研究（六十二）——被动产品的规模扩张对alpha策略的影响分析.pdf",
-            "seconds": 0.337,
+            "seconds": 0.34,
             "pages": 6,
             "cjk_chars": 419,
             "cjk_recall": 1.0,
@@ -501,13 +501,13 @@
           },
           {
             "name": "018_股指期货套利及策略分析报告.pdf",
-            "seconds": 0.324,
+            "seconds": 0.345,
             "pages": 6,
             "cjk_chars": 400,
             "cjk_recall": 1.0,
             "alnum_tokens": 150,
-            "token_recall": 0.9667,
-            "text_recall": 0.9909,
+            "token_recall": 1.0,
+            "text_recall": 1.0,
             "metrics_hit": 0,
             "metrics_total": 0,
             "metric_missing": [],
@@ -518,7 +518,7 @@
           },
           {
             "name": "023_2017-09-05_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
-            "seconds": 1.017,
+            "seconds": 1.011,
             "pages": 6,
             "cjk_chars": 368,
             "cjk_recall": 1.0,
@@ -535,7 +535,7 @@
           },
           {
             "name": "028_20200610-华安证券-高频视角下成交额蕴藏的Alpha：市场微观结构剖析之七.pdf",
-            "seconds": 0.382,
+            "seconds": 0.397,
             "pages": 6,
             "cjk_chars": 357,
             "cjk_recall": 1.0,
@@ -552,7 +552,7 @@
           },
           {
             "name": "021_20210904-国盛证券-大类资产定价系列之四：可转债收益预测框架.pdf",
-            "seconds": 0.423,
+            "seconds": 0.444,
             "pages": 6,
             "cjk_chars": 516,
             "cjk_recall": 1.0,
@@ -569,7 +569,7 @@
           },
           {
             "name": "032_20250307-细颗粒度量价系列之一：量价背离+交易稳定性.pdf",
-            "seconds": 0.382,
+            "seconds": 0.379,
             "pages": 6,
             "cjk_chars": 210,
             "cjk_recall": 1.0,
@@ -603,7 +603,7 @@
           },
           {
             "name": "011_Forecasting Hourly Electricity Demand__Using Ti me-Va rying .pdf",
-            "seconds": 1.422,
+            "seconds": 1.459,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -620,7 +620,7 @@
           },
           {
             "name": "030_039_分析师荐股报告是否具有超额收益.pdf",
-            "seconds": 0.388,
+            "seconds": 0.382,
             "pages": 6,
             "cjk_chars": 359,
             "cjk_recall": 1.0,
@@ -637,7 +637,7 @@
           },
           {
             "name": "024_2019-12-08_东方证券_金融工程_宏观固收量化系列研究之（一）：利率曲线：可预测与不可预测的成分.pdf",
-            "seconds": 0.409,
+            "seconds": 0.405,
             "pages": 6,
             "cjk_chars": 524,
             "cjk_recall": 1.0,
@@ -654,7 +654,7 @@
           },
           {
             "name": "025_2026-03-09_西南证券_金融工程_因子情绪观察与基金仓位高频探测.pdf",
-            "seconds": 1.111,
+            "seconds": 1.046,
             "pages": 6,
             "cjk_chars": 378,
             "cjk_recall": 1.0,
@@ -671,7 +671,7 @@
           },
           {
             "name": "036_LikelyGainsfromFuturesTradingReasonedbySimilarity_20180601_w.pdf",
-            "seconds": 0.144,
+            "seconds": 0.15,
             "pages": 6,
             "cjk_chars": 3,
             "cjk_recall": 1.0,
@@ -688,7 +688,7 @@
           },
           {
             "name": "010_星火多因子专题报告14：将事件驱动融入因子选股.pdf",
-            "seconds": 0.64,
+            "seconds": 0.619,
             "pages": 6,
             "cjk_chars": 467,
             "cjk_recall": 1.0,
@@ -705,7 +705,7 @@
           },
           {
             "name": "003_20160103-广发证券-另类交易策略系列之三十：探寻股指期货跨品种的最优组合.pdf",
-            "seconds": 0.466,
+            "seconds": 0.443,
             "pages": 6,
             "cjk_chars": 409,
             "cjk_recall": 1.0,
@@ -722,7 +722,7 @@
           },
           {
             "name": "009_20220705-国盛证券-基本面量化系列研究之九-判断沪深 300 估值高低的三种方法.pdf",
-            "seconds": 0.441,
+            "seconds": 0.44,
             "pages": 6,
             "cjk_chars": 520,
             "cjk_recall": 1.0,
@@ -751,12 +751,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 84.1
+          "seconds_total": 81.506
         },
         "files": [
           {
             "name": "007_083_FICC系列研究之十——2年期国债期货指南.pdf",
-            "seconds": 1.612,
+            "seconds": 1.658,
             "pages": 6,
             "cjk_chars": 455,
             "cjk_recall": 0.9978,
@@ -773,7 +773,7 @@
           },
           {
             "name": "001_华泰期货-CTA量化策略因子系列（六）：商品成交持仓排名因子（上）-180330.pdf",
-            "seconds": 1.705,
+            "seconds": 1.66,
             "pages": 6,
             "cjk_chars": 414,
             "cjk_recall": 1.0,
@@ -790,7 +790,7 @@
           },
           {
             "name": "017_Empirical_Study_of_the_1-2-3_Trend_Indicator.pdf",
-            "seconds": 1.866,
+            "seconds": 2.526,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -807,7 +807,7 @@
           },
           {
             "name": "015_光大证券-多因子系列报告之二十三：沪深300指数增强模型构建与测试-190804.pdf",
-            "seconds": 1.618,
+            "seconds": 1.007,
             "pages": 6,
             "cjk_chars": 381,
             "cjk_recall": 1.0,
@@ -824,7 +824,7 @@
           },
           {
             "name": "014_CHRISTENSEN_WITH_AUTHORS.pdf",
-            "seconds": 2.494,
+            "seconds": 1.647,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -841,7 +841,7 @@
           },
           {
             "name": "008_20250508-兴业证券-图谱系列十九——高频动量溢出因子构建.pdf",
-            "seconds": 1.877,
+            "seconds": 1.949,
             "pages": 6,
             "cjk_chars": 469,
             "cjk_recall": 0.9638,
@@ -858,7 +858,7 @@
           },
           {
             "name": "006_An Empirical Comparison of Machine.pdf",
-            "seconds": 1.685,
+            "seconds": 1.924,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -875,7 +875,7 @@
           },
           {
             "name": "005_Clustering Time Series Data — A Survey.pdf",
-            "seconds": 2.701,
+            "seconds": 2.683,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -892,7 +892,7 @@
           },
           {
             "name": "027_20190311-国盛证券-量化专题报告：因子择时的三个标尺：因子动量、因子离散度与因子拥挤度.pdf",
-            "seconds": 1.819,
+            "seconds": 1.821,
             "pages": 6,
             "cjk_chars": 440,
             "cjk_recall": 0.9977,
@@ -909,7 +909,7 @@
           },
           {
             "name": "038_2023-06-20_国信证券_金融工程_cta系列专题之五：基于连续信号的商品期货交易策略.pdf",
-            "seconds": 1.656,
+            "seconds": 1.672,
             "pages": 6,
             "cjk_chars": 572,
             "cjk_recall": 1.0,
@@ -926,7 +926,7 @@
           },
           {
             "name": "000_A simple approximate long-memory model of realized volatilit.pdf",
-            "seconds": 1.884,
+            "seconds": 1.833,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -943,7 +943,7 @@
           },
           {
             "name": "002_An Econometric Model for Intraday Electricity Trading.pdf",
-            "seconds": 2.503,
+            "seconds": 2.544,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -960,7 +960,7 @@
           },
           {
             "name": "033_Components_of_multifractality_in_high-frequency_st.pdf",
-            "seconds": 1.75,
+            "seconds": 1.771,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -977,7 +977,7 @@
           },
           {
             "name": "039_华泰证券-金工深度研究：GPT因子工厂，多智能体与因子挖掘-240220.pdf",
-            "seconds": 1.681,
+            "seconds": 1.821,
             "pages": 6,
             "cjk_chars": 560,
             "cjk_recall": 1.0,
@@ -994,7 +994,7 @@
           },
           {
             "name": "016_74. 神经网络日频alpha模型初步实践.pdf",
-            "seconds": 1.708,
+            "seconds": 1.004,
             "pages": 6,
             "cjk_chars": 569,
             "cjk_recall": 1.0,
@@ -1011,7 +1011,7 @@
           },
           {
             "name": "019_193_主动权益风头正劲，量化仍是一条值得布局和深耕的赛道吗？.pdf",
-            "seconds": 1.664,
+            "seconds": 0.968,
             "pages": 6,
             "cjk_chars": 537,
             "cjk_recall": 0.9981,
@@ -1028,7 +1028,7 @@
           },
           {
             "name": "029_20230725-海通证券-7月中央政治局会议解读及对股债的影响：政策有为，未来可期.pdf",
-            "seconds": 1.646,
+            "seconds": 1.74,
             "pages": 6,
             "cjk_chars": 541,
             "cjk_recall": 1.0,
@@ -1045,7 +1045,7 @@
           },
           {
             "name": "037_银河证券_20160706_金融工程-衍生品投机：β趋势控制策略(四)_提取震荡行情的回报.pdf",
-            "seconds": 1.882,
+            "seconds": 1.845,
             "pages": 6,
             "cjk_chars": 452,
             "cjk_recall": 0.9978,
@@ -1062,7 +1062,7 @@
           },
           {
             "name": "031_2016-05-16_数量化专题之七十一_基于微观市场结构的择时策略_国泰君安.pdf",
-            "seconds": 1.765,
+            "seconds": 1.715,
             "pages": 6,
             "cjk_chars": 496,
             "cjk_recall": 1.0,
@@ -1079,7 +1079,7 @@
           },
           {
             "name": "020_20250312-开源证券-开源量化评论105-券商金股优选组合连续 8 年跑赢 885001.pdf",
-            "seconds": 1.909,
+            "seconds": 1.688,
             "pages": 6,
             "cjk_chars": 383,
             "cjk_recall": 1.0,
@@ -1096,7 +1096,7 @@
           },
           {
             "name": "022_Intra-daily_Volume_Modeling_and_Prediction_for.pdf",
-            "seconds": 1.631,
+            "seconds": 1.627,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1113,7 +1113,7 @@
           },
           {
             "name": "013_Flow Toxicity and Liquidity in a High Frequency World.pdf",
-            "seconds": 1.713,
+            "seconds": 1.653,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1130,7 +1130,7 @@
           },
           {
             "name": "026_082_原油价格对行业和股票影响的量化分析.pdf",
-            "seconds": 1.727,
+            "seconds": 1.742,
             "pages": 6,
             "cjk_chars": 393,
             "cjk_recall": 1.0,
@@ -1147,7 +1147,7 @@
           },
           {
             "name": "035_华泰期货-CTA量化策略因子系列（五）：偏度与峰度因子--171225.pdf",
-            "seconds": 2.413,
+            "seconds": 2.557,
             "pages": 6,
             "cjk_chars": 436,
             "cjk_recall": 0.9931,
@@ -1164,7 +1164,7 @@
           },
           {
             "name": "034_20240625-开源证券-开源量化评论109-深度学习赋能技术分析.pdf",
-            "seconds": 4.586,
+            "seconds": 4.522,
             "pages": 6,
             "cjk_chars": 427,
             "cjk_recall": 1.0,
@@ -1181,7 +1181,7 @@
           },
           {
             "name": "012_165_选股因子系列研究（六十二）——被动产品的规模扩张对alpha策略的影响分析.pdf",
-            "seconds": 1.641,
+            "seconds": 0.943,
             "pages": 6,
             "cjk_chars": 419,
             "cjk_recall": 1.0,
@@ -1198,7 +1198,7 @@
           },
           {
             "name": "018_股指期货套利及策略分析报告.pdf",
-            "seconds": 1.619,
+            "seconds": 1.683,
             "pages": 6,
             "cjk_chars": 400,
             "cjk_recall": 1.0,
@@ -1215,7 +1215,7 @@
           },
           {
             "name": "023_2017-09-05_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
-            "seconds": 2.99,
+            "seconds": 3.212,
             "pages": 6,
             "cjk_chars": 368,
             "cjk_recall": 1.0,
@@ -1232,7 +1232,7 @@
           },
           {
             "name": "028_20200610-华安证券-高频视角下成交额蕴藏的Alpha：市场微观结构剖析之七.pdf",
-            "seconds": 1.866,
+            "seconds": 1.985,
             "pages": 6,
             "cjk_chars": 357,
             "cjk_recall": 1.0,
@@ -1249,7 +1249,7 @@
           },
           {
             "name": "021_20210904-国盛证券-大类资产定价系列之四：可转债收益预测框架.pdf",
-            "seconds": 1.657,
+            "seconds": 1.867,
             "pages": 6,
             "cjk_chars": 516,
             "cjk_recall": 0.9961,
@@ -1266,7 +1266,7 @@
           },
           {
             "name": "032_20250307-细颗粒度量价系列之一：量价背离+交易稳定性.pdf",
-            "seconds": 1.639,
+            "seconds": 1.629,
             "pages": 6,
             "cjk_chars": 210,
             "cjk_recall": 1.0,
@@ -1283,7 +1283,7 @@
           },
           {
             "name": "004_141_债基量化研究系列1——如何评估债基的股债配置能力？.pdf",
-            "seconds": 1.638,
+            "seconds": 1.632,
             "pages": 6,
             "cjk_chars": 386,
             "cjk_recall": 0.9974,
@@ -1300,7 +1300,7 @@
           },
           {
             "name": "011_Forecasting Hourly Electricity Demand__Using Ti me-Va rying .pdf",
-            "seconds": 5.818,
+            "seconds": 5.908,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1317,7 +1317,7 @@
           },
           {
             "name": "030_039_分析师荐股报告是否具有超额收益.pdf",
-            "seconds": 1.749,
+            "seconds": 1.721,
             "pages": 6,
             "cjk_chars": 359,
             "cjk_recall": 0.9972,
@@ -1334,7 +1334,7 @@
           },
           {
             "name": "024_2019-12-08_东方证券_金融工程_宏观固收量化系列研究之（一）：利率曲线：可预测与不可预测的成分.pdf",
-            "seconds": 4.558,
+            "seconds": 4.516,
             "pages": 6,
             "cjk_chars": 524,
             "cjk_recall": 1.0,
@@ -1351,7 +1351,7 @@
           },
           {
             "name": "025_2026-03-09_西南证券_金融工程_因子情绪观察与基金仓位高频探测.pdf",
-            "seconds": 2.447,
+            "seconds": 1.715,
             "pages": 6,
             "cjk_chars": 378,
             "cjk_recall": 1.0,
@@ -1368,7 +1368,7 @@
           },
           {
             "name": "036_LikelyGainsfromFuturesTradingReasonedbySimilarity_20180601_w.pdf",
-            "seconds": 1.723,
+            "seconds": 1.643,
             "pages": 6,
             "cjk_chars": 3,
             "cjk_recall": 1.0,
@@ -1385,7 +1385,7 @@
           },
           {
             "name": "010_星火多因子专题报告14：将事件驱动融入因子选股.pdf",
-            "seconds": 1.869,
+            "seconds": 1.896,
             "pages": 6,
             "cjk_chars": 467,
             "cjk_recall": 1.0,
@@ -1402,7 +1402,7 @@
           },
           {
             "name": "003_20160103-广发证券-另类交易策略系列之三十：探寻股指期货跨品种的最优组合.pdf",
-            "seconds": 1.657,
+            "seconds": 1.752,
             "pages": 6,
             "cjk_chars": 409,
             "cjk_recall": 1.0,
@@ -1419,7 +1419,7 @@
           },
           {
             "name": "009_20220705-国盛证券-基本面量化系列研究之九-判断沪深 300 估值高低的三种方法.pdf",
-            "seconds": 1.734,
+            "seconds": 1.827,
             "pages": 6,
             "cjk_chars": 520,
             "cjk_recall": 1.0,
@@ -1448,12 +1448,12 @@
           "cross_page_merge": null,
           "table_composite": null,
           "table_composite_weighted": null,
-          "seconds_total": 339.343
+          "seconds_total": 331.615
         },
         "files": [
           {
             "name": "007_083_FICC系列研究之十——2年期国债期货指南.pdf",
-            "seconds": 5.725,
+            "seconds": 7.427,
             "pages": 6,
             "cjk_chars": 455,
             "cjk_recall": 0.9978,
@@ -1470,7 +1470,7 @@
           },
           {
             "name": "001_华泰期货-CTA量化策略因子系列（六）：商品成交持仓排名因子（上）-180330.pdf",
-            "seconds": 9.198,
+            "seconds": 11.549,
             "pages": 6,
             "cjk_chars": 414,
             "cjk_recall": 1.0,
@@ -1487,7 +1487,7 @@
           },
           {
             "name": "017_Empirical_Study_of_the_1-2-3_Trend_Indicator.pdf",
-            "seconds": 5.748,
+            "seconds": 5.87,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1504,7 +1504,7 @@
           },
           {
             "name": "015_光大证券-多因子系列报告之二十三：沪深300指数增强模型构建与测试-190804.pdf",
-            "seconds": 5.866,
+            "seconds": 5.789,
             "pages": 6,
             "cjk_chars": 381,
             "cjk_recall": 1.0,
@@ -1521,7 +1521,7 @@
           },
           {
             "name": "014_CHRISTENSEN_WITH_AUTHORS.pdf",
-            "seconds": 4.474,
+            "seconds": 4.547,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1538,7 +1538,7 @@
           },
           {
             "name": "008_20250508-兴业证券-图谱系列十九——高频动量溢出因子构建.pdf",
-            "seconds": 11.49,
+            "seconds": 11.518,
             "pages": 6,
             "cjk_chars": 469,
             "cjk_recall": 0.9659,
@@ -1555,7 +1555,7 @@
           },
           {
             "name": "006_An Empirical Comparison of Machine.pdf",
-            "seconds": 4.436,
+            "seconds": 4.469,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1572,7 +1572,7 @@
           },
           {
             "name": "005_Clustering Time Series Data — A Survey.pdf",
-            "seconds": 14.166,
+            "seconds": 14.182,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1589,7 +1589,7 @@
           },
           {
             "name": "027_20190311-国盛证券-量化专题报告：因子择时的三个标尺：因子动量、因子离散度与因子拥挤度.pdf",
-            "seconds": 14.152,
+            "seconds": 14.258,
             "pages": 6,
             "cjk_chars": 440,
             "cjk_recall": 0.9773,
@@ -1606,7 +1606,7 @@
           },
           {
             "name": "038_2023-06-20_国信证券_金融工程_cta系列专题之五：基于连续信号的商品期货交易策略.pdf",
-            "seconds": 7.334,
+            "seconds": 7.357,
             "pages": 6,
             "cjk_chars": 572,
             "cjk_recall": 1.0,
@@ -1623,7 +1623,7 @@
           },
           {
             "name": "000_A simple approximate long-memory model of realized volatilit.pdf",
-            "seconds": 5.773,
+            "seconds": 5.857,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1640,7 +1640,7 @@
           },
           {
             "name": "002_An Econometric Model for Intraday Electricity Trading.pdf",
-            "seconds": 4.451,
+            "seconds": 4.57,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1657,7 +1657,7 @@
           },
           {
             "name": "033_Components_of_multifractality_in_high-frequency_st.pdf",
-            "seconds": 5.794,
+            "seconds": 7.434,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1674,7 +1674,7 @@
           },
           {
             "name": "039_华泰证券-金工深度研究：GPT因子工厂，多智能体与因子挖掘-240220.pdf",
-            "seconds": 5.878,
+            "seconds": 5.781,
             "pages": 6,
             "cjk_chars": 560,
             "cjk_recall": 1.0,
@@ -1691,7 +1691,7 @@
           },
           {
             "name": "016_74. 神经网络日频alpha模型初步实践.pdf",
-            "seconds": 5.763,
+            "seconds": 5.864,
             "pages": 6,
             "cjk_chars": 569,
             "cjk_recall": 1.0,
@@ -1708,7 +1708,7 @@
           },
           {
             "name": "019_193_主动权益风头正劲，量化仍是一条值得布局和深耕的赛道吗？.pdf",
-            "seconds": 9.317,
+            "seconds": 9.297,
             "pages": 6,
             "cjk_chars": 537,
             "cjk_recall": 0.9981,
@@ -1742,7 +1742,7 @@
           },
           {
             "name": "037_银河证券_20160706_金融工程-衍生品投机：β趋势控制策略(四)_提取震荡行情的回报.pdf",
-            "seconds": 4.453,
+            "seconds": 4.484,
             "pages": 6,
             "cjk_chars": 452,
             "cjk_recall": 0.9978,
@@ -1759,7 +1759,7 @@
           },
           {
             "name": "031_2016-05-16_数量化专题之七十一_基于微观市场结构的择时策略_国泰君安.pdf",
-            "seconds": 5.787,
+            "seconds": 5.847,
             "pages": 6,
             "cjk_chars": 496,
             "cjk_recall": 1.0,
@@ -1776,7 +1776,7 @@
           },
           {
             "name": "020_20250312-开源证券-开源量化评论105-券商金股优选组合连续 8 年跑赢 885001.pdf",
-            "seconds": 9.287,
+            "seconds": 7.348,
             "pages": 6,
             "cjk_chars": 383,
             "cjk_recall": 1.0,
@@ -1793,7 +1793,7 @@
           },
           {
             "name": "022_Intra-daily_Volume_Modeling_and_Prediction_for.pdf",
-            "seconds": 3.448,
+            "seconds": 3.439,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1810,7 +1810,7 @@
           },
           {
             "name": "013_Flow Toxicity and Liquidity in a High Frequency World.pdf",
-            "seconds": 5.799,
+            "seconds": 5.766,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -1827,7 +1827,7 @@
           },
           {
             "name": "026_082_原油价格对行业和股票影响的量化分析.pdf",
-            "seconds": 7.432,
+            "seconds": 5.872,
             "pages": 6,
             "cjk_chars": 393,
             "cjk_recall": 0.9949,
@@ -1844,7 +1844,7 @@
           },
           {
             "name": "035_华泰期货-CTA量化策略因子系列（五）：偏度与峰度因子--171225.pdf",
-            "seconds": 7.36,
+            "seconds": 7.435,
             "pages": 6,
             "cjk_chars": 436,
             "cjk_recall": 1.0,
@@ -1861,7 +1861,7 @@
           },
           {
             "name": "034_20240625-开源证券-开源量化评论109-深度学习赋能技术分析.pdf",
-            "seconds": 17.24,
+            "seconds": 17.243,
             "pages": 6,
             "cjk_chars": 427,
             "cjk_recall": 1.0,
@@ -1878,7 +1878,7 @@
           },
           {
             "name": "012_165_选股因子系列研究（六十二）——被动产品的规模扩张对alpha策略的影响分析.pdf",
-            "seconds": 7.421,
+            "seconds": 7.389,
             "pages": 6,
             "cjk_chars": 419,
             "cjk_recall": 1.0,
@@ -1895,7 +1895,7 @@
           },
           {
             "name": "018_股指期货套利及策略分析报告.pdf",
-            "seconds": 4.475,
+            "seconds": 4.482,
             "pages": 6,
             "cjk_chars": 400,
             "cjk_recall": 1.0,
@@ -1912,7 +1912,7 @@
           },
           {
             "name": "023_2017-09-05_海通证券_金融工程_海通量化多因子组合1.0业绩跟踪.pdf",
-            "seconds": 11.428,
+            "seconds": 9.286,
             "pages": 6,
             "cjk_chars": 368,
             "cjk_recall": 1.0,
@@ -1929,7 +1929,7 @@
           },
           {
             "name": "028_20200610-华安证券-高频视角下成交额蕴藏的Alpha：市场微观结构剖析之七.pdf",
-            "seconds": 11.49,
+            "seconds": 9.335,
             "pages": 6,
             "cjk_chars": 357,
             "cjk_recall": 1.0,
@@ -1946,7 +1946,7 @@
           },
           {
             "name": "021_20210904-国盛证券-大类资产定价系列之四：可转债收益预测框架.pdf",
-            "seconds": 9.213,
+            "seconds": 7.416,
             "pages": 6,
             "cjk_chars": 516,
             "cjk_recall": 0.9922,
@@ -1963,7 +1963,7 @@
           },
           {
             "name": "032_20250307-细颗粒度量价系列之一：量价背离+交易稳定性.pdf",
-            "seconds": 7.34,
+            "seconds": 5.76,
             "pages": 6,
             "cjk_chars": 210,
             "cjk_recall": 1.0,
@@ -1980,7 +1980,7 @@
           },
           {
             "name": "004_141_债基量化研究系列1——如何评估债基的股债配置能力？.pdf",
-            "seconds": 9.288,
+            "seconds": 9.314,
             "pages": 6,
             "cjk_chars": 386,
             "cjk_recall": 0.987,
@@ -1997,7 +1997,7 @@
           },
           {
             "name": "011_Forecasting Hourly Electricity Demand__Using Ti me-Va rying .pdf",
-            "seconds": 26.46,
+            "seconds": 23.432,
             "pages": 6,
             "cjk_chars": 0,
             "cjk_recall": 0.0,
@@ -2014,7 +2014,7 @@
           },
           {
             "name": "030_039_分析师荐股报告是否具有超额收益.pdf",
-            "seconds": 7.447,
+            "seconds": 7.34,
             "pages": 6,
             "cjk_chars": 359,
             "cjk_recall": 0.9972,
@@ -2031,7 +2031,7 @@
           },
           {
             "name": "024_2019-12-08_东方证券_金融工程_宏观固收量化系列研究之（一）：利率曲线：可预测与不可预测的成分.pdf",
-            "seconds": 20.327,
+            "seconds": 20.44,
             "pages": 6,
             "cjk_chars": 524,
             "cjk_recall": 1.0,
@@ -2048,7 +2048,7 @@
           },
           {
             "name": "025_2026-03-09_西南证券_金融工程_因子情绪观察与基金仓位高频探测.pdf",
-            "seconds": 5.868,
+            "seconds": 5.839,
             "pages": 6,
             "cjk_chars": 378,
             "cjk_recall": 1.0,
@@ -2065,7 +2065,7 @@
           },
           {
             "name": "036_LikelyGainsfromFuturesTradingReasonedbySimilarity_20180601_w.pdf",
-            "seconds": 4.462,
+            "seconds": 4.561,
             "pages": 6,
             "cjk_chars": 3,
             "cjk_recall": 1.0,
@@ -2082,7 +2082,7 @@
           },
           {
             "name": "010_星火多因子专题报告14：将事件驱动融入因子选股.pdf",
-            "seconds": 5.847,
+            "seconds": 5.838,
             "pages": 6,
             "cjk_chars": 467,
             "cjk_recall": 0.9893,
@@ -2099,7 +2099,7 @@
           },
           {
             "name": "003_20160103-广发证券-另类交易策略系列之三十：探寻股指期货跨品种的最优组合.pdf",
-            "seconds": 9.286,
+            "seconds": 9.366,
             "pages": 6,
             "cjk_chars": 409,
             "cjk_recall": 1.0,
@@ -2116,7 +2116,7 @@
           },
           {
             "name": "009_20220705-国盛证券-基本面量化系列研究之九-判断沪深 300 估值高低的三种方法.pdf",
-            "seconds": 9.321,
+            "seconds": 9.315,
             "pages": 6,
             "cjk_chars": 520,
             "cjk_recall": 1.0,
