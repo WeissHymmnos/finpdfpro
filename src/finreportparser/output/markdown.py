@@ -92,6 +92,10 @@ def render_markdown(
                 force_formula = bool((block.metadata or {}).get("formula_table"))
                 if not force_formula and not is_acceptable_table(repaired.gfm):
                     continue
+                if force_formula:
+                    from finreportparser.fusion.table_repair import latexify_formula_table
+
+                    repaired.gfm = latexify_formula_table(repaired.gfm)
                 # Sanitize first (HF strip, OCR phrase fixes including comma→period),
                 # then dualize LAST. Ordering matters: apply_ocr_phrase_fixes would
                 # turn ``6.50% 6,50%`` into exact dups ``6.50% 6.50%`` if dualize ran

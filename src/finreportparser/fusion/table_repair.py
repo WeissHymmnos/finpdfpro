@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from finreportparser.fusion.formula_map import to_latex_approx
 from finreportparser.fusion.table_lexicon import (
     _HEADER_TOKENS,
     _OCR_PHRASE_FIXES,
@@ -835,6 +836,28 @@ def _join_split_date_cells(rows: list[list[str]]) -> tuple[list[list[str]], bool
             i += 1
         out.append(merged)
     return out, changed
+
+
+def latexify_formula_table(gfm: str) -> str:
+    """Normalize Unicode math in formula-table cells for Markdown export."""
+    lines: list[str] = []
+    for line in (gfm or "").splitlines():
+        if not line.strip().startswith("|"):
+            lines.append(line)
+            continue
+        if "---" in line:
+            lines.append(line)
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        out: list[str] = []
+        for cell in cells:
+            if re.search(r"[∑√∆∈≤≥∏∫]|\\[A-Za-z]+", cell):
+                cell = to_latex_approx(cell)
+                if cell and "$" not in cell:
+                    cell = f"${cell}$"
+            out.append(cell)
+        lines.append("| " + " | ".join(out) + " |")
+    return "\n".join(lines)
 
 
 def repair_table_gfm(gfm: str) -> TableRepairResult:

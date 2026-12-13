@@ -468,3 +468,13 @@ def test_join_split_iso_year_month_day_cells() -> None:
     assert "2026-03-02" in out
     assert "2026-03-03" in out
     assert "| 2026-03 | -02" not in out
+
+
+def test_latexify_formula_table_cells() -> None:
+    from finreportparser.fusion.table_repair import latexify_formula_table
+
+    gfm = "| 类别 | 公式 |\n| --- | --- |\n| 因子 | ∑𝑁 𝑖=1 Long𝑖 |"
+    out = latexify_formula_table(gfm)
+    assert "| --- | --- |" in out
+    assert "\\sum" in out
+    assert out.count("|") >= 4
