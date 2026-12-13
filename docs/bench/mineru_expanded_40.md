@@ -61,6 +61,17 @@ To avoid overfitting to the first six pages, the same 40 files were also run on 
 
 Result: **34 wins, 6 ties, 0 losses**. Raw results: [mineru_comparison_expanded_10p.json](mineru_comparison_expanded_10p.json). MinerU standard was not rerun for this 10-page extension.
 
+## 1–20 page extension (flash)
+
+The same 40 files were also run on pages 1–20:
+
+| Engine | Mean text recall | Wall time |
+| :--- | ---: | ---: |
+| **FinReportParser lite** | **0.9971** | **56.8 s** |
+| MinerU flash | 0.9894 | 171.6 s |
+
+Result: **37 wins, 3 ties, 0 losses**. Raw results: [mineru_comparison_expanded_20p.json](mineru_comparison_expanded_20p.json). This run exposed two residual issues (bibliography entries and short axis labels), both fixed before the final result.
+
 ## What this changes
 
 This is the first broader held-out text/speed corpus from the local finance tree. It
