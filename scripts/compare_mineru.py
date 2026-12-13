@@ -336,6 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--real-dir", default="", help="Optional real-PDF directory for a text/speed sanity subset")
     parser.add_argument("--real-limit", type=int, default=0)
     parser.add_argument("--real-pages", default="1-10")
+    parser.add_argument("--real-only", action="store_true", help="Skip broker/annual corpora")
     args = parser.parse_args(argv)
 
     tiers = [tier.strip() for tier in args.tiers.split(",") if tier.strip()]
@@ -350,7 +351,9 @@ def main(argv: list[str] | None = None) -> int:
         ],
         "annual": [],
     }
-    if ANNUAL_GT.is_file():
+    if args.real_only:
+        corpora["broker"] = []
+    if ANNUAL_GT.is_file() and not args.real_only:
         annual_truth = json.loads(ANNUAL_GT.read_text(encoding="utf-8"))
         for item in annual_truth["pdfs"]:
             pdf = ANNUAL_DIR / item["filename"]

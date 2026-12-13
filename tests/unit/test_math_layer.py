@@ -123,3 +123,12 @@ def test_inline_bold_math_run_is_not_fragmented() -> None:
     assert out.endswith("为因子")
     assert out.count("$") == 2
     assert "Cov(f_{t}, \\varepsilon _{t}) = 0" in out
+
+
+def test_multiline_english_abstract_is_text_not_formula() -> None:
+    lines = [
+        {"spans": [_span("In the present work we propose a new realized volatility model", 10.0, 100.0, 40.0)]},
+        {"spans": [_span("to directly model and forecast the time series behavior of volatility", 10.0, 112.0, 40.0)]},
+        {"spans": [_span("which is able to reproduce the memory persistence observed in data", 10.0, 124.0, 40.0)]},
+    ]
+    assert block_latex(lines) == ("", None)
