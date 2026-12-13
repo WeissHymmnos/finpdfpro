@@ -1254,6 +1254,12 @@ def _formula_join(left: PageBlock, right: PageBlock) -> str | None:
     right_text = (right.text or "").lstrip()
     if not left_text or not right_text:
         return None
+    # A summand/operand follows a sum symbol on the same line.
+    if "\\sum" in left_text or "\\prod" in left_text:
+        left_centre = (left.bbox.y0 + left.bbox.y1) / 2
+        right_centre = (right.bbox.y0 + right.bbox.y1) / 2
+        if abs(left_centre - right_centre) <= 12:
+            return " "
     continues = bool(
         _TRAILING_OP_RE.search(left_text)
         or _LEADING_OP_RE.match(right_text)
@@ -1566,7 +1572,9 @@ def reconstruct_document_pages(
                     kb_area = (kb.bbox.x1 - kb.bbox.x0) * (kb.bbox.y1 - kb.bbox.y0)
                     # Fraction blocks overlap their parent formula by geometry;
                     # they are parts of the equation, not duplicate extractions.
-                    if "\\frac" in (fb.text or "") or "\\frac" in (kb.text or ""):
+                    if any(
+                        token in (fb.text or "") or token in (kb.text or "") for token in ("\\frac", "\\sum", "\\prod")
+                    ):
                         continue
                     # If they overlap by more than 50% of the smaller one's area
                     if inter_area > 0.5 * min(fb_area, kb_area):

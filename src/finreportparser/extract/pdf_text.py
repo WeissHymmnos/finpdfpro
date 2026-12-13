@@ -85,7 +85,9 @@ def extract_page_text(page: fitz.Page, page_num_1based: int) -> PageResult:
             for span in (line.get("spans") or [])
             if (span.get("text") or "").strip()
         ]
-        for latex, bbox, keys in fraction_candidates(page_spans, fraction_rules):
+        from finreportparser.fusion.math_layer import sum_candidates
+
+        for latex, bbox, keys in fraction_candidates(page_spans, fraction_rules) + sum_candidates(page_dict):
             consumed |= keys
             fraction_blocks.append(
                 PageBlock(

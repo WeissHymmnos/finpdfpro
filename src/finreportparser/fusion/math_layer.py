@@ -385,3 +385,72 @@ def _rule_between(
         if overlap / narrow >= 0.5:
             return (x0, x1, y)
     return None
+
+
+def sum_candidates(
+    page_dict: dict,
+) -> list[tuple[str, tuple[float, float, float, float], set[tuple[float, float, str]]]]:
+    """Build ``\\sum_{lower}^{upper}`` / ``\\prod`` from symbol geometry.
+
+    A symbol is skipped when its PDF block contains CJK prose, and limits are
+    accepted only when they are math-font tokens within a tight box around the
+    symbol. This prevents an inline ``∑`` in a sentence from swallowing the
+    paragraph.
+    """
+    spans: list[tuple[dict, bool]] = []
+    for block in page_dict.get("blocks", []):
+        if block.get("type") != 0:
+            continue
+        block_cjk = any(
+            _CJK_RE.search(s.get("text", "")) for line in block.get("lines", []) for s in line.get("spans") or []
+        )
+        for line in block.get("lines", []):
+            for span in line.get("spans") or []:
+                if (span.get("text") or "").strip():
+                    spans.append((span, block_cjk))
+
+    results = []
+    for symbol, block_cjk in spans:
+        text = (symbol.get("text") or "").strip()
+        if text not in ("∑", "∏") or block_cjk:
+            continue
+        box = symbol.get("bbox")
+        if not box:
+            continue
+        cx = (float(box[0]) + float(box[2])) / 2
+        cy = float(symbol["origin"][1])
+        upper: list[dict] = []
+        lower: list[dict] = []
+        for other, other_cjk in spans:
+            if other is symbol or other_cjk:
+                continue
+            other_text = (other.get("text") or "").strip()
+            if not other_text or _CJK_RE.search(other_text):
+                continue
+            ob = other.get("bbox")
+            if not ob:
+                continue
+            ocx = (float(ob[0]) + float(ob[2])) / 2
+            if abs(ocx - cx) > 10 or float(other.get("size") or 0) > 9.0:
+                continue
+            dy = float(other["origin"][1]) - cy
+            if 2 < -dy <= 26:
+                upper.append(other)
+            elif 2 < dy <= 26:
+                lower.append(other)
+        if not upper and not lower:
+            continue
+        above = "".join(s.get("text", "") for s in sorted(upper, key=lambda s: float(s["origin"][0])))
+        below = "".join(s.get("text", "") for s in sorted(lower, key=lambda s: float(s["origin"][0])))
+        cmd = "\\sum" if text == "∑" else "\\prod"
+        if below:
+            cmd += f"_{{{_convert_glyphs(below)}}}"
+        if above:
+            cmd += f"^{{{_convert_glyphs(above)}}}"
+        xs = [float(s["bbox"][0]) for s in [symbol, *upper, *lower] if s.get("bbox")]
+        ys = [float(s["bbox"][1]) for s in [symbol, *upper, *lower] if s.get("bbox")]
+        xe = [float(s["bbox"][2]) for s in [symbol, *upper, *lower] if s.get("bbox")]
+        ye = [float(s["bbox"][3]) for s in [symbol, *upper, *lower] if s.get("bbox")]
+        keys = {span_key(s) for s in [symbol, *upper, *lower]}
+        results.append((cmd, (min(xs), min(ys), max(xe), max(ye)), keys))
+    return results

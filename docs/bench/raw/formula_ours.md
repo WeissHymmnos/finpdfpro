@@ -38,11 +38,10 @@ $$
 第二步：对T个时期的因子收益估计值取时间序列平均：
 
 $$
-\hat{\gamma}_{k}= \frac{1}{T}
+\hat{\gamma}_{k}= \frac{1}{T} \sum_{t=1}^{T}
 $$
 
 $$
-t=1
 \hat{\gamma}_{kt}
 $$
 
