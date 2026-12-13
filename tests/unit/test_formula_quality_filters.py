@@ -284,3 +284,10 @@ def test_render_markdown_drops_residual_ocr_garble_classes():
     assert "a@b.com" not in md
     assert r"\begin{matrix}" not in md
     assert "ES" in md
+
+
+def test_wide_formula_heavy_table_is_fake() -> None:
+    from finreportparser.pipeline.reconstruct import is_fake_formula
+
+    latex = "\\sum_{day=0}^{T}" * 8 + " Long if sign(...) > 0"
+    assert is_fake_formula(latex) is True

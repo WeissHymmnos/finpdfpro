@@ -524,6 +524,11 @@ def is_fake_formula(latex: str) -> bool:
         # texttt/mathtt array spam without equations (UI / email OCR)
         if re.search(r"\\texttt\{|\\mathtt\{", latex) and not re.search(r"[=<>≈≠]|\\frac\b|\\sum\b|\\int\b", latex):
             return True
+    # A wide formula-heavy table fragment is not one equation: many sums and
+    # no equality means text/table rows were glued together.
+    if len(latex) > 350 and latex.count("\\sum") >= 6 and not re.search(r"[=<>≈≠]", latex):
+        return True
+
     # Only digit / punctuation debris with no operators
     if re.fullmatch(r"[\d\s\.\,\;\:\-]+", core) and len(core) < 40:
         return True
