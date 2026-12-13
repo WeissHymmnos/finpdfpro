@@ -128,6 +128,64 @@ def _sum_limits(latex: str) -> str:
     return _SUM_LIMIT_RE.sub(lambda m: f"\\sum_{{{m.group(1) or ''}}}^{{{m.group(2)}}}", latex)
 
 
+def _stacked_fractions(
+    spans: list[dict], used: set[tuple[float, float, str]]
+) -> list[tuple[str, tuple[float, float, float, float], set[tuple[float, float, str]]]]:
+    """Fractions without a drawn rule (``1`` over ``T``), math fonts only."""
+    candidates = [
+        s
+        for s in spans
+        if span_key(s) not in used
+        and (_is_math_font(s.get("font", "")) or re.fullmatch(r"\d+(?:\.\d+)?", (s.get("text") or "").strip()))
+        and 8.0 <= float(s.get("size") or 0)
+        and (s.get("text") or "").strip()
+        and not _CJK_RE.search(s.get("text", ""))
+    ]
+    results = []
+    consumed: set[tuple[float, float, str]] = set()
+    for top in candidates:
+        if span_key(top) in consumed:
+            continue
+        top_box = top.get("bbox")
+        if not top_box:
+            continue
+        top_cx = (float(top_box[0]) + float(top_box[2])) / 2
+        for bottom in candidates:
+            if bottom is top or span_key(bottom) in consumed:
+                continue
+            bottom_box = bottom.get("bbox")
+            if not bottom_box:
+                continue
+            bottom_cx = (float(bottom_box[0]) + float(bottom_box[2])) / 2
+            gap = float(bottom_box[1]) - float(top_box[3])
+            if not (1.5 <= gap <= 5.0) or abs(top_cx - bottom_cx) > 1.5:
+                continue
+            top_text = (top.get("text") or "").strip()
+            bottom_text = (bottom.get("text") or "").strip()
+            top_text = _convert_glyphs(top_text)
+            bottom_text = _convert_glyphs(bottom_text)
+            if not re.fullmatch(r"\d+(?:\.\d+)?", top_text):
+                continue
+            if not re.fullmatch(r"[A-Za-z\u0370-\u03ff]", bottom_text):
+                continue
+            if not (_is_math_font(top.get("font", "")) or _is_math_font(bottom.get("font", ""))):
+                continue
+            latex = f"\\frac{{{top_text}}}{{{bottom_text}}}"
+            xs = [float(top_box[0]), float(bottom_box[0])]
+            ys = [float(top_box[1]), float(bottom_box[1])]
+            bbox = (
+                min(xs),
+                min(ys),
+                max(float(top_box[2]), float(bottom_box[2])),
+                max(float(bottom_box[3]), float(bottom_box[3])),
+            )
+            keys = {span_key(top), span_key(bottom)}
+            consumed |= keys
+            results.append((latex, bbox, keys))
+            break
+    return results
+
+
 def _rule_covers(x0: float, x1: float, spans: list[dict]) -> bool:
     """The rule's x-range must overlap the spans' x-extent."""
     if not spans:
@@ -148,6 +206,7 @@ def fraction_candidates(
     ``(latex, bbox, consumed_span_keys)`` per detected fraction.
     """
     results = []
+    used: set[tuple[float, float, str]] = set()
     for x0, x1, rule_y in rules:
         above = [
             s for s in spans if 1.5 < rule_y - float(s["origin"][1]) <= 12 and x0 - 4 <= float(s["origin"][0]) <= x1 + 4
@@ -164,7 +223,7 @@ def fraction_candidates(
         group = above + below
         total_chars = sum(len(s.get("text", "")) for s in group)
         math_chars = sum(len(s.get("text", "")) for s in group if _is_math_font(s.get("font", "")))
-        if total_chars == 0 or math_chars / total_chars < 0.6:
+        if total_chars == 0 or math_chars / total_chars < 0.3:
             continue
         # A real fraction bar sits directly under/over its glyphs: the rule's
         # x-range must overlap the x-extent of both the numerator and the
@@ -182,7 +241,11 @@ def fraction_candidates(
         xs = [float(s["origin"][0]) for s in above + below]
         ys = [float(s["origin"][1]) for s in above + below]
         bbox = (min(xs) - 2, min(ys) - 6, max(xs) + 40, max(ys) + 6)
-        results.append((latex, bbox, {span_key(s) for s in above + below}))
+        keys = {span_key(s) for s in above + below}
+        used |= keys
+        results.append((latex, bbox, keys))
+
+    results.extend(_stacked_fractions(spans, used))
     return results
 
 

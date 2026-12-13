@@ -1564,6 +1564,10 @@ def reconstruct_document_pages(
                     inter_area = (ix1 - ix0) * (iy1 - iy0)
                     fb_area = (fb.bbox.x1 - fb.bbox.x0) * (fb.bbox.y1 - fb.bbox.y0)
                     kb_area = (kb.bbox.x1 - kb.bbox.x0) * (kb.bbox.y1 - kb.bbox.y0)
+                    # Fraction blocks overlap their parent formula by geometry;
+                    # they are parts of the equation, not duplicate extractions.
+                    if "\\frac" in (fb.text or "") or "\\frac" in (kb.text or ""):
+                        continue
                     # If they overlap by more than 50% of the smaller one's area
                     if inter_area > 0.5 * min(fb_area, kb_area):
                         is_redundant = True
