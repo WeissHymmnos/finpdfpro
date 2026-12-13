@@ -1306,7 +1306,9 @@ def merge_consecutive_formulas(blocks: list[PageBlock]) -> list[PageBlock]:
                         current_formula = block
                         continue
 
-                    if not eq2 or eq1 == eq2:
+                    if not eq2 or eq1 == eq2 or not eq1:
+                        if not eq1 and eq2:
+                            meta1["eq_number"] = eq2
                         left = current_formula.text or ""
                         right = block.text or ""
                         current_formula.text = left + join + right

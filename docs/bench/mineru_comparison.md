@@ -73,7 +73,7 @@ Each figure shows the original PDF page(s) next to the actual page-level output 
 
 ![Formula parsing](comparison_formula.png)
 
-FinReportParser lite has **no formula model**, but now rebuilds display formulas from the text layer: TeX-font spans plus span geometry give `R_{LS,t+1}`, `\hat{\gamma}_{k}`, `\tag{1.20}`; PDF fraction rules are merged into `\frac{X_{it}-\bar{X}_{t}}{\sigma_{Xt}}` and `\frac{\mathrm{Std}(\hat\gamma_{kt})}{\sqrt{T}}`; a rule-less stacked `1/T` is rebuilt, and sum symbols plus limits are reconstructed as `\sum_{t=1}^{T}`. The remaining gap is the summand expression, which can still land in a separate block (e.g. `\hat\gamma_{kt}`).
+FinReportParser lite has **no formula model**, but now rebuilds display formulas from the text layer: TeX-font spans plus span geometry give `R_{LS,t+1}`, `\hat{\gamma}_{k}`, `\tag{1.20}`; PDF fraction rules are merged into `\frac{X_{it}-\bar{X}_{t}}{\sigma_{Xt}}` and `\frac{\mathrm{Std}(\hat\gamma_{kt})}{\sqrt{T}}`; a rule-less stacked `1/T` is rebuilt, and sum symbols plus limits are reconstructed as `\sum_{t=1}^{T}`. The summand is now joined too: `\hat{\gamma}_{k}= \frac{1}{T} \sum_{t=1}^{T} \hat{\gamma}_{kt}` and `Turnover_{t}=1 \sum_{i=1}^{N} |w_i^{new}-w_i^{old}|`.
 
 **2. Cross-page table** — 600519 p11–12 R&D personnel table, pages 1–12:
 
