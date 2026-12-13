@@ -50,6 +50,17 @@ main benchmark. All 40 files parsed successfully in every engine (zero error row
   columns; the 001 CTA factor table now renders as a GFM table instead of a
   giant formula blob.
 
+## 1–10 page extension (flash)
+
+To avoid overfitting to the first six pages, the same 40 files were also run on pages 1–10:
+
+| Engine | Mean text recall | Wall time |
+| :--- | ---: | ---: |
+| **FinReportParser lite** | **0.9970** | **30.5 s** |
+| MinerU flash | 0.9901 | 108.7 s |
+
+Result: **34 wins, 6 ties, 0 losses**. Raw results: [mineru_comparison_expanded_10p.json](mineru_comparison_expanded_10p.json). MinerU standard was not rerun for this 10-page extension.
+
 ## What this changes
 
 This is the first broader held-out text/speed corpus from the local finance tree. It
