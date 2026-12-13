@@ -131,11 +131,11 @@ def to_latex_approx(s: str) -> str:
     # E[Ri] / E[RM] -> E[R_{i}] / E[R_{M}]
     latex_str = re.sub(r"E\[([A-Za-z])([A-Za-z])\]", r"E[\1_{\2}]", latex_str)
     # Rf / Ri, / RM) / Rit / Rt -> R_{f} / R_{i}, / R_{M}) / R_{it}.
-    latex_str = re.sub(r"R([a-z]{1,2})(?=[\s,)\]\-=+*/])", r"R_{\1}", latex_str)
+    latex_str = re.sub(r"R([a-z]{1,2})(?=[\s,)\]\-=+*/]|$)", r"R_{\1}", latex_str)
     # \varepsilon t -> \varepsilon_{t} (Greek symbol followed by its index).
     latex_str = re.sub(r"(\\[A-Za-z]+)\s+([a-z])(?=[\s,)\]\-=+*/]|$)", r"\1_{\2}", latex_str)
     # Bft -> B f_{t} (factor-loading matrix times the t-th factor).
-    latex_str = re.sub(r"([A-Z])f([a-z])(?=[\s,)\]\-=+*/])", r"\1 f_{\2}", latex_str)
+    latex_str = re.sub(r"([A-Z])f([a-z])(?=[\s,)\]\-=+*/]|$)", r"\1 f_{\2}", latex_str)
 
     latex_str = re.sub(r"\bESi\b", "ES_i", latex_str)
     latex_str = re.sub(r"\bXi\b", "X_i", latex_str)
@@ -222,3 +222,27 @@ def worth_l3_recognition(formula_text: str, eq_number: str | None) -> bool:
             return True
 
     return False
+
+
+def sanitize_model_latex(latex: str) -> str:
+    """Normalize a vision-model formula before it enters the document graph.
+
+    Models often return fenced blocks, surrounding dollar signs, Unicode math
+    alphanumerics, or markdown prose. Keep the LaTeX body only; never invent
+    content. This is shared by every formula backend so balanced/quality output
+    is consistent with the text-layer path.
+    """
+    if not latex:
+        return ""
+    text = latex.strip()
+    text = re.sub(r"^```(?:latex|math|tex)?\s*", "", text, flags=re.I)
+    text = re.sub(r"\s*```$", "", text)
+    text = text.strip()
+    text = re.sub(r"^\$\$+|\$\$+$", "", text).strip()
+    text = re.sub(r"^\$+|\$+$", "", text).strip()
+    text = normalize_math_alphanumerics(text)
+    text = "".join(CHAR_MAP.get(ch, ch) for ch in text)
+    text = to_latex_approx(text)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()

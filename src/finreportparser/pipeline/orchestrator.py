@@ -786,7 +786,7 @@ def parse_pdf(
 
     from finreportparser.pipeline.reconstruct import MAX_FORMULA_OCR_QUALITY
 
-    formula_limit = MAX_FORMULA_OCR_QUALITY if str(config.mode) == "max-quality" else 4
+    formula_limit = MAX_FORMULA_OCR_QUALITY if str(config.mode) == "max-quality" else 8
     pages = reconstruct_document_pages(
         pages,
         formula_backend=config.formula_backend,

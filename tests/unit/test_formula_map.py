@@ -6,6 +6,7 @@ from finreportparser.fusion.formula_map import (
     is_usable_latex,
     map_line,
     normalize_formula_text,
+    sanitize_model_latex,
     to_latex_approx,
     worth_l3_recognition,
 )
@@ -71,3 +72,12 @@ def test_worth_l3():
     assert worth_l3_recognition("plain", None) is False
     assert worth_l3_recognition("plain", "1") is True
     assert worth_l3_recognition("ES measure", None) is True
+
+
+def test_sanitize_model_latex_strips_fences_and_folds_glyphs():
+    raw = "```latex\n$$\n𝐸[𝑅𝑖] = 𝜆· 𝑅𝑓\n$$\n```"
+    out = sanitize_model_latex(raw)
+    assert "```" not in out and "$" not in out
+    assert "𝐸" not in out and "𝑅" not in out
+    assert "E[R_{i}]" in out or "E[R_i]" in out
+    assert "\\lambda" in out and "\\cdot" in out

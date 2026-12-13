@@ -456,3 +456,33 @@ def test_overlapping_formula_fragments_sort_left_to_right() -> None:
     )
     ordered = _sort_formula_runs([summation, prefix, operand])
     assert [b.text for b in ordered] == [prefix.text, summation.text, operand.text]
+
+
+def test_model_formula_output_is_sanitized() -> None:
+    from finreportparser.pipeline.reconstruct import promote_formulas
+    from finreportparser.types import FormulaMeta
+
+    class FakeRecognizer:
+        def recognize(self, _image: bytes):
+            return FormulaMeta(
+                latex="```latex\n$$𝐸[𝑅𝑖] = 𝜆· 𝑅𝑓$$\n```",
+                source="pix2text",
+                display=True,
+            )
+
+    block = PageBlock(
+        type=BlockType.TEXT,
+        bbox=BBox(x0=10, y0=10, x1=200, y1=40),
+        text="R𝑡= 𝝁+ Bf𝑡+ 𝜺𝑡",
+    )
+    out = promote_formulas(
+        [block],
+        recognizer=FakeRecognizer(),
+        crop_callback=lambda _bbox: b"png",
+        ocr_budget_box=[1],
+    )
+    formulas = [b for b in out if b.type == BlockType.FORMULA]
+    assert formulas
+    assert "```" not in formulas[0].text and "$" not in formulas[0].text
+    assert "𝐸" not in formulas[0].text
+    assert "\\lambda" in formulas[0].text

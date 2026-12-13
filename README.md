@@ -131,7 +131,7 @@ Key backends:
 | :--- | :--- | :--- |
 | `--table-backend` | `paddle`, `mineru` | PP-StructureV3 is the default |
 | `--vlm-backend` | `none`, `edge`, `paddle_vl`, `smolvlm`, `llamacpp_http` | `edge` = SmolVLM classify + OCR fusion |
-| `--formula-backend` | `none`, `l1` (heuristic), `pix2text`, `auto` | `l1` is fast; `pix2text` is accurate for LaTeX |
+| `--formula-backend` | `none`, `l0`, `l1`, `pix2text`, `auto` | `l0` = text-layer geometry only; `l1`/`pix2text`/`auto` use the Pix2Text model for hard display formulas |
 | `--workers` | `1` – `4` | Per-page parallelism |
 
 See `uv run finreportparser --help` for the full list.
@@ -170,9 +170,9 @@ FinReportParser 逐页评估页面复杂度，为每页选择最合适的提取�
 
 | 预设 | 说明 | 内存 | 每页耗时 |
 | :--- | :--- | :--- | :--- |
-| `lite` | 纯文本层提取，不加载 OCR/VLM/结构模型 | ~140 MB | ~50 ms |
-| `balanced` | 优先文本表格，仅在排版复杂时激活 OCR 和结构模型，VLM 关闭 | ~2 GB | ~3 s |
-| `quality` | 文本表格 + 结构回退 + 端侧 VLM 图表分析，最高还原度 | ~4 GB | ~8 s |
+| `lite` | 纯文本层提取，不加载 OCR/VLM/结构模型；公式为 `l0` 几何重建 | ~140 MB | ~50 ms |
+| `balanced` | 优先文本表格，复杂公式用 `l1` 模型校正；VLM 关闭 | ~2 GB | ~3 s |
+| `quality` | 文本表格 + 结构回退 + `auto` 公式模型 + 端侧 VLM 图表分析 | ~4 GB | ~8 s |
 | `cloud` | 整份 PDF 交给 Mistral 云端 OCR（`mistral-ocr-latest`），本机不跑 OCR 模型 | 网络 | 看接口 |
 
 预设会根据硬件自动选择（`--profile auto`），也可手动指定：`--profile lite`、`--profile balanced`、`--profile quality`、`--profile cloud`。

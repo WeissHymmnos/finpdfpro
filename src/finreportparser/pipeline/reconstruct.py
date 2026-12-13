@@ -20,6 +20,7 @@ from finreportparser.fusion.formula_map import (
     is_trivial_formula_latex,
     is_usable_latex,
     normalize_formula_text,
+    sanitize_model_latex,
     to_latex_approx,
     worth_l3_recognition,
 )
@@ -1019,18 +1020,18 @@ def promote_formulas(
                     img_bytes = crop_callback(block.bbox)
                     ocr_budget_box[0] -= 1
                     meta = recognizer.recognize(img_bytes)
-                    if meta and not is_fake_formula(meta.latex):
-                        block.text = meta.latex
+                    if meta and not is_fake_formula(sanitize_model_latex(meta.latex)):
+                        block.text = sanitize_model_latex(meta.latex)
                         block.confidence = meta.confidence
                         block.metadata = block.metadata or {}
                         block.metadata["formula_meta"] = FormulaMeta(
-                            latex=meta.latex,
+                            latex=sanitize_model_latex(meta.latex),
                             source=meta.source or "paddle_formula",
                             display=True,
                             eq_number=None,
                         ).model_dump()
                         new_blocks.append(block)
-                    elif meta and is_fake_formula(meta.latex):
+                    elif meta and is_fake_formula(sanitize_model_latex(meta.latex)):
                         logger.info("Detected fake formula from layout model: %s", meta.latex)
                         # Drop junk formula blocks entirely (no empty $$ shells)
                         continue
@@ -1073,13 +1074,16 @@ def promote_formulas(
                     ocr_budget_box[0] -= 1
                     meta = recognizer.recognize(img_bytes)
                     if meta:
-                        if is_fake_formula(meta.latex):
+                        if is_fake_formula(sanitize_model_latex(meta.latex)):
                             block.type = BlockType.TEXT
                         else:
-                            block.text = meta.latex
+                            block.text = sanitize_model_latex(meta.latex)
                             block.metadata = block.metadata or {}
                             block.metadata["formula_meta"] = FormulaMeta(
-                                latex=meta.latex, source=meta.source or "paddle_formula", display=True, eq_number=None
+                                latex=block.text,
+                                source=meta.source or "paddle_formula",
+                                display=True,
+                                eq_number=None,
                             ).model_dump()
                 except Exception as e:
                     logger.warning("Heuristic formula OCR failed: %s", e)
@@ -1197,8 +1201,10 @@ def promote_formulas(
                     ocr_budget_box[0] -= 1
                     meta = recognizer.recognize(img_bytes)
                     if meta:
-                        if is_usable_latex(meta.latex) and not is_fake_formula(meta.latex):
-                            l3_latex = meta.latex
+                        if is_usable_latex(sanitize_model_latex(meta.latex)) and not is_fake_formula(
+                            sanitize_model_latex(meta.latex)
+                        ):
+                            l3_latex = sanitize_model_latex(meta.latex)
                             l1_usable = is_usable_latex(latex) and not is_fake_formula(latex)
 
                             use_l3 = True
@@ -1579,17 +1585,25 @@ def _cluster_formula_fragments(
                 img_bytes = crop_callback(merged_bbox)
                 cluster_ocr_left[0] -= 1
                 meta = recognizer.recognize(img_bytes)
-                if meta and is_usable_latex(meta.latex) and not is_fake_formula(meta.latex):
-                    logger.info("Clustered %d fragments into formula: %s", len(cluster_indices), meta.latex[:120])
+                if (
+                    meta
+                    and is_usable_latex(sanitize_model_latex(meta.latex))
+                    and not is_fake_formula(sanitize_model_latex(meta.latex))
+                ):
+                    logger.info(
+                        "Clustered %d fragments into formula: %s",
+                        len(cluster_indices),
+                        sanitize_model_latex(meta.latex)[:120],
+                    )
                     result.append(
                         PageBlock(
                             type=BlockType.FORMULA,
                             bbox=merged_bbox,
-                            text=meta.latex,
+                            text=sanitize_model_latex(meta.latex),
                             confidence=meta.confidence,
                             metadata={
                                 "formula_meta": FormulaMeta(
-                                    latex=meta.latex,
+                                    latex=sanitize_model_latex(meta.latex),
                                     source=meta.source or "pix2text",
                                     display=True,
                                     eq_number=None,
